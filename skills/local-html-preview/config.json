@@ -6,10 +6,12 @@
   "repoRoot": "",
   "windows": {
     "nginxDir": "D:\\Apps\\nginx-1.28.3",
+    "localWebRoot": "D:\\Apps\\nginx-1.28.3\\html",
     "startupFolder": "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup"
   },
   "macos": {
     "nginxPrefix": "/opt/homebrew",
+    "localWebRoot": "/opt/homebrew/html",
     "launchAgent": "com.local-html-preview.nginx.plist"
   }
 }

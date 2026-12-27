@@ -1,8 +1,8 @@
-﻿# setup.ps1 - 初始化本地 nginx 预览服务器（Windows，Web 根指向 TYWiki 仓库 sites）
+﻿# setup.ps1 - 初始化本机 nginx 预览服务器（Windows，Web 根为本机私有目录，与 TYWiki 仓库隔离）
 # 用法见 -Help / -h
 param(
   [string]$Config = "",
-  [string]$Repo = "",
+  [string]$LocalRoot = "",
   [string]$NginxDir = "",
   [int]$Port = 0,
   [switch]$InstallStartup = $false,
@@ -14,15 +14,16 @@ param(
 
 function Show-Help {
   Write-Host @"
-用法: .\setup.ps1 [-Config <配置>] [-Repo <仓库>] [-NginxDir <nginx目录>] [-Port <端口>] [-InstallStartup] [-ApplyConfig] [-h|-Help]
+用法: .\setup.ps1 [-Config <配置>] [-LocalRoot <本机Web根>] [-NginxDir <nginx目录>] [-Port <端口>] [-InstallStartup] [-ApplyConfig] [-h|-Help]
 
-在 Windows 上初始化本地 HTML 预览服务：依次探测端口 80 -> 8080 -> 8086（占用或
-无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向 TYWiki 仓库的 sites 目录，
-不需要管理员权限。若未找到 nginx，只提示自行安装并提供路径，不会自动安装软件。
+在 Windows 上初始化本机私有 HTML 预览服务：依次探测端口 80 -> 8080 -> 8086（占用或
+无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向本机 Web 根目录（默认
+<nginx目录>/html），与 TYWiki 仓库完全隔离，不需要管理员权限。
+若未找到 nginx，只提示自行安装并提供路径，不会自动安装软件。
 
 参数:
   -Config          可选。配置文件路径，默认同目录 config.json。
-  -Repo            可选。TYWiki 仓库根目录；默认环境变量 TYWIKI_REPO > config.json > skill 上级目录推导。
+  -LocalRoot       可选。本机 Web 根目录；默认环境变量 NGINX_LOCAL_ROOT > config.json 的 windows.localWebRoot。
   -NginxDir        可选。覆盖配置中的 nginx 安装目录（也可用环境变量 NGINX_DIR）。
   -Port            可选。覆盖端口（也可用环境变量 PREVIEW_PORT）。
   -InstallStartup  可选。把生成的自启 VBS 安装到登录启动文件夹。
@@ -42,14 +43,13 @@ if ($Help -or $PSBoundParameters.ContainsKey('Help')) { Show-Help; exit 0 }
 
 $cfgPath = if ($Config) { $Config } else { Join-Path $PSScriptRoot "config.json" }
 $cfg = Get-PreviewConfig -Config $cfgPath
-$plat = Get-PreviewPlatform $cfg.Data -RepoArg $Repo
-$REPO_ROOT = $plat.RepoRoot
+$plat = Get-PreviewPlatform $cfg.Data
 $NGINX_DIR = if ($NginxDir) { $NginxDir } elseif ($env:NGINX_DIR) { $env:NGINX_DIR } else { $plat.NginxDir }
-if (-not $REPO_ROOT) {
-  Write-Host "错误: 未找到 TYWiki 仓库根目录。请用 -Repo <仓库路径>、环境变量 TYWIKI_REPO 或 config.json 的 repoRoot 指定。" -ForegroundColor Red
+$HTML_ROOT = Resolve-LocalWebRoot -Cfg $cfg.Data -LocalRootArg $LocalRoot -IsWin $true
+if (-not $HTML_ROOT) {
+  Write-Host "错误: 未确定本机 Web 根目录。请用 -LocalRoot、环境变量 NGINX_LOCAL_ROOT 或 config.json 的 windows.localWebRoot 指定。" -ForegroundColor Red
   exit 1
 }
-$HTML_ROOT = $plat.WebRoot
 if (-not (Test-Path $HTML_ROOT)) {
   New-Item -ItemType Directory -Path $HTML_ROOT -Force | Out-Null
   Write-Host "已创建 Web 根目录: $HTML_ROOT"
@@ -82,7 +82,7 @@ if ($listeners) {
   Write-Host "提示: 端口 $PORT 已被监听，若非本预览服务，请用 -Port 换端口。" -ForegroundColor Yellow
 }
 
-# 生成独立 server 片段，root 指向仓库 sites（不改动主 nginx.conf）
+# 生成独立 server 片段，root 指向本机 Web 根（不改动主 nginx.conf）
 $rootUnix = ($HTML_ROOT -replace '\\', '/')
 $confText = @"
 server {
@@ -166,7 +166,7 @@ if (-not $ok) {
 }
 
 $build = Join-Path $SCRIPT_DIR "build_index.ps1"
-if (Test-Path $build) { & $build -Config $cfgPath -Repo $REPO_ROOT -Port $PORT | Out-Null }
+if (Test-Path $build) { & $build -Scope local -LocalRoot $HTML_ROOT -Config $cfgPath -Port $PORT | Out-Null }
 
 try {
   $wc = New-Object System.Net.WebClient

@@ -26,6 +26,17 @@ function Resolve-RepoRoot {
   return ""
 }
 
+function Resolve-LocalWebRoot {
+  param($Cfg, [string]$LocalRootArg = "", [bool]$IsWin = $true)
+  if ($LocalRootArg) { return $LocalRootArg }
+  if ($env:NGINX_LOCAL_ROOT) { return $env:NGINX_LOCAL_ROOT }
+  $sec = if ($IsWin) { $Cfg.windows } else { $Cfg.macos }
+  if ($sec -and $sec.localWebRoot) { return $sec.localWebRoot }
+  $base = if ($IsWin) { $Cfg.windows.nginxDir } else { $Cfg.macos.nginxPrefix }
+  if ($base) { return (Join-Path $base "html") }
+  return ""
+}
+
 function Get-TreeHash {
   param([string]$Path)
   $item = Get-Item $Path
@@ -62,6 +73,7 @@ function Get-PreviewPlatform {
   $pagesDir = if ($Cfg -and $Cfg.pagesDir) { $Cfg.pagesDir } else { "pages" }
   $repoRoot = Resolve-RepoRoot -Cfg $Cfg -RepoArg $RepoArg
   $webRoot = if ($repoRoot) { Join-Path $repoRoot $siteDir } else { "" }
+  $localWebRoot = Resolve-LocalWebRoot -Cfg $Cfg -IsWin $isWin
   if ($isWin) {
     $dir = if ($env:NGINX_DIR) { $env:NGINX_DIR } elseif ($Cfg -and $Cfg.windows -and $Cfg.windows.nginxDir) { $Cfg.windows.nginxDir } else { "" }
     $exe = if ($dir) { Join-Path $dir "nginx.exe" } else { "" }
@@ -83,6 +95,7 @@ function Get-PreviewPlatform {
     SiteDir      = $siteDir
     PagesDir     = $pagesDir
     WebRoot      = $webRoot
+    LocalWebRoot = $localWebRoot
     PagesRoot    = if ($webRoot) { Join-Path $webRoot $pagesDir } else { "" }
     ManifestPath = if ($webRoot) { Join-Path $webRoot "manifest.json" } else { "" }
     Candidates   = $candidates

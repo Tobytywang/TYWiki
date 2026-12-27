@@ -5,7 +5,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG="$SCRIPT_DIR/config.json"
-REPO_ARG=""
+LOCAL_ROOT_ARG=""
 PREFIX_ARG=""
 PORT_ARG=""
 INSTALL=0
@@ -13,15 +13,15 @@ APPLY=0
 
 show_help() {
   cat <<'EOF'
-用法: ./setup.sh [-c <配置>] [--repo <仓库>] [--prefix <nginx前缀>] [-p <端口>] [-i|--install] [-a|--apply] [-h|--help]
+用法: ./setup.sh [-c <配置>] [--local-root <本机Web根>] [--prefix <nginx前缀>] [-p <端口>] [-i|--install] [-a|--apply] [-h|--help]
 
-在 macOS 上初始化本地 HTML 预览服务：依次探测端口 80 -> 8080 -> 8086（占用或
-无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向 TYWiki 仓库的 sites 目录，
-不需要 sudo。
+在 macOS 上初始化本机私有 HTML 预览服务：依次探测端口 80 -> 8080 -> 8086（占用或
+无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向本机 Web 根目录（默认
+<nginx前缀>/html），与 TYWiki 仓库完全隔离，不需要 sudo。
 
 前提假设:
   - nginx 由 Homebrew 安装（Apple Silicon: /opt/homebrew；Intel: /usr/local）
-  - Web 根目录为 <TYWiki仓库>/<siteDir>（默认 sites），与 Windows 端一致
+  - Web 根目录为 <nginx前缀>/html（可由 --local-root 或 NGINX_LOCAL_ROOT 覆盖），与 Windows 端一致
   - 端口按 config.json 的 portCandidates 依次探测，非 root 自动跳过 <1024
   - 缺少 nginx 时只提示自行安装并提供路径，不会自动安装软件
 
@@ -46,7 +46,7 @@ EOF
 while [ $# -gt 0 ]; do
   case "$1" in
     -c|--config) CONFIG="$2"; shift 2 ;;
-    --repo) REPO_ARG="$2"; shift 2 ;;
+    --local-root) LOCAL_ROOT_ARG="$2"; shift 2 ;;
     --prefix) PREFIX_ARG="$2"; shift 2 ;;
     -p|--port) PORT_ARG="$2"; shift 2 ;;
     -i|--install) INSTALL=1; shift ;;
@@ -83,14 +83,17 @@ json_get() {
 
 NGINX_PREFIX="${PREFIX_ARG:-${NGINX_PREFIX:-$(json_get nginxPrefix macos)}}"
 NGINX_PREFIX="${NGINX_PREFIX:-/opt/homebrew}"
-REPO_ROOT="${REPO_ARG:-${TYWIKI_REPO:-$(json_get repoRoot '')}}"
-REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-SITE_DIR="$(json_get siteDir '')"; SITE_DIR="${SITE_DIR:-sites}"
-HTML_ROOT="$REPO_ROOT/$SITE_DIR"
-if [ ! -d "$HTML_ROOT" ]; then
-  echo "错误: 未找到 TYWiki 仓库的 sites 目录: $HTML_ROOT（请用 --repo 指定仓库根目录）" >&2
-  exit 1
+if [ -n "$LOCAL_ROOT_ARG" ]; then
+  HTML_ROOT="$LOCAL_ROOT_ARG"
+elif [ -n "${NGINX_LOCAL_ROOT:-}" ]; then
+  HTML_ROOT="$NGINX_LOCAL_ROOT"
+elif [ -n "$PREFIX_ARG" ]; then
+  HTML_ROOT="$NGINX_PREFIX/html"
+else
+  HTML_ROOT="$(json_get localWebRoot macos)"
+  HTML_ROOT="${HTML_ROOT:-$NGINX_PREFIX/html}"
 fi
+mkdir -p "$HTML_ROOT"
 LABEL="$(json_get launchAgent macos)"; LABEL="${LABEL:-com.local-html-preview.nginx}"
 NGINX_CONF="$NGINX_PREFIX/etc/nginx/nginx.conf"
 PREVIEW_CONF="$NGINX_PREFIX/etc/nginx/preview.local.conf"
@@ -225,7 +228,7 @@ fi
 
 if command -v pwsh >/dev/null 2>&1 || command -v powershell >/dev/null 2>&1; then
   PS_BIN="$(command -v pwsh || command -v powershell)"
-  "$PS_BIN" -NoProfile -File "$SCRIPT_DIR/build_index.ps1" -Config "$CONFIG" -Repo "$REPO_ROOT" -Port "$PORT" >/dev/null
+  "$PS_BIN" -NoProfile -File "$SCRIPT_DIR/build_index.ps1" -Scope local -LocalRoot "$HTML_ROOT" -Config "$CONFIG" -Port "$PORT" >/dev/null
 else
   echo "提示: 未检测到 PowerShell，跳过主页索引生成（需 pwsh 运行 build_index.ps1）。"
 fi

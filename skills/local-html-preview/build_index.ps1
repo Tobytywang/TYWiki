@@ -1,6 +1,9 @@
-﻿# build_index.ps1 - 扫描仓库 sites/pages/ 下的成品目录，生成相对链接的静态主页
-# 用法: build_index.ps1 [-HtmlRoot <路径>] [-Repo <仓库>] [-Config <配置>]
+﻿# build_index.ps1 - 生成本机私有门户或仓库静态门户（相对链接）
+# 用法: build_index.ps1 [-Scope local|repo] [-LocalRoot <本机Web根>] [-HtmlRoot <仓库Web根>] [-Repo <仓库>] [-Config <配置>]
 param(
+  [ValidateSet('local', 'repo')]
+  [string]$Scope = "repo",
+  [string]$LocalRoot = "",
   [string]$HtmlRoot = "",
   [string]$Repo = "",
   [int]$Port = 0,
@@ -10,11 +13,19 @@ param(
 . (Join-Path $PSScriptRoot "common.ps1")
 $cfg = Get-PreviewConfig -Config $Config
 $plat = Get-PreviewPlatform $cfg.Data -RepoArg $Repo
-if (-not $HtmlRoot) {
-  $HtmlRoot = if ($env:NGINX_HTML_ROOT) { $env:NGINX_HTML_ROOT } else { $plat.WebRoot }
+if ($Scope -eq 'local') {
+  $HtmlRoot = if ($LocalRoot) { $LocalRoot } elseif ($env:NGINX_LOCAL_ROOT) { $env:NGINX_LOCAL_ROOT } else { $plat.LocalWebRoot }
+  if (-not $HtmlRoot) { throw "未找到本机 Web 根目录；请用 -LocalRoot、环境变量 NGINX_LOCAL_ROOT 或 config.json 的 windows/macos.localWebRoot 指定" }
+  $PAGES_ROOT = $HtmlRoot
+  $LINK_PREFIX = "./"
+} else {
+  if (-not $HtmlRoot) {
+    $HtmlRoot = if ($env:NGINX_HTML_ROOT) { $env:NGINX_HTML_ROOT } else { $plat.WebRoot }
+  }
+  if (-not $HtmlRoot) { throw "未找到仓库 Web 根目录；请用 -Repo <仓库路径>、环境变量 TYWIKI_REPO 或 config.json 的 repoRoot 指定" }
+  $PAGES_ROOT = Join-Path $HtmlRoot $plat.PagesDir
+  $LINK_PREFIX = "./" + $plat.PagesDir + "/"
 }
-if (-not $HtmlRoot) { throw "未找到仓库 Web 根目录；请用 -Repo <仓库路径>、环境变量 TYWIKI_REPO 或 config.json 的 repoRoot 指定" }
-$PAGES_ROOT = Join-Path $HtmlRoot $plat.PagesDir
 if (-not (Test-Path $PAGES_ROOT)) {
   New-Item -ItemType Directory -Path $PAGES_ROOT -Force | Out-Null
 }
@@ -49,12 +60,12 @@ foreach ($d in $dirs) {
     } catch { }
   }
 
-  # 相对链接：本地 nginx 与静态网站共用，不依赖端口与域名
-  $link = "./" + $plat.PagesDir + "/" + $d.Name + "/"
+  # 相对链接：本机门户与仓库静态门户各自可用，不依赖端口与域名
+  $link = $LINK_PREFIX + $d.Name + "/"
   $idx  = Join-Path $d.FullName "index.html"
   if (-not (Test-Path $idx)) {
     $firstHtml = Get-ChildItem -Path $d.FullName -Filter *.html | Select-Object -First 1
-    if ($firstHtml) { $link = "./" + $plat.PagesDir + "/" + $d.Name + "/" + $firstHtml.Name }
+    if ($firstHtml) { $link = $LINK_PREFIX + $d.Name + "/" + $firstHtml.Name }
   }
 
   $dateStr = $updated.ToString("yyyy-MM-dd HH:mm")
@@ -81,4 +92,4 @@ $tpl = $tpl.Replace('{{GENERATED}}', $generated)
 
 $out = Join-Path $HtmlRoot "index.html"
 [System.IO.File]::WriteAllText($out, $tpl, (New-Object System.Text.UTF8Encoding $false))
-Write-Host "主页已生成: $out (共 $count 个发布项)"
+Write-Host "主页已生成: $out (范围: $Scope，共 $count 个发布项)"
