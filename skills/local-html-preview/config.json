@@ -1,0 +1,13 @@
+{
+  "portCandidates": [80, 8080, 8086],
+  "webRoot": "html",
+  "startupVbs": "start-nginx_2.vbs",
+  "windows": {
+    "nginxDir": "D:\\Apps\\nginx-1.28.3",
+    "startupFolder": "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup"
+  },
+  "macos": {
+    "nginxPrefix": "/opt/homebrew",
+    "launchAgent": "com.local-html-preview.nginx.plist"
+  }
+}
