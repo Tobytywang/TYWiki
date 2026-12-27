@@ -1,7 +1,8 @@
-﻿# setup.ps1 - 初始化本地 nginx 预览服务器（Windows）
+﻿# setup.ps1 - 初始化本地 nginx 预览服务器（Windows，Web 根指向 TYWiki 仓库 docs）
 # 用法见 -Help / -h
 param(
   [string]$Config = "",
+  [string]$Repo = "",
   [string]$NginxDir = "",
   [int]$Port = 0,
   [switch]$InstallStartup = $false,
@@ -13,14 +14,15 @@ param(
 
 function Show-Help {
   Write-Host @"
-用法: .\setup.ps1 [-Config <配置>] [-NginxDir <nginx目录>] [-Port <端口>] [-InstallStartup] [-ApplyConfig] [-h|-Help]
+用法: .\setup.ps1 [-Config <配置>] [-Repo <仓库>] [-NginxDir <nginx目录>] [-Port <端口>] [-InstallStartup] [-ApplyConfig] [-h|-Help]
 
 在 Windows 上初始化本地 HTML 预览服务：依次探测端口 80 -> 8080 -> 8086（占用或
-无权限自动降级），生成独立 preview.nginx.conf 并启动 nginx 独立实例，不需要管理员权限。
-若未找到 nginx，只提示自行安装并提供路径，不会自动安装软件。
+无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向 TYWiki 仓库的 docs 目录，
+不需要管理员权限。若未找到 nginx，只提示自行安装并提供路径，不会自动安装软件。
 
 参数:
   -Config          可选。配置文件路径，默认同目录 config.json。
+  -Repo            可选。TYWiki 仓库根目录；默认环境变量 TYWIKI_REPO > config.json > skill 上级目录推导。
   -NginxDir        可选。覆盖配置中的 nginx 安装目录（也可用环境变量 NGINX_DIR）。
   -Port            可选。覆盖端口（也可用环境变量 PREVIEW_PORT）。
   -InstallStartup  可选。把生成的自启 VBS 安装到登录启动文件夹。
@@ -32,33 +34,44 @@ function Show-Help {
 
 示例:
   .\setup.ps1
-  .\setup.ps1 -Port 8080 -InstallStartup -ApplyConfig
+  .\setup.ps1 -Repo "D:\Repositories\TYWiki" -Port 8080
 "@
 }
 
 if ($Help -or $PSBoundParameters.ContainsKey('Help')) { Show-Help; exit 0 }
 
 $cfgPath = if ($Config) { $Config } else { Join-Path $PSScriptRoot "config.json" }
-$cfg = if (Test-Path $cfgPath) { Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
-$cfgWin = if ($cfg -and $cfg.windows) { $cfg.windows } else { $null }
-$NGINX_DIR = if ($NginxDir) { $NginxDir } elseif ($env:NGINX_DIR) { $env:NGINX_DIR } elseif ($cfgWin -and $cfgWin.nginxDir) { $cfgWin.nginxDir } else { "D:\Apps\nginx-1.28.3" }
+$cfg = Get-PreviewConfig -Config $cfgPath
+$plat = Get-PreviewPlatform $cfg.Data -RepoArg $Repo
+$REPO_ROOT = $plat.RepoRoot
+$NGINX_DIR = if ($NginxDir) { $NginxDir } elseif ($env:NGINX_DIR) { $env:NGINX_DIR } else { $plat.NginxDir }
+if (-not $REPO_ROOT) {
+  Write-Host "错误: 未找到 TYWiki 仓库根目录。请用 -Repo <仓库路径>、环境变量 TYWIKI_REPO 或 config.json 的 repoRoot 指定。" -ForegroundColor Red
+  exit 1
+}
+$HTML_ROOT = $plat.WebRoot
+if (-not (Test-Path $HTML_ROOT)) {
+  New-Item -ItemType Directory -Path $HTML_ROOT -Force | Out-Null
+  Write-Host "已创建 Web 根目录: $HTML_ROOT"
+}
+if (-not (Test-Path $plat.PagesRoot)) {
+  New-Item -ItemType Directory -Path $plat.PagesRoot -Force | Out-Null
+}
 $forcedPort = if ($Port -gt 0) { $Port } elseif ($env:PREVIEW_PORT) { [int]$env:PREVIEW_PORT } else { 0 }
-$candidates = if ($cfg -and $cfg.portCandidates) { @($cfg.portCandidates | ForEach-Object { [int]$_ }) } else { @(80, 8080, 8086) }
-$PORT = Select-PreviewPort -Candidates $candidates -Forced $forcedPort
-$WEB_DIR = if ($cfg -and $cfg.webRoot) { $cfg.webRoot } else { "html" }
-$STARTUP_VBS = if ($cfg -and $cfg.startupVbs) { $cfg.startupVbs } else { "start-nginx_2.vbs" }
+$PORT = Select-PreviewPort -Candidates $plat.Candidates -Forced $forcedPort
+$STARTUP_VBS = $plat.StartupVbs
+$cfgWin = if ($cfg.Data -and $cfg.Data.windows) { $cfg.Data.windows } else { $null }
 $STARTUP_FOLDER = if ($cfgWin -and $cfgWin.startupFolder) { [Environment]::ExpandEnvironmentVariables($cfgWin.startupFolder) } else { [Environment]::GetFolderPath('Startup') }
-$HTML_ROOT = Join-Path $NGINX_DIR $WEB_DIR
-$NGINX_EXE = Join-Path $NGINX_DIR "nginx.exe"
-$NGINX_PREFIX = ($NGINX_DIR -replace '\\', '/') + "/"
-$NGINX_CONF = Join-Path $NGINX_DIR "conf\nginx.conf"
-$PREVIEW_CONF = Join-Path $NGINX_DIR "conf\preview.local.conf"
-$LOG_PATH = Join-Path $NGINX_DIR "logs\startup_1.log"
-$VBS_PATH = Join-Path $NGINX_DIR $STARTUP_VBS
-$BASE_URL = "http://localhost" + $(if ($PORT -ne 80) { ":$PORT" } else { "" })
-$SCRIPT_DIR = Split-Path -Parent $MyInvocation.MyCommand.Definition
+$NGINX_EXE = if ($NGINX_DIR) { Join-Path $NGINX_DIR "nginx.exe" } else { "" }
+$NGINX_PREFIX = if ($NGINX_DIR) { ($NGINX_DIR -replace '\\', '/') + "/" } else { "" }
+$NGINX_CONF = if ($NGINX_DIR) { Join-Path $NGINX_DIR "conf\nginx.conf" } else { "" }
+$PREVIEW_CONF = $plat.PreviewConf
+$LOG_PATH = if ($NGINX_DIR) { Join-Path $NGINX_DIR "logs\startup_1.log" } else { "" }
+$VBS_PATH = if ($NGINX_DIR) { Join-Path $NGINX_DIR $STARTUP_VBS } else { "" }
+$BASE_URL = Get-PreviewBaseUrl $PORT
+$SCRIPT_DIR = $PSScriptRoot
 
-if (-not (Test-Path $NGINX_EXE)) {
+if (-not $NGINX_EXE -or -not (Test-Path $NGINX_EXE)) {
   Write-Host "错误: 找不到 nginx.exe: $NGINX_EXE" -ForegroundColor Red
   Write-Host "请自行安装 nginx 后用 -NginxDir、环境变量 NGINX_DIR 或 config.json 的 windows.nginxDir 提供路径；本脚本不会自动安装软件。" -ForegroundColor Yellow
   exit 1
@@ -69,23 +82,19 @@ if ($listeners) {
   Write-Host "提示: 端口 $PORT 已被监听，若非本预览服务，请用 -Port 换端口。" -ForegroundColor Yellow
 }
 
-if (-not (Test-Path $HTML_ROOT)) {
-  New-Item -ItemType Directory -Path $HTML_ROOT -Force | Out-Null
-  Write-Host "已创建 Web 根目录: $HTML_ROOT"
-}
-
-# 生成独立 server 片段，避免直接覆盖用户 nginx.conf
+# 生成独立 server 片段，root 指向仓库 docs（不改动主 nginx.conf）
+$rootUnix = ($HTML_ROOT -replace '\\', '/')
 $confText = @"
 server {
     listen $PORT;
     server_name localhost;
-    root $($NGINX_PREFIX.TrimEnd('/'))/$WEB_DIR;
+    root $rootUnix;
     index index.html;
     location ~ /\. { deny all; return 404; }
 }
 "@
 [System.IO.File]::WriteAllText($PREVIEW_CONF, $confText, (New-Object System.Text.UTF8Encoding $false))
-Write-Host "已生成 server 片段: $PREVIEW_CONF"
+Write-Host "已生成 server 片段: $PREVIEW_CONF (root: $HTML_ROOT)"
 
 # 独立完整配置：用 -c 启动，避免改动主 nginx.conf（免管理员权限）
 $PREVIEW_FULL = Join-Path $NGINX_DIR "conf\preview.nginx.conf"
@@ -157,7 +166,7 @@ if (-not $ok) {
 }
 
 $build = Join-Path $SCRIPT_DIR "build_index.ps1"
-if (Test-Path $build) { & $build -Config $cfgPath -Port $PORT | Out-Null }
+if (Test-Path $build) { & $build -Config $cfgPath -Repo $REPO_ROOT -Port $PORT | Out-Null }
 
 try {
   $wc = New-Object System.Net.WebClient

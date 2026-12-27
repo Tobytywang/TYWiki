@@ -1,4 +1,4 @@
-﻿# common.ps1 - 配置读取、nginx 定位与端口探测（由其它脚本 dot-source 调用）
+﻿# common.ps1 - 配置读取、仓库定位、nginx 定位与端口探测（由其它脚本 dot-source 调用）
 
 function Get-PreviewConfig {
   param([string]$Config = "")
@@ -8,35 +8,87 @@ function Get-PreviewConfig {
   return [pscustomobject]@{ Path = $cfgPath; Data = $cfg }
 }
 
+function Resolve-RepoRoot {
+  param($Cfg, [string]$RepoArg = "")
+  $candidates = @()
+  if ($RepoArg) { $candidates += $RepoArg }
+  if ($env:TYWIKI_REPO) { $candidates += $env:TYWIKI_REPO }
+  if ($Cfg -and $Cfg.repoRoot) { $candidates += $Cfg.repoRoot }
+  # skill 位于 <仓库>/skills/local-html-preview，向上两级即为仓库根
+  $candidates += (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+  foreach ($c in $candidates) {
+    if (-not $c -or -not (Test-Path $c)) { continue }
+    $full = (Resolve-Path $c).Path
+    if ((Test-Path (Join-Path $full ".git")) -or (Test-Path (Join-Path $full "docs"))) {
+      return $full
+    }
+  }
+  return ""
+}
+
+function Get-TreeHash {
+  param([string]$Path)
+  $item = Get-Item $Path
+  if ($null -eq $item) { throw "路径不存在: $Path" }
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    if ($item.PSIsContainer) {
+      $files = @(Get-ChildItem -Path $Path -File -Recurse |
+        Where-Object { $_.Name -ne '.meta.json' } |
+        Sort-Object { $_.FullName.Substring($item.FullName.Length) })
+    } else {
+      $files = @($item)
+    }
+    foreach ($f in $files) {
+      $rel = $f.FullName.Substring($item.FullName.Length)
+      $relBytes = [System.Text.Encoding]::UTF8.GetBytes($rel)
+      $sha.TransformBlock($relBytes, 0, $relBytes.Length, $null, 0) | Out-Null
+      $data = [System.IO.File]::ReadAllBytes($f.FullName)
+      $sha.TransformBlock($data, 0, $data.Length, $null, 0) | Out-Null
+    }
+    $sha.TransformFinalBlock([byte[]]@(), 0, 0) | Out-Null
+    return ([BitConverter]::ToString($sha.Hash) -replace '-', '').ToLowerInvariant()
+  } finally {
+    $sha.Dispose()
+  }
+}
+
 function Get-PreviewPlatform {
-  param($Cfg)
+  param($Cfg, [string]$RepoArg = "")
   $isWin = ($IsWindows -eq $true) -or ($null -ne $env:OS -and $env:OS -eq 'Windows_NT')
   $candidates = @(80, 8080, 8086)
-  if ($Cfg.portCandidates) { $candidates = @($Cfg.portCandidates | ForEach-Object { [int]$_ }) }
-  $webDir = if ($Cfg.webRoot) { $Cfg.webRoot } else { "html" }
+  if ($Cfg -and $Cfg.portCandidates) { $candidates = @($Cfg.portCandidates | ForEach-Object { [int]$_ }) }
+  $docsDir = if ($Cfg -and $Cfg.docsDir) { $Cfg.docsDir } else { "docs" }
+  $pagesDir = if ($Cfg -and $Cfg.pagesDir) { $Cfg.pagesDir } else { "pages" }
+  $repoRoot = Resolve-RepoRoot -Cfg $Cfg -RepoArg $RepoArg
+  $webRoot = if ($repoRoot) { Join-Path $repoRoot $docsDir } else { "" }
   if ($isWin) {
-    $dir = if ($env:NGINX_DIR) { $env:NGINX_DIR } elseif ($Cfg.windows -and $Cfg.windows.nginxDir) { $Cfg.windows.nginxDir } else { "" }
+    $dir = if ($env:NGINX_DIR) { $env:NGINX_DIR } elseif ($Cfg -and $Cfg.windows -and $Cfg.windows.nginxDir) { $Cfg.windows.nginxDir } else { "" }
     $exe = if ($dir) { Join-Path $dir "nginx.exe" } else { "" }
     $confDir = if ($dir) { Join-Path $dir "conf" } else { "" }
     $prefix = if ($dir) { ($dir -replace '\\', '/') + "/" } else { "" }
   } else {
-    $dir = if ($env:NGINX_DIR) { $env:NGINX_DIR } elseif ($Cfg.macos -and $Cfg.macos.nginxPrefix) { $Cfg.macos.nginxPrefix } else { "/opt/homebrew" }
+    $dir = if ($env:NGINX_DIR) { $env:NGINX_DIR } elseif ($Cfg -and $Cfg.macos -and $Cfg.macos.nginxPrefix) { $Cfg.macos.nginxPrefix } else { "/opt/homebrew" }
     $exe = Join-Path $dir "bin/nginx"
     $confDir = Join-Path $dir "etc/nginx"
     $prefix = ($dir -replace '\\', '/') + "/"
   }
   return [pscustomobject]@{
-    IsWindows   = $isWin
-    NginxDir    = $dir
-    NginxExe    = $exe
-    Prefix      = $prefix
-    ConfDir     = $confDir
-    WebRoot     = if ($dir) { Join-Path $dir $webDir } else { "" }
-    WebDirName  = $webDir
-    Candidates  = $candidates
-    StartupVbs  = if ($Cfg.startupVbs) { $Cfg.startupVbs } else { "start-nginx_2.vbs" }
-    PreviewConf = if ($confDir) { Join-Path $confDir "preview.local.conf" } else { "" }
-    MainConf    = if ($confDir) { Join-Path $confDir "nginx.conf" } else { "" }
+    IsWindows    = $isWin
+    NginxDir     = $dir
+    NginxExe     = $exe
+    Prefix       = $prefix
+    ConfDir      = $confDir
+    RepoRoot     = $repoRoot
+    DocsDir      = $docsDir
+    PagesDir     = $pagesDir
+    WebRoot      = $webRoot
+    PagesRoot    = if ($webRoot) { Join-Path $webRoot $pagesDir } else { "" }
+    ManifestPath = if ($webRoot) { Join-Path $webRoot "manifest.json" } else { "" }
+    Candidates   = $candidates
+    StartupVbs   = if ($Cfg -and $Cfg.startupVbs) { $Cfg.startupVbs } else { "start-nginx_2.vbs" }
+    PreviewConf  = if ($confDir) { Join-Path $confDir "preview.local.conf" } else { "" }
+    MainConf     = if ($confDir) { Join-Path $confDir "nginx.conf" } else { "" }
   }
 }
 

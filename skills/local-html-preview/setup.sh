@@ -5,6 +5,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG="$SCRIPT_DIR/config.json"
+REPO_ARG=""
 PREFIX_ARG=""
 PORT_ARG=""
 INSTALL=0
@@ -12,19 +13,21 @@ APPLY=0
 
 show_help() {
   cat <<'EOF'
-用法: ./setup.sh [-c <配置>] [--prefix <nginx前缀>] [-p <端口>] [-i|--install] [-a|--apply] [-h|--help]
+用法: ./setup.sh [-c <配置>] [--repo <仓库>] [--prefix <nginx前缀>] [-p <端口>] [-i|--install] [-a|--apply] [-h|--help]
 
 在 macOS 上初始化本地 HTML 预览服务：依次探测端口 80 -> 8080 -> 8086（占用或
-无权限自动降级），生成独立 preview.nginx.conf 并启动 nginx 独立实例，不需要 sudo。
+无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向 TYWiki 仓库的 docs 目录，
+不需要 sudo。
 
 前提假设:
   - nginx 由 Homebrew 安装（Apple Silicon: /opt/homebrew；Intel: /usr/local）
-  - Web 根目录为 <nginx前缀>/html，与 Windows 端一致
+  - Web 根目录为 <TYWiki仓库>/<docsDir>（默认 docs），与 Windows 端一致
   - 端口按 config.json 的 portCandidates 依次探测，非 root 自动跳过 <1024
   - 缺少 nginx 时只提示自行安装并提供路径，不会自动安装软件
 
 参数:
   -c, --config <路径>     配置文件路径，默认同目录 config.json
+      --repo <路径>       TYWiki 仓库根目录（默认环境变量 TYWIKI_REPO > config.json > 上级目录推导）
       --prefix <路径>     nginx 安装前缀，覆盖 config.json 的 macos.nginxPrefix
   -p, --port <端口>       覆盖端口（也可用环境变量 PREVIEW_PORT）
   -i, --install           把 launchd plist 安装到 ~/Library/LaunchAgents
@@ -36,13 +39,14 @@ show_help() {
 
 示例:
   ./setup.sh
-  ./setup.sh --prefix /usr/local --port 8080 --install --apply
+  ./setup.sh --repo ~/Repositories/TYWiki --prefix /usr/local --port 8080
 EOF
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     -c|--config) CONFIG="$2"; shift 2 ;;
+    --repo) REPO_ARG="$2"; shift 2 ;;
     --prefix) PREFIX_ARG="$2"; shift 2 ;;
     -p|--port) PORT_ARG="$2"; shift 2 ;;
     -i|--install) INSTALL=1; shift ;;
@@ -79,12 +83,18 @@ json_get() {
 
 NGINX_PREFIX="${PREFIX_ARG:-${NGINX_PREFIX:-$(json_get nginxPrefix macos)}}"
 NGINX_PREFIX="${NGINX_PREFIX:-/opt/homebrew}"
-WEB_DIR="$(json_get webRoot '')"; WEB_DIR="${WEB_DIR:-html}"
+REPO_ROOT="${REPO_ARG:-${TYWIKI_REPO:-$(json_get repoRoot '')}}"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+DOCS_DIR="$(json_get docsDir '')"; DOCS_DIR="${DOCS_DIR:-docs}"
+HTML_ROOT="$REPO_ROOT/$DOCS_DIR"
+if [ ! -d "$HTML_ROOT" ]; then
+  echo "错误: 未找到 TYWiki 仓库的 docs 目录: $HTML_ROOT（请用 --repo 指定仓库根目录）" >&2
+  exit 1
+fi
 LABEL="$(json_get launchAgent macos)"; LABEL="${LABEL:-com.local-html-preview.nginx}"
 NGINX_CONF="$NGINX_PREFIX/etc/nginx/nginx.conf"
 PREVIEW_CONF="$NGINX_PREFIX/etc/nginx/preview.local.conf"
 PREVIEW_FULL="$NGINX_PREFIX/etc/nginx/preview.nginx.conf"
-HTML_ROOT="$NGINX_PREFIX/$WEB_DIR"
 NGINX_BIN="$NGINX_PREFIX/bin/nginx"
 
 port_available() {
@@ -127,7 +137,7 @@ if [ -z "$NGINX_BIN" ]; then
   exit 1
 fi
 
-mkdir -p "$HTML_ROOT" "$NGINX_PREFIX/var/log"
+mkdir -p "$NGINX_PREFIX/var/log"
 
 cat > "$PREVIEW_CONF" <<EOF
 server {
@@ -215,7 +225,7 @@ fi
 
 if command -v pwsh >/dev/null 2>&1 || command -v powershell >/dev/null 2>&1; then
   PS_BIN="$(command -v pwsh || command -v powershell)"
-  "$PS_BIN" -NoProfile -File "$SCRIPT_DIR/build_index.ps1" -Config "$CONFIG" -Port "$PORT" >/dev/null
+  "$PS_BIN" -NoProfile -File "$SCRIPT_DIR/build_index.ps1" -Config "$CONFIG" -Repo "$REPO_ROOT" -Port "$PORT" >/dev/null
 else
   echo "提示: 未检测到 PowerShell，跳过主页索引生成（需 pwsh 运行 build_index.ps1）。"
 fi
