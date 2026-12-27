@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux 使用知识图谱</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐧</text></svg>">
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--text:#1f2328;--muted:#656d76;--line:#d8dee4;
+  --code:#f0f2f5;--accent:#2f6feb;--ok:#1a7f37;--warn:#bf8700;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1117;--panel:#161b22;--text:#e6edf3;--muted:#8d96a0;--line:#30363d;--code:#0b0f14;--accent:#4c8dff;--ok:#3fb950;--warn:#d29922;}
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+header{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;white-space:nowrap}
+#search{flex:1;min-width:220px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px}
+.btn{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);cursor:pointer;font-size:13px}
+.btn:hover{border-color:var(--accent)}
+.progress{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.bar{width:120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:20px;padding:20px;max-width:1400px;margin:0 auto}
+nav{position:sticky;top:70px;align-self:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+nav a{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:13.5px}
+nav a:hover,nav a.active{background:var(--bg)}
+nav a .cnt{font-size:11.5px;color:var(--muted)}
+nav .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+nav hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:18px}
+.overview svg{width:100%;height:auto;max-height:440px;display:block}
+.overview text{font-family:inherit}
+.node{cursor:pointer}
+.node:hover circle{stroke-width:3}
+.domain-head{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.domain-head h2{margin:0;font-size:18px}
+.domain-desc{color:var(--muted);margin:0 0 12px}
+.key{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:6px 10px;margin-bottom:12px}
+.key b{color:var(--text)}
+details.topic{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:var(--bg)}
+details.topic>summary{list-style:none;cursor:pointer;padding:9px 12px;display:flex;align-items:center;gap:10px}
+details.topic>summary::-webkit-details-marker{display:none}
+details.topic>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.topic[open]>summary::before{transform:rotate(90deg)}
+summary .t{font-weight:600}
+summary .s{color:var(--muted);font-size:12.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+summary label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+details.topic.done>summary .t{color:var(--ok)}
+.body{padding:0 14px 12px 32px}
+.cmd{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:start;padding:5px 0;border-bottom:1px dashed var(--line)}
+.cmd:last-child{border-bottom:0}
+.cmd code{display:flex;justify-content:space-between;gap:8px;background:var(--code);padding:5px 8px;border-radius:6px;font:12.5px/1.5 Consolas,"Cascadia Code",monospace;word-break:break-all;white-space:pre-wrap}
+.cmd code button{flex:none;border:0;background:none;color:var(--muted);cursor:pointer;font-size:12px;padding:0 2px}
+.cmd code button:hover{color:var(--accent)}
+.cmd span{color:var(--muted);font-size:13px}
+.tip{margin-top:8px;padding:7px 10px;border-left:3px solid var(--warn);background:var(--panel);border-radius:0 6px 6px 0;font-size:13px}
+.tip::before{content:"💡 "}
+mark{background:#ffd33d66;color:inherit;border-radius:2px}
+.play{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.play .p{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.play h3{margin:0 0 6px;font-size:14.5px}
+.play ol{margin:0;padding-left:20px}
+.play li{margin:3px 0;font-size:13px}
+.play li code{background:var(--code);padding:1px 5px;border-radius:4px;font:12px Consolas,monospace}
+.hidden{display:none!important}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:6px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:.92}
+@media (max-width:860px){.layout{grid-template-columns:1fr}nav{position:static}.cmd{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐧 Linux 使用知识图谱</h1>
+  <input id="search" placeholder="搜索命令 / 知识点，如 journalctl、磁盘满、alternatives …（按 / 聚焦）">
+  <button class="btn" id="expand">全部展开</button>
+  <button class="btn" id="collapse">全部收起</button>
+  <div class="progress">已掌握 <span id="pc">0/0</span><div class="bar"><i id="pb"></i></div></div>
+</header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main>
+    <section class="card overview">
+      <div class="domain-head"><h2>总览</h2></div>
+      <p class="domain-desc">按"一台机器的生命周期"组织，点击节点跳转到对应领域。外圈数字 = 该领域知识点数。</p>
+      <div id="map"></div>
+    </section>
+    <div id="domains"></div>
+    <section class="card" id="playbooks">
+      <div class="domain-head"><h2>🧭 排障剧本</h2></div>
+      <p class="domain-desc">把上面的知识点串成真实场景的排查顺序。</p>
+      <div class="play" id="plays"></div>
+    </section>
+  </main>
+</div>
+<div id="toast"></div>
+<script>
+const DATA = [
+{id:"boot",name:"启动与服务",color:"#2f6feb",desc:"systemd 管理一切：服务、启动目标、开机耗时。",key:"<b>核心工具</b> systemctl　<b>关键目录</b> /etc/systemd/system、/usr/lib/systemd/system",topics:[
+ {t:"systemctl 基础",s:"启停、开机自启、屏蔽服务",cmds:[
+  ["systemctl status nginx","看状态 + 最近日志片段 + 主 PID"],
+  ["systemctl start|stop|restart|reload nginx","reload 只重载配置，不中断连接"],
+  ["systemctl enable --now nginx","设为开机自启并立即启动"],
+  ["systemctl mask nginx","彻底屏蔽，连手动 start 都不行"],
+  ["systemctl list-units --type=service --state=failed","列出所有失败的服务"],
+  ["systemctl is-active / is-enabled nginx","脚本里判断状态用"]],
+  tip:"disable 只是不开机自启，mask 是链接到 /dev/null，彻底禁用。"},
+ {t:"Unit 文件与覆盖",s:"不改原文件，用 drop-in 覆盖配置",cmds:[
+  ["systemctl cat nginx","查看最终生效的 unit 内容（含覆盖片段）"],
+  ["systemctl edit nginx","生成 override.conf，覆盖部分参数"],
+  ["systemctl daemon-reload","修改 unit 文件后必须执行"],
+  ["systemctl show nginx -p LimitNOFILE,Restart","查看某个属性的实际值"],
+  ["systemctl list-dependencies nginx","看依赖树"]],
+  tip:"/usr/lib/systemd/system 是包自带的，/etc/systemd/system 优先级更高，自定义一律放后者。"},
+ {t:"启动目标与救援",s:"runlevel 的新版：target",cmds:[
+  ["systemctl get-default","默认启动目标（multi-user / graphical）"],
+  ["systemctl set-default multi-user.target","改为纯命令行启动"],
+  ["systemctl isolate rescue.target","切到单用户救援模式"],
+  ["cat /proc/cmdline","本次启动的内核参数"],
+  ["grubby --info=ALL / grubby --update-kernel=ALL --args='...'","RHEL 系管理内核启动参数"]],
+  tip:"忘记 root 密码：GRUB 编辑界面在 linux 行末加 rd.break（RHEL）或 init=/bin/bash。"},
+ {t:"启动耗时分析",s:"开机慢找元凶",cmds:[
+  ["systemd-analyze","内核 / initrd / 用户空间各耗时"],
+  ["systemd-analyze blame","按耗时排序的服务"],
+  ["systemd-analyze critical-chain","关键路径，真正拖慢启动的链条"]]},
+ {t:"系统信息与时间",s:"版本、主机名、时区、NTP",cmds:[
+  ["cat /etc/os-release; uname -r","发行版版本与内核版本"],
+  ["hostnamectl set-hostname web01","永久修改主机名"],
+  ["timedatectl set-timezone Asia/Shanghai","设置时区"],
+  ["chronyc sources -v; chronyc tracking","NTP 同步状态与偏差"],
+  ["localectl set-locale LANG=en_US.UTF-8","设置系统语言"]],
+  tip:"时间不同步会导致证书校验失败、Kerberos 认证失败、日志对不上，排障第一时间检查。"}
+]},
+{id:"logs",name:"日志与审计",color:"#cf222e",desc:"出了问题先看日志；谁登录过、执行过什么，靠审计。",key:"<b>核心工具</b> journalctl、ausearch　<b>关键目录</b> /var/log",topics:[
+ {t:"journalctl",s:"systemd 统一日志查询",cmds:[
+  ["journalctl -u nginx -f","跟踪某服务日志（类似 tail -f）"],
+  ["journalctl -u nginx --since '1 hour ago'","时间过滤，也支持 '2026-10-30 09:00'"],
+  ["journalctl -b -1 -p err","上一次启动的错误日志（排查异常重启）"],
+  ["journalctl -k","仅内核日志，等价于 dmesg"],
+  ["journalctl _PID=1234 / _COMM=sshd","按进程字段过滤"],
+  ["journalctl -o json-pretty -n 5","结构化输出，看所有字段"],
+  ["journalctl --list-boots","列出历史启动记录"]],
+  tip:"-p 级别：emerg alert crit err warning notice info debug，-p err 表示 err 及以上。"},
+ {t:"journal 持久化与空间",s:"默认可能重启就丢",cmds:[
+  ["mkdir -p /var/log/journal && systemctl restart systemd-journald","开启持久化存储"],
+  ["journalctl --disk-usage","journal 占用空间"],
+  ["journalctl --vacuum-size=500M / --vacuum-time=7d","清理旧日志"],
+  ["vi /etc/systemd/journald.conf  # Storage= SystemMaxUse=","永久配置"]]},
+ {t:"/var/log 地图",s:"各日志文件的职责",cmds:[
+  ["/var/log/messages  (Debian: syslog)","系统综合日志"],
+  ["/var/log/secure  (Debian: auth.log)","登录、sudo、ssh 认证事件"],
+  ["/var/log/cron","定时任务执行记录"],
+  ["/var/log/dnf.log  (Debian: apt/history.log)","软件安装记录"],
+  ["/var/log/audit/audit.log","auditd 审计日志"],
+  ["dmesg -T | tail","内核环形缓冲区，-T 显示人类可读时间"]],
+  tip:"/var/log/secure 记的是认证事件，不是完整命令历史；命令审计见下一条。"},
+ {t:"登录记录",s:"谁、何时、从哪登录",cmds:[
+  ["w / who","当前在线用户及其在做什么"],
+  ["last -n 20","最近登录记录（读 /var/log/wtmp）"],
+  ["lastb | head","失败登录（读 /var/log/btmp），查暴力破解"],
+  ["lastlog","每个用户最后一次登录"],
+  ["grep 'Failed password' /var/log/secure | awk '{print $(NF-3)}' | sort | uniq -c | sort -nr | head","统计爆破来源 IP"]]},
+ {t:"命令历史与审计",s:"history → logger → auditd 逐级加强",cmds:[
+  ["export HISTTIMEFORMAT='%F %T '; history","history 带时间戳"],
+  ["export PROMPT_COMMAND='logger -p local1.info \"$(whoami) $(history 1)\"'","每条命令写入 syslog（放 /etc/profile.d/）"],
+  ["auditctl -a always,exit -F arch=b64 -S execve -k cmd","auditd 记录所有 execve 调用"],
+  ["ausearch -k cmd -i --start today","按 key 查审计记录"],
+  ["aureport -au / aureport -x --summary","认证报告 / 执行程序汇总"]],
+  tip:"~/.bash_history 用户可删改，不可作为审计依据；合规审计用 auditd，并把规则写进 /etc/audit/rules.d/。"},
+ {t:"logrotate",s:"日志轮转，防止撑爆磁盘",cmds:[
+  ["cat /etc/logrotate.d/nginx","查看某应用的轮转规则"],
+  ["logrotate -d /etc/logrotate.d/nginx","调试模式，只演示不执行"],
+  ["logrotate -f /etc/logrotate.d/nginx","强制立即轮转"]],
+  tip:"应用持有文件句柄时用 copytruncate 或 postrotate 发信号让其重开日志。"}
+]},
+{id:"users",name:"用户与权限",color:"#8250df",desc:"身份、授权、强制访问控制。\"权限够了却还是 Permission denied\" 多在这里。",key:"<b>核心工具</b> id、sudo、ls -l/-Z　<b>关键文件</b> /etc/passwd、/etc/shadow、/etc/sudoers",topics:[
+ {t:"用户与组",s:"增删改与密码策略",cmds:[
+  ["id toby; groups toby","UID / GID / 所属组"],
+  ["useradd -m -s /bin/bash toby && passwd toby","创建用户并设密码"],
+  ["usermod -aG wheel toby","追加附属组（不加 -a 会覆盖原有组！）"],
+  ["chage -l toby / chage -M 90 toby","查看 / 设置密码过期策略"],
+  ["passwd -l toby / usermod -L toby","锁定账户"],
+  ["getent passwd toby","同时查本地与 LDAP 等用户源"]],
+  tip:"加组后需重新登录才生效，或用 newgrp 临时切换。"},
+ {t:"sudo",s:"最小权限授权",cmds:[
+  ["sudo -l","当前用户能执行哪些 sudo 命令"],
+  ["visudo -f /etc/sudoers.d/ops","带语法检查地编辑，避免写坏锁死"],
+  ["%ops ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart nginx","只授权特定命令"],
+  ["sudo -i / sudo -u app bash","切 root 登录环境 / 以 app 用户执行"]]},
+ {t:"权限位与特殊权限",s:"rwx、umask、SUID/SGID/Sticky",cmds:[
+  ["chmod 640 file; chown app:app file","基础权限与属主"],
+  ["umask  # 022 → 新文件 644，目录 755","默认权限掩码"],
+  ["chmod u+s / g+s / +t","SUID / SGID（目录内新文件继承组）/ Sticky（/tmp）"],
+  ["find / -perm -4000 -type f 2>/dev/null","找出所有 SUID 程序（安全巡检）"],
+  ["namei -l /data/app/conf/a.conf","逐级显示路径每一层的权限，定位卡在哪层"]],
+  tip:"目录需要 x 权限才能进入，需要 r 才能列出内容；namei -l 是排查路径权限的利器。"},
+ {t:"ACL",s:"超出属主/属组/其他的精细授权",cmds:[
+  ["getfacl /data/share","查看 ACL（ls -l 权限后有 + 号即有 ACL）"],
+  ["setfacl -m u:toby:rwx /data/share","给单个用户授权"],
+  ["setfacl -d -m g:dev:rx /data/share","默认 ACL，新建文件自动继承"],
+  ["setfacl -b /data/share","清除所有 ACL"]]},
+ {t:"SELinux",s:"RHEL 系的强制访问控制",cmds:[
+  ["getenforce; sestatus","当前模式 Enforcing / Permissive / Disabled"],
+  ["ls -Z /var/www/html; ps -eZ | grep nginx","文件 / 进程的安全上下文"],
+  ["restorecon -Rv /var/www/html","恢复默认上下文（mv 过来的文件常见问题）"],
+  ["ausearch -m avc -ts recent","查最近被 SELinux 拒绝的记录"],
+  ["semanage port -a -t http_port_t -p tcp 8081","允许服务监听非标准端口"],
+  ["setsebool -P httpd_can_network_connect on","打开布尔开关"]],
+  tip:"别一上来就 setenforce 0。先 setenforce 0 复现：若问题消失，说明是 SELinux，再用 ausearch 精确放行。"},
+ {t:"文件隐藏属性",s:"root 也删不掉的文件",cmds:[
+  ["lsattr file","查看隐藏属性"],
+  ["chattr +i file / chattr -i file","不可修改 / 解除"],
+  ["chattr +a /var/log/x.log","只能追加，防日志篡改"]],
+  tip:"root 执行 rm 提示 Operation not permitted，第一时间 lsattr。"}
+]},
+{id:"pkg",name:"软件与环境",color:"#1a7f37",desc:"装软件、查归属、切版本、管环境变量。",key:"<b>核心工具</b> dnf/apt、rpm/dpkg、alternatives　<b>关键目录</b> /etc/yum.repos.d、/etc/alternatives",topics:[
+ {t:"dnf / yum",s:"RHEL 系包管理",cmds:[
+  ["dnf provides */bin/netstat","哪个包提供某命令（命令不存在时必用）"],
+  ["dnf info nginx; dnf list --showduplicates nginx","包信息 / 可用的所有版本"],
+  ["dnf install nginx-1.20.1","安装指定版本"],
+  ["dnf history; dnf history undo 15","查看 / 回滚某次安装事务"],
+  ["dnf repolist; dnf makecache","仓库列表 / 刷新缓存"],
+  ["dnf download --resolve nginx","下载 rpm 及依赖（离线安装用）"]]},
+ {t:"apt / dpkg",s:"Debian/Ubuntu 系",cmds:[
+  ["apt policy nginx","已装版本与候选版本"],
+  ["dpkg -S /usr/bin/curl","文件属于哪个包"],
+  ["dpkg -L nginx","包安装了哪些文件"],
+  ["apt-mark hold nginx","锁定版本不升级"]]},
+ {t:"rpm 查询",s:"本地包的反查与校验",cmds:[
+  ["rpm -qf /etc/ssh/sshd_config","文件属于哪个包"],
+  ["rpm -ql openssh-server","包里有哪些文件"],
+  ["rpm -qc nginx","只看配置文件"],
+  ["rpm -V openssh-server","校验文件是否被改过（入侵排查）"],
+  ["rpm -qa --last | head","最近安装的包"],
+  ["rpm -q --scripts nginx","查看安装 / 卸载脚本"]],
+  tip:"rpm -V 输出里 5 表示 MD5 变化，c 表示配置文件；二进制文件出现 5 要警惕。"},
+ {t:"alternatives",s:"多版本命令切换（java/python/gcc）",cmds:[
+  ["alternatives --display java","查看所有候选与当前选择"],
+  ["alternatives --config java","交互式切换"],
+  ["alternatives --install /usr/bin/java java /opt/jdk17/bin/java 200","注册新候选，200 是优先级"],
+  ["alternatives --set java /opt/jdk17/bin/java","非交互设置（脚本用）"],
+  ["ls -l /usr/bin/java /etc/alternatives/java","本质是两层软链接"]],
+  tip:"Debian 系命令名为 update-alternatives，参数一致。auto 模式按优先级自动选最高者。"},
+ {t:"环境变量与命令定位",s:"为什么执行的不是我装的那个",cmds:[
+  ["type -a python; which -a python","列出 PATH 中所有同名命令"],
+  ["echo $PATH | tr ':' '\\n'","逐行查看 PATH"],
+  ["/etc/profile.d/*.sh","全局环境变量的推荐放置位置"],
+  ["cat /proc/PID/environ | tr '\\0' '\\n'","查看运行中进程的真实环境变量"],
+  ["ldd /usr/bin/curl; ldconfig -p | grep ssl","动态库依赖 / 已注册的库"]],
+  tip:"登录 shell 读 /etc/profile → ~/.bash_profile；非登录 shell 读 ~/.bashrc。cron 和 systemd 不读这些！"}
+]},
+{id:"proc",name:"进程与资源",color:"#bf8700",desc:"机器慢、进程卡、内存爆，从这里下手。",key:"<b>核心工具</b> top、ps、lsof、strace　<b>关键目录</b> /proc、/sys/fs/cgroup",topics:[
+ {t:"进程查看",s:"ps / top / pstree",cmds:[
+  ["ps -ef --forest","进程树全貌"],
+  ["ps aux --sort=-%mem | head","按内存排序"],
+  ["ps -o pid,ppid,stat,etime,cmd -p 1234","自定义列，etime 看运行时长"],
+  ["top  # P按CPU M按内存 1看各核 H看线程","top 交互快捷键"],
+  ["pgrep -af java","按名字找进程并显示完整命令行"]],
+  tip:"STAT 列 D=不可中断睡眠（常为 IO 卡住），Z=僵尸进程（找其父进程处理）。"},
+ {t:"负载与性能",s:"CPU / 内存 / IO 谁是瓶颈",cmds:[
+  ["uptime","1/5/15 分钟负载，对比 CPU 核数（nproc）"],
+  ["vmstat 1 5","r 运行队列、si/so 换页、wa IO 等待"],
+  ["free -h","看 available 列而不是 free 列"],
+  ["iostat -x 1","%util 与 await，判断磁盘瓶颈（sysstat 包）"],
+  ["pidstat -u -r -d 1","按进程看 CPU / 内存 / IO"],
+  ["sar -u -f /var/log/sa/sa30","查看历史某天的性能数据"]],
+  tip:"负载高 ≠ CPU 高。负载高但 CPU 空闲，通常是大量进程处于 D 状态等 IO。"},
+ {t:"进程深入诊断",s:"它到底在干什么",cmds:[
+  ["lsof -p 1234","进程打开的文件、socket"],
+  ["lsof -i :8080","谁占用了 8080 端口"],
+  ["strace -f -p 1234 -e trace=network,file","跟踪系统调用，看卡在哪"],
+  ["strace -c -p 1234","统计系统调用耗时分布"],
+  ["ls -l /proc/1234/cwd /proc/1234/exe","进程工作目录与真实可执行文件"],
+  ["cat /proc/1234/status | grep -E 'VmRSS|Threads'","内存与线程数"]]},
+ {t:"信号与后台任务",s:"优雅停止与脱离终端",cmds:[
+  ["kill -15 PID → 等待 → kill -9 PID","先礼后兵；-9 不给进程清理机会"],
+  ["pkill -f 'java.*app.jar'","按完整命令行匹配杀进程"],
+  ["nohup cmd > out.log 2>&1 &","退出终端后继续运行"],
+  ["jobs; fg %1; bg %1; disown","作业控制"],
+  ["renice -n 10 -p PID; ionice -c3 -p PID","降低 CPU / IO 优先级"]]},
+ {t:"资源限制与 OOM",s:"Too many open files / 进程被杀",cmds:[
+  ["ulimit -n; cat /proc/PID/limits","当前 shell / 运行中进程的限制"],
+  ["/etc/security/limits.conf  # app - nofile 65535","PAM 登录会话的限制"],
+  ["LimitNOFILE=65535  (systemctl edit xxx)","systemd 服务的限制（不读 limits.conf！）"],
+  ["dmesg -T | grep -i 'killed process'","确认是否被 OOM Killer 杀掉"],
+  ["systemd-cgtop","按 cgroup 看资源占用"]],
+  tip:"systemd 启动的服务不受 limits.conf 影响，这是改了 limits 不生效的最常见原因。"}
+]},
+{id:"net",name:"网络",color:"#0a7ea4",desc:"地址、路由、端口、DNS、防火墙、抓包，按 OSI 自下而上排查。",key:"<b>核心工具</b> ip、ss、curl、tcpdump　<b>关键文件</b> /etc/hosts、/etc/resolv.conf",topics:[
+ {t:"地址与路由",s:"ip 替代 ifconfig/route",cmds:[
+  ["ip -br a","简洁列出所有网卡地址"],
+  ["ip r; ip route get 10.1.2.3","路由表 / 去某地址实际走哪条路由"],
+  ["ip -s link show eth0","网卡收发包与错误计数"],
+  ["ip neigh","ARP 表"],
+  ["ethtool eth0","网卡速率、双工、链路状态"]]},
+ {t:"端口与连接",s:"ss 替代 netstat",cmds:[
+  ["ss -lntp","监听中的 TCP 端口 + 进程"],
+  ["ss -antp state established '( dport = :3306 )'","到 3306 的已建立连接"],
+  ["ss -s","连接状态汇总（TIME-WAIT 过多？）"],
+  ["ss -ant | awk '{print $1}' | sort | uniq -c","各状态连接数"]],
+  tip:"监听在 127.0.0.1 外部访问不到，监听在 0.0.0.0 或 :: 才对外。"},
+ {t:"NetworkManager",s:"RHEL 8+ 的网络配置方式",cmds:[
+  ["nmcli dev status; nmcli con show","设备与连接"],
+  ["nmcli con mod eth0 ipv4.addresses 10.0.0.5/24 ipv4.gateway 10.0.0.1 ipv4.method manual","配置静态 IP"],
+  ["nmcli con mod eth0 ipv4.dns '8.8.8.8 114.114.114.114'","配置 DNS"],
+  ["nmcli con up eth0","应用配置"],
+  ["nmtui","文本界面配置"]],
+  tip:"NetworkManager 管理的机器直接改 /etc/resolv.conf 会被覆盖，要用 nmcli 改。"},
+ {t:"DNS 与连通性",s:"通不通、解析对不对",cmds:[
+  ["getent hosts example.com","按系统解析顺序（含 /etc/hosts）解析"],
+  ["dig +short example.com @8.8.8.8","指定 DNS 服务器查询"],
+  ["nc -zv 10.0.0.5 3306","测试 TCP 端口是否通"],
+  ["curl -v -o /dev/null -w '%{http_code} %{time_total}\\n' http://x","HTTP 状态码与耗时"],
+  ["mtr -rn 10.0.0.5","持续路由追踪，定位丢包节点"]],
+  tip:"ping 不通不代表端口不通（ICMP 可能被禁），以 nc / curl 为准。"},
+ {t:"防火墙",s:"firewalld / iptables / nftables",cmds:[
+  ["firewall-cmd --list-all","当前区域的所有规则"],
+  ["firewall-cmd --add-port=8080/tcp --permanent && firewall-cmd --reload","永久开放端口"],
+  ["firewall-cmd --add-rich-rule='rule family=ipv4 source address=10.0.0.0/24 port port=22 protocol=tcp accept' --permanent","按来源放行"],
+  ["iptables -L -n -v --line-numbers","查看 iptables 规则与命中计数"],
+  ["nft list ruleset","查看 nftables 全部规则"]]},
+ {t:"抓包",s:"最终裁判",cmds:[
+  ["tcpdump -i any -nn port 8080","抓指定端口"],
+  ["tcpdump -i eth0 host 10.0.0.5 -w /tmp/a.pcap","存文件，拿到 Wireshark 分析"],
+  ["tcpdump -nn 'tcp[tcpflags] & tcp-syn != 0'","只看 SYN 包（判断连接是否发出）"]],
+  tip:"客户端发了 SYN、服务端没收到 → 中间网络或防火墙；收到但回 RST → 端口没监听。"}
+]},
+{id:"storage",name:"存储与文件",color:"#953800",desc:"磁盘、挂载、LVM、空间排查与文件操作。",key:"<b>核心工具</b> lsblk、df、du、find　<b>关键文件</b> /etc/fstab",topics:[
+ {t:"磁盘与分区",s:"看清有哪些盘",cmds:[
+  ["lsblk -f","块设备树 + 文件系统 + UUID + 挂载点"],
+  ["df -hT","各挂载点容量与文件系统类型"],
+  ["df -i","inode 使用率（小文件过多会耗尽）"],
+  ["blkid","设备 UUID"],
+  ["echo 1 > /sys/class/block/sdb/device/rescan","虚拟机扩盘后重新识别容量"]]},
+ {t:"挂载与 fstab",s:"开机自动挂载",cmds:[
+  ["findmnt; findmnt /data","挂载树 / 某目录挂载信息"],
+  ["UUID=xxx /data xfs defaults,nofail 0 0","fstab 用 UUID，加 nofail 防止开机卡住"],
+  ["mount -a","测试 fstab 是否正确（改完必做）"],
+  ["findmnt --verify","校验 fstab 语法"],
+  ["umount -l /data; fuser -mv /data","懒卸载 / 查谁在占用"]],
+  tip:"fstab 写错可能导致无法开机，改完一定要 mount -a 验证。"},
+ {t:"LVM",s:"在线扩容",cmds:[
+  ["pvs; vgs; lvs","物理卷 / 卷组 / 逻辑卷概览"],
+  ["pvcreate /dev/sdb && vgextend vg0 /dev/sdb","加盘入卷组"],
+  ["lvextend -r -L +20G /dev/vg0/data","扩逻辑卷并同步扩文件系统（-r）"],
+  ["growpart /dev/sda 2 && pvresize /dev/sda2","扩已有分区后扩 PV"]],
+  tip:"xfs 只能扩不能缩；ext4 可以缩但必须先卸载。"},
+ {t:"空间排查",s:"磁盘满了怎么办",cmds:[
+  ["du -xh --max-depth=1 / | sort -h","逐层定位大目录（-x 不跨文件系统）"],
+  ["find / -xdev -size +1G -type f 2>/dev/null","找大文件"],
+  ["lsof +L1","已删除但仍被占用的文件（df 满 du 不满）"],
+  ["> /var/log/big.log","清空而不是删除被占用的日志"],
+  ["ncdu /","交互式空间分析（需安装）"]],
+  tip:"df 显示满但 du 统计不出来，99% 是文件被删除但进程仍持有句柄，重启进程或清空 /proc/PID/fd/N。"},
+ {t:"查找与文本处理",s:"find / grep / sed / awk",cmds:[
+  ["find /var/log -name '*.log' -mtime +30 -delete","删除 30 天前的日志"],
+  ["grep -rn --include='*.conf' 'listen' /etc/nginx","递归搜索并显示行号"],
+  ["sed -i.bak 's/old/new/g' file","原地替换并备份"],
+  ["awk -F: '$3>=1000{print $1}' /etc/passwd","打印普通用户"],
+  ["tail -F app.log | grep --line-buffered ERROR","实时过滤日志"]]},
+ {t:"归档与同步",s:"tar / rsync / scp",cmds:[
+  ["tar czf a.tgz dir/; tar xzf a.tgz -C /opt","打包压缩 / 解压到指定目录"],
+  ["tar tzf a.tgz | head","不解压查看内容"],
+  ["rsync -avP --delete src/ user@host:/dst/","增量同步（注意 src 末尾斜杠的含义）"],
+  ["rsync -avn ...","-n 先演练，确认后再执行"]],
+  tip:"rsync src/ 同步目录内容，src 不带斜杠同步目录本身。--delete 务必先 -n 演练。"}
+]},
+{id:"auto",name:"定时与自动化",color:"#6639ba",desc:"让机器自己干活，并把重复劳动写成脚本。",key:"<b>核心工具</b> crontab、systemd timer、bash　<b>关键目录</b> /etc/cron.d、/var/spool/cron",topics:[
+ {t:"cron",s:"经典定时任务",cmds:[
+  ["crontab -l / crontab -e / crontab -u app -l","查看 / 编辑 / 看其他用户"],
+  ["*/5 * * * * /opt/x.sh >> /tmp/x.log 2>&1","分 时 日 月 周；务必重定向输出"],
+  ["/etc/cron.d/myjob  # 需多写一列用户名","系统级任务"],
+  ["grep CRON /var/log/cron","确认任务是否执行"]],
+  tip:"cron 环境变量极少（PATH 只有 /usr/bin:/bin），脚本里用绝对路径或自己 source 环境；% 需转义为 \\%。"},
+ {t:"systemd timer",s:"cron 的现代替代",cmds:[
+  ["systemctl list-timers --all","所有定时器及下次触发时间"],
+  ["OnCalendar=*-*-* 02:00:00 / Persistent=true","每天两点；关机错过的开机补跑"],
+  ["systemd-analyze calendar 'Mon *-*-* 09:00'","校验时间表达式"],
+  ["systemd-run --on-active=10m /opt/x.sh","临时：10 分钟后执行一次"]],
+  tip:"timer 的优势：日志进 journal、可设依赖与资源限制、不会重叠执行。"},
+ {t:"Shell 脚本要点",s:"写出可靠的脚本",cmds:[
+  ["set -euo pipefail","出错即停、未定义变量报错、管道失败可感知"],
+  ["bash -x script.sh","逐行打印执行过程调试"],
+  ["trap 'rm -f $TMP' EXIT","退出时自动清理"],
+  ["find . -name '*.log' -print0 | xargs -0 -P4 gzip","安全处理含空格文件名并并行"],
+  ["shellcheck script.sh","静态检查脚本常见错误"]]},
+ {t:"会话保持",s:"断网不断任务",cmds:[
+  ["tmux new -s work","新建会话"],
+  ["Ctrl+b d / tmux attach -t work","脱离 / 重新连接"],
+  ["Ctrl+b % / Ctrl+b \"","左右 / 上下分屏"],
+  ["screen -S work; screen -r work","无 tmux 时的备选"]]}
+]},
+{id:"shell",name:"Shell 效率与远程",color:"#57606a",desc:"同样的事，少敲一半键盘。",key:"<b>核心工具</b> bash 快捷键、ssh　<b>关键文件</b> ~/.bashrc、~/.ssh/config",topics:[
+ {t:"命令行快捷键",s:"肌肉记忆",cmds:[
+  ["Ctrl+R","反向搜索历史命令"],
+  ["Ctrl+A / Ctrl+E / Ctrl+W / Ctrl+U","行首 / 行尾 / 删前一个词 / 删到行首"],
+  ["!! / sudo !!","重复上条命令 / 加 sudo 重来"],
+  ["!$ / Alt+.","上条命令的最后一个参数"],
+  ["cd -","回到上一个目录"]]},
+ {t:"重定向与管道",s:"输入输出组合",cmds:[
+  ["cmd > out.log 2>&1","标准输出与错误都写入文件"],
+  ["cmd | tee -a out.log","同时显示并追加到文件"],
+  ["diff <(ssh a cat /etc/x) <(ssh b cat /etc/x)","进程替换：对比两台机器的配置"],
+  ["cat <<'EOF' > file ... EOF","here-doc 写多行文件（引号内不展开变量）"]]},
+ {t:"SSH",s:"免密、跳板、隧道",cmds:[
+  ["ssh-keygen -t ed25519; ssh-copy-id user@host","生成密钥并免密登录"],
+  ["Host web\\n  HostName 10.0.0.5\\n  User app\\n  ProxyJump bastion","~/.ssh/config 别名 + 跳板机"],
+  ["ssh -L 8080:127.0.0.1:80 user@host","本地端口转发访问远端内网服务"],
+  ["scp -J bastion file web:/tmp/","经跳板机传文件"],
+  ["sshd -t","修改 sshd_config 后先校验语法再重启"]],
+  tip:"改 sshd 配置时保持一个已登录会话不要关，验证新会话能登录后再退出，防止把自己锁在外面。"},
+ {t:"查文档",s:"自学的入口",cmds:[
+  ["man 5 crontab","5 号章节是配置文件格式"],
+  ["man -k keyword / apropos keyword","按关键词找命令"],
+  ["cmd --help | less","快速查参数"],
+  ["tldr tar","社区精简示例（需安装）"]],
+  tip:"man 章节：1 命令、5 配置文件、8 管理命令。先看 EXAMPLES 段最快上手。"}
+]}
+];
+
+const PLAYS = [
+ {t:"🚫 服务起不来",s:["<code>systemctl status xxx</code> 看退出码与最后几行日志","<code>journalctl -u xxx -n 100 --no-pager</code> 看完整报错","手动执行 ExecStart 命令（<code>systemctl cat xxx</code> 获取）复现","端口冲突：<code>ss -lntp | grep 端口</code>","权限：<code>namei -l 路径</code>，SELinux：<code>ausearch -m avc -ts recent</code>","改完 unit 记得 <code>daemon-reload</code>"]},
+ {t:"💾 磁盘满了",s:["<code>df -hT</code> 确认哪个挂载点满","<code>df -i</code> 排除 inode 耗尽","<code>du -xh --max-depth=1 / | sort -h</code> 逐层下钻","df 满 du 不满：<code>lsof +L1</code> 找已删除未释放文件","清理日志用 <code>&gt; file</code> 清空而不是 rm","长期：配置 logrotate / journald SystemMaxUse"]},
+ {t:"🔌 端口不通",s:["服务端：<code>ss -lntp</code> 确认在监听且不是 127.0.0.1","本机测试：<code>curl -v 127.0.0.1:端口</code>","防火墙：<code>firewall-cmd --list-all</code> / <code>iptables -L -n</code>","客户端：<code>nc -zv IP 端口</code>","两端 <code>tcpdump -nn port 端口</code> 看包到了哪一步","云主机别忘了安全组"]},
+ {t:"🐢 机器变慢",s:["<code>uptime</code> 负载与 <code>nproc</code> 核数对比","<code>top</code> 看 us/sy/wa/st 哪个高","wa 高：<code>iostat -x 1</code> + <code>pidstat -d 1</code> 找 IO 大户","内存：<code>free -h</code> 看 available，<code>vmstat 1</code> 看 si/so","OOM：<code>dmesg -T | grep -i killed</code>","历史回溯：<code>sar -u/-r/-d -f /var/log/sa/saDD</code>"]},
+ {t:"🔐 疑似被入侵 / 被爆破",s:["<code>w</code>、<code>last</code>、<code>lastb</code> 看登录情况","<code>grep 'Accepted\\|Failed' /var/log/secure</code> 统计来源","<code>ss -antp</code> 查异常外连，<code>ps -ef --forest</code> 查陌生进程","<code>rpm -Va</code> 校验系统文件是否被篡改","查持久化：<code>crontab -l</code>、<code>/etc/cron.d</code>、<code>systemctl list-unit-files --state=enabled</code>、<code>~/.ssh/authorized_keys</code>","加固：禁 root 密码登录、fail2ban、auditd"]},
+ {t:"⏰ 定时任务没执行",s:["<code>grep CRON /var/log/cron</code> 确认是否触发","手动用 <code>env -i /bin/sh -c '脚本'</code> 模拟 cron 的空环境","检查脚本执行权限与绝对路径","crontab 里的 <code>%</code> 是否转义","timer：<code>systemctl list-timers</code> + <code>journalctl -u xxx.service</code>"]}
+];
+
+const $ = s => document.querySelector(s);
+const KEY = "lkm_done";
+let done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid = (d,i) => d.id + "-" + i;
+
+function renderMap(){
+  const W=900,H=440,cx=W/2,cy=H/2,R=165,n=DATA.length;
+  let lines="",nodes="";
+  DATA.forEach((d,i)=>{
+    const a=-Math.PI/2+i*2*Math.PI/n, x=cx+R*1.55*Math.cos(a), y=cy+R*Math.sin(a);
+    lines+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${d.color}" stroke-opacity=".35" stroke-width="2"/>`;
+    const tl=d.topics.length, dn=d.topics.filter((_,j)=>done.has(uid(d,j))).length;
+    nodes+=`<g class="node" data-go="${d.id}">
+      <circle cx="${x}" cy="${y}" r="40" fill="${d.color}" fill-opacity=".12" stroke="${d.color}" stroke-width="2"/>
+      <text x="${x}" y="${y+4}" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">${d.name}</text>
+      <circle cx="${x+30}" cy="${y-30}" r="11" fill="${d.color}"/>
+      <text x="${x+30}" y="${y-26}" text-anchor="middle" font-size="11" fill="#fff">${dn}/${tl}</text>
+    </g>`;
+  });
+  $("#map").innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="color:var(--text)">${lines}
+    <circle cx="${cx}" cy="${cy}" r="52" fill="var(--panel)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="22">🐧</text>
+    <text x="${cx}" y="${cy+20}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Linux 使用</text>${nodes}</svg>`;
+  document.querySelectorAll("[data-go]").forEach(g=>g.onclick=()=>document.getElementById(g.dataset.go).scrollIntoView({behavior:"smooth"}));
+}
+
+function renderNav(){
+  $("#nav").innerHTML = DATA.map(d=>{
+    const dn=d.topics.filter((_,j)=>done.has(uid(d,j))).length;
+    return `<a href="#${d.id}"><span><i class="dot" style="background:${d.color}"></i>${d.name}</span><span class="cnt">${dn}/${d.topics.length}</span></a>`;
+  }).join("") + `<hr><a href="#playbooks"><span>🧭 排障剧本</span><span class="cnt">${PLAYS.length}</span></a>`;
+}
+
+function renderDomains(){
+  $("#domains").innerHTML = DATA.map(d=>`
+  <section class="card domain" id="${d.id}">
+    <div class="domain-head"><i class="dot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${d.color}"></i><h2>${d.name}</h2></div>
+    <p class="domain-desc">${d.desc}</p>
+    <div class="key">${d.key}</div>
+    ${d.topics.map((t,j)=>`
+    <details class="topic${done.has(uid(d,j))?" done":""}" data-id="${uid(d,j)}">
+      <summary><span class="t">${t.t}</span><span class="s">${t.s}</span>
+        <label onclick="event.stopPropagation()"><input type="checkbox" ${done.has(uid(d,j))?"checked":""} data-done="${uid(d,j)}">已掌握</label></summary>
+      <div class="body">
+        ${t.cmds.map(c=>`<div class="cmd"><code><span class="c">${esc(c[0])}</span><button title="复制" data-copy>⧉</button></code><span>${esc(c[1])}</span></div>`).join("")}
+        ${t.tip?`<div class="tip">${esc(t.tip)}</div>`:""}
+      </div>
+    </details>`).join("")}
+  </section>`).join("");
+}
+
+function renderPlays(){
+  $("#plays").innerHTML = PLAYS.map(p=>`<div class="p"><h3>${p.t}</h3><ol>${p.s.map(x=>`<li>${x}</li>`).join("")}</ol></div>`).join("");
+}
+
+function updateProgress(){
+  const total=DATA.reduce((a,d)=>a+d.topics.length,0);
+  $("#pc").textContent=`${done.size}/${total}`;
+  $("#pb").style.width=(done.size/total*100)+"%";
+  renderNav(); renderMap();
+}
+
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1200);}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-copy]");
+  if(b){e.preventDefault();e.stopPropagation();
+    const txt=b.parentElement.querySelector(".c").textContent;
+    navigator.clipboard.writeText(txt).then(()=>toast("已复制："+txt.slice(0,40)),()=>toast("复制失败，请手动选择"));}
+});
+document.addEventListener("change",e=>{
+  const id=e.target.dataset.done; if(!id) return;
+  e.target.checked?done.add(id):done.delete(id);
+  localStorage.setItem(KEY,JSON.stringify([...done]));
+  e.target.closest("details").classList.toggle("done",e.target.checked);
+  updateProgress();
+});
+
+function highlight(el,q){
+  if(!el.dataset.raw) el.dataset.raw=el.innerHTML;
+  el.innerHTML=el.dataset.raw;
+  if(!q) return;
+  const re=new RegExp("("+q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi");
+  el.innerHTML=el.innerHTML.replace(/(^|>)([^<]+)/g,(m,a,b)=>a+b.replace(re,"<mark>$1</mark>"));
+}
+
+function doSearch(){
+  const q=$("#search").value.trim().toLowerCase();
+  document.querySelectorAll("section.domain").forEach(sec=>{
+    let any=false;
+    sec.querySelectorAll("details.topic").forEach(dt=>{
+      const hit=!q||dt.textContent.toLowerCase().includes(q)||sec.querySelector("h2").textContent.toLowerCase().includes(q);
+      dt.classList.toggle("hidden",!hit); dt.open=!!q&&hit; any=any||hit;
+      dt.querySelectorAll(".c,.cmd>span,.tip,summary .t,summary .s").forEach(el=>highlight(el,q));
+    });
+    sec.classList.toggle("hidden",!any);
+  });
+  document.querySelectorAll(".play .p").forEach(p=>p.classList.toggle("hidden",!!q&&!p.textContent.toLowerCase().includes(q)));
+  $(".overview").classList.toggle("hidden",!!q);
+}
+
+$("#search").addEventListener("input",doSearch);
+document.addEventListener("keydown",e=>{
+  if(e.key==="/"&&document.activeElement!==$("#search")){e.preventDefault();$("#search").focus();}
+  if(e.key==="Escape"){$("#search").value="";doSearch();$("#search").blur();}
+});
+$("#expand").onclick=()=>document.querySelectorAll("details.topic:not(.hidden)").forEach(d=>d.open=true);
+$("#collapse").onclick=()=>document.querySelectorAll("details.topic").forEach(d=>d.open=false);
+
+renderDomains(); renderPlays(); updateProgress();
+</script>
+</body>
+</html>

@@ -16,12 +16,12 @@ show_help() {
 用法: ./setup.sh [-c <配置>] [--repo <仓库>] [--prefix <nginx前缀>] [-p <端口>] [-i|--install] [-a|--apply] [-h|--help]
 
 在 macOS 上初始化本地 HTML 预览服务：依次探测端口 80 -> 8080 -> 8086（占用或
-无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向 TYWiki 仓库的 docs 目录，
+无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向 TYWiki 仓库的 sites 目录，
 不需要 sudo。
 
 前提假设:
   - nginx 由 Homebrew 安装（Apple Silicon: /opt/homebrew；Intel: /usr/local）
-  - Web 根目录为 <TYWiki仓库>/<docsDir>（默认 docs），与 Windows 端一致
+  - Web 根目录为 <TYWiki仓库>/<siteDir>（默认 sites），与 Windows 端一致
   - 端口按 config.json 的 portCandidates 依次探测，非 root 自动跳过 <1024
   - 缺少 nginx 时只提示自行安装并提供路径，不会自动安装软件
 
@@ -85,10 +85,10 @@ NGINX_PREFIX="${PREFIX_ARG:-${NGINX_PREFIX:-$(json_get nginxPrefix macos)}}"
 NGINX_PREFIX="${NGINX_PREFIX:-/opt/homebrew}"
 REPO_ROOT="${REPO_ARG:-${TYWIKI_REPO:-$(json_get repoRoot '')}}"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-DOCS_DIR="$(json_get docsDir '')"; DOCS_DIR="${DOCS_DIR:-docs}"
-HTML_ROOT="$REPO_ROOT/$DOCS_DIR"
+SITE_DIR="$(json_get siteDir '')"; SITE_DIR="${SITE_DIR:-sites}"
+HTML_ROOT="$REPO_ROOT/$SITE_DIR"
 if [ ! -d "$HTML_ROOT" ]; then
-  echo "错误: 未找到 TYWiki 仓库的 docs 目录: $HTML_ROOT（请用 --repo 指定仓库根目录）" >&2
+  echo "错误: 未找到 TYWiki 仓库的 sites 目录: $HTML_ROOT（请用 --repo 指定仓库根目录）" >&2
   exit 1
 fi
 LABEL="$(json_get launchAgent macos)"; LABEL="${LABEL:-com.local-html-preview.nginx}"

@@ -1,0 +1,9 @@
+{
+  "title": "Linux 文本三剑客语法速查",
+  "description": "grep / sed / awk 常用语法手册，带导航、搜索与一键复制",
+  "created": "2026-10-22T10:55:07.6844842+08:00",
+  "updated": "2026-12-27T14:49:31.822051+08:00",
+  "symbol": "grep",
+  "source": "D:/Workspace/AwkSed",
+  "sourceHash": "1c0890ebc320daea9f69f1d669e63b1b3333df22c96a5ebfcd6e0cbb5f0e27b4"
+}

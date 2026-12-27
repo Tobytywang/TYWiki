@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>语言 × 职能工具正交表</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --text: #1f2329;
+    --muted: #646a73;
+    --border: #e5e6eb;
+    --border-strong: #c9cdd4;
+    --accent: #1664ff;
+    --accent-soft: #e8f0ff;
+    --dash: #a9aeb8;
+    --dash-bg: #f7f8fa;
+    --code-bg: #f2f3f5;
+    --green: #0f9d58;
+    --amber: #d46b08;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.04);
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: none; margin: 0 auto; padding: 28px 24px 64px; }
+
+  /* header */
+  header h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.3px; }
+  header p { margin: 0; color: var(--muted); }
+  .stats { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; box-shadow: var(--shadow);
+  }
+  .stat b { font-size: 18px; color: var(--accent); margin-right: 4px; }
+  .stat span { color: var(--muted); }
+
+  /* nav */
+  nav {
+    margin: 20px 0 0; display: flex; gap: 4px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px;
+  }
+  nav a {
+    text-decoration: none; color: var(--muted); padding: 5px 12px;
+    border-radius: 6px; font-size: 13px;
+  }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+
+  /* sections */
+  section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin-top: 20px; box-shadow: var(--shadow);
+  }
+  section h2 {
+    margin: 0 0 14px; font-size: 17px; display: flex; align-items: center; gap: 8px;
+  }
+  section h2::before {
+    content: ""; width: 3px; height: 16px; background: var(--accent); border-radius: 2px;
+  }
+
+  /* toolbar */
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  input[type="search"], select {
+    font: inherit; padding: 8px 12px; border: 1px solid var(--border-strong);
+    border-radius: 7px; background: #fff; color: var(--text); outline: none;
+  }
+  input[type="search"] { flex: 1 1 280px; min-width: 220px; }
+  input[type="search"]:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  button {
+    font: inherit; padding: 8px 13px; border: 1px solid var(--border-strong);
+    border-radius: 7px; background: #fff; color: var(--text); cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { opacity: .9; color: #fff; }
+  .count { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .count b { color: var(--text); }
+  .langbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+  .langbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .langbar-label { font-size: 12px; color: var(--muted); margin-right: 2px; }
+  .langbar button {
+    font: inherit; font-size: 12px; line-height: 1.4; padding: 4px 10px;
+    border-radius: 999px; border: 1px solid var(--border-strong);
+    background: #fff; color: var(--text); cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .langbar button:hover { border-color: var(--accent); color: var(--accent); }
+  .langbar button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .langbar button.active:hover { color: #fff; }
+  .langbar .hint { font-size: 12px; color: var(--muted); margin-left: 4px; }
+  .langbar select { font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-strong); background: #fff; color: var(--text); }
+
+  .legend {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted);
+    padding: 10px 12px; background: var(--bg); border-radius: 7px; margin-bottom: 12px;
+  }
+  .legend .ok { color: var(--accent); font-weight: 600; }
+  .legend .no { color: var(--dash); font-weight: 600; }
+
+  /* table */
+  .table-scroll { overflow: visible; border: 1px solid var(--border); border-radius: 8px; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+  th, td {
+    padding: 9px 12px; border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border); text-align: left;
+  }
+  th { white-space: nowrap; }
+  td { white-space: normal; }
+  thead th {
+    position: sticky; top: 0; z-index: 3; background: #f0f2f5;
+    font-weight: 600; cursor: pointer; user-select: none;
+  }
+  thead th:hover { background: var(--accent-soft); color: var(--accent); }
+  thead th.hl { background: var(--accent); color: #fff; }
+  tbody th {
+    position: sticky; left: 0; z-index: 2; background: #fafbfc;
+    font-weight: 600; min-width: 104px;
+  }
+  thead th:first-child { left: 0; z-index: 4; min-width: 104px; }
+  tbody tr:hover td, tbody tr:hover th { background: #fffbe8; }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
+  td.tool { font-family: var(--mono); font-size: 12px; color: var(--text); }
+  td.tool .n, td.tool .o, td.tool .t {
+    display: inline-block; padding: 2px 7px; border-radius: 4px;
+    font-weight: 600; line-height: 1.5; border: 1px solid transparent;
+    transition: opacity .15s, box-shadow .15s;
+  }
+  td.tool .n { background: #bdf0d1; color: #05622f; }
+  td.tool .o { background: #c6dbff; color: #0a3f99; }
+  td.tool .t { background: #ffdcb4; color: #8a3c00; }
+  td.tool span.dim { opacity: .18; }
+  td.tool span.hit.n { box-shadow: 0 0 0 2px #05622f; }
+  td.tool span.hit.o { box-shadow: 0 0 0 2px #0a3f99; }
+  td.tool span.hit.t { box-shadow: 0 0 0 2px #8a3c00; }
+  .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; }
+  .swatch.n { background: #2ea860; border: 1px solid #05622f; }
+  .swatch.o { background: #3b7de0; border: 1px solid #0a3f99; }
+  .swatch.t { background: #e8892e; border: 1px solid #8a3c00; }
+  .legend .lg, .legend .lv {
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+    border-radius: 7px; padding: 5px 10px; font: inherit; font-size: 12px;
+    line-height: 1.4; height: 30px; box-sizing: border-box; white-space: nowrap;
+  }
+  .legend .lv { color: var(--muted); font-style: normal; border-color: transparent; background: transparent; }
+  .legend button.lg {
+    cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+  }
+  .legend button.lg:hover { border-color: var(--accent); }
+  .legend button.lg.active.n { background: #05622f; border-color: #05622f; color: #fff; }
+  .legend button.lg.active.o { background: #0a3f99; border-color: #0a3f99; color: #fff; }
+  .legend button.lg.active.t { background: #8a3c00; border-color: #8a3c00; color: #fff; }
+  td.dash { color: var(--dash); text-align: center; background: var(--dash-bg); cursor: help; }
+  td.hl { background: var(--accent-soft) !important; }
+  tbody tr.hide { display: none; }
+  .empty { padding: 32px; text-align: center; color: var(--muted); display: none; }
+  .empty.show { display: block; }
+  td.rt { font-size: 12px; }
+  .rt-tag {
+    display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 4px;
+    font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+    margin-right: 6px; vertical-align: middle;
+  }
+  .rt-tag.none { background: #e5e7eb; color: #374151; box-shadow: inset 0 0 0 1px #9ca3af; }
+  .rt-tag.need { background: #5b21b6; color: #fff; }
+  td.plat { text-align: center; padding: 6px 8px; }
+  .pf {
+    display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 4px;
+    font-size: 12px; font-weight: 700; line-height: 19px; text-align: center; cursor: help;
+  }
+  .pf.full { background: #d1fae5; color: #065f46; box-shadow: inset 0 0 0 1px #059669; }
+  .pf.part { background: #fef3c7; color: #92400e; box-shadow: inset 0 0 0 1px #d97706; }
+  .pf.none { background: #f3f4f6; color: #9ca3af; box-shadow: inset 0 0 0 1px #d1d5db; }
+  thead th:last-child { border-right: none; }
+
+  /* rules */
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .rule {
+    border: 1px solid var(--border); border-radius: 9px; padding: 14px; background: var(--bg);
+  }
+  .rule h3 { margin: 0 0 6px; font-size: 14px; }
+  .rule p { margin: 0; color: var(--muted); font-size: 13px; }
+  .rule .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 5px; background: var(--accent);
+    color: #fff; font-size: 11px; margin-right: 6px;
+  }
+
+  /* conclusion */
+  .conclusion { border-left: 3px solid var(--green); }
+  .conclusion p { margin: 8px 0 0; }
+  code { font-family: var(--mono); background: var(--code-bg); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  footer { margin-top: 24px; color: var(--muted); font-size: 12px; text-align: center; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1f2329; color: #fff; padding: 9px 18px; border-radius: 8px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: .2s; z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header id="top">
+  <h1>语言 × 职能工具正交表</h1>
+  <p>6 类职能展开为 8 列开发阶段维度，另加 1 列运行时依赖 + 4 列目标平台 · 16 种主流语言 · 共 208 格。点击列头高亮该列；搜索与筛选只影响表格视图。</p>
+  <div class="stats">
+    <div class="stat"><b>8</b><span>开发阶段职能列</span></div>
+    <div class="stat"><b>1</b><span>运行时依赖列</span></div>
+    <div class="stat"><b>4</b><span>目标平台列</span></div>
+    <div class="stat"><b>16</b><span>语言行</span></div>
+    <div class="stat"><b>208</b><span>单元格</span></div>
+    <div class="stat"><b id="stat-env">6</b><span>有虚拟环境工具</span></div>
+    <div class="stat"><b id="stat-build">11</b><span>有独立构建工具</span></div>
+    <div class="stat"><b>5</b><span>运行时无额外依赖</span></div>
+    <div class="stat"><b>11</b><span>运行时需依赖</span></div>
+  </div>
+  <div class="stats" style="margin-top:8px">
+    <div class="stat"><b>1</b><span>FreeRTOS 原生支持（✓）</span></div>
+    <div class="stat"><b>5</b><span>FreeRTOS 有限支持（◐）</span></div>
+    <div class="stat"><b>10</b><span>FreeRTOS 不支持（—）</span></div>
+    <div class="stat"><b>16</b><span>Windows/macOS/Linux 全支持</span></div>
+  </div>
+  <div class="stats" style="margin-top:8px">
+    <div class="stat"><b style="color:var(--green)">58</b><span>官方内置标注</span></div>
+    <div class="stat"><b style="color:var(--accent)">30</b><span>官方生态标注</span></div>
+    <div class="stat"><b style="color:var(--amber)">59</b><span>第三方标注</span></div>
+    <div class="stat"><b>147</b><span>标注总数（58+30+59）</span></div>
+  </div>
+</header>
+
+<nav>
+  <a href="#top">顶部</a>
+  <a href="#matrix">正交表</a>
+  <a href="#rules">读表规律</a>
+  <a href="#conclusion">Rust 结论</a>
+</nav>
+
+<section id="matrix">
+  <h2>正交表</h2>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="搜索语言或工具名，如 cargo / bundler / 静态链接" aria-label="搜索表格">
+    <select id="filter" aria-label="筛选维度">
+      <option value="all">全部（16）</option>
+      <option value="env-yes">有虚拟环境工具（6）</option>
+      <option value="env-no">无虚拟环境工具（10）</option>
+      <option value="build-yes">有独立构建工具（11）</option>
+      <option value="build-no">无独立构建工具（5）</option>
+    </select>
+    <button id="md" class="primary">复制 Markdown</button>
+    <button id="tsv">复制 TSV</button>
+    <button id="reset">重置视图</button>
+    <span class="count">显示 <b id="shown">16</b> / 16 行</span>
+  </div>
+
+  <div class="langbar" aria-label="按语言聚焦">
+    <span class="langbar-label">语言聚焦</span>
+    <span class="langbtns" id="langbtns"></span>
+    <span class="hint">可多选；不选 = 全部</span>
+  </div>
+
+  <div class="langbar" aria-label="按运行时依赖筛选">
+    <span class="langbar-label">运行时依赖</span>
+    <span class="langbtns" id="rtbtns">
+      <button type="button" data-rt="no" aria-pressed="false">无额外依赖（5）</button>
+      <button type="button" data-rt="yes" aria-pressed="false">需依赖（11）</button>
+    </span>
+    <span class="hint">可多选；不选 = 全部</span>
+  </div>
+
+  <div class="langbar" aria-label="按平台支持筛选">
+    <span class="langbar-label">平台支持</span>
+    <select id="platSel" aria-label="选择平台">
+      <option value="0">Windows</option>
+      <option value="1">macOS</option>
+      <option value="2">Linux</option>
+      <option value="3" selected>FreeRTOS</option>
+    </select>
+    <span class="langbtns" id="platbtns">
+      <button type="button" data-state="full" aria-pressed="false">✓ 支持</button>
+      <button type="button" data-state="part" aria-pressed="false">◐ 有限</button>
+      <button type="button" data-state="none" aria-pressed="false">— 不支持</button>
+    </span>
+    <span class="hint">先选平台，再选支持状态；可多选，不选 = 全部</span>
+  </div>
+
+  <div class="legend">
+    <button type="button" class="lg n" data-cat="n" aria-pressed="false"><span class="swatch n"></span>官方内置 · 随语言默认安装</button>
+    <button type="button" class="lg o" data-cat="o" aria-pressed="false"><span class="swatch o"></span>官方生态 · 官方/事实标准，不随语言自带</button>
+    <button type="button" class="lg t" data-cat="t" aria-pressed="false"><span class="swatch t"></span>第三方 · 社区或商业公司</button>
+    <span class="lv"><span class="no">—</span> 无对应工具（悬停看原因）</span>
+    <span class="lv"><span class="rt-tag none">无</span><span class="rt-tag need">需</span> 运行时依赖</span>
+    <span class="lv">点击列头高亮整列，再点取消</span>
+  </div>
+  <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.7">
+    <b>判定口径</b>：随语言默认安装 = 官方内置；官方或全生态事实标准、但不随语言自带（需另装，或为外部仓库/服务）= 官方生态；社区/商业公司维护 = 第三方。蓝档内部含四类对象：独立工具（需另装）、宿主工具的子命令（如 mvn deploy、composer scripts、cabal build）、外部仓库/服务（后缀「（仓库）」「（服务）」）、库依赖（后缀「（库）」，由构建工具自动拉取）。一个格子里有多个工具时逐个标注。归类为整理者判定，边界项（Maven、CMake、ghcup 等）按"事实标准"口径归入官方生态。<br>
+    <b>阶段口径</b>：第 1–8 列（版本管理 … 发布分发）是开发阶段职能；第 9 列「运行时依赖」是部署后运行阶段需求——与「虚拟环境」列正交，虚拟环境列为 — 不代表运行时无依赖（如 Java、C#/.NET 虚拟环境为空但运行时需要 JVM / .NET runtime）。<br>
+    <b>平台口径</b>：✓ = 官方支持 / 可直接运行；◐ = 有限支持（语言变体或第三方移植，悬停看说明）；— = 无主流方案。Windows / macOS / Linux 三列 16 种语言全部 ✓；FreeRTOS 仅 C/C++ 原生 ✓，Rust / Python / C#/.NET / Ruby / Lua 有限 ◐，其余 10 种 —。
+  </p>
+
+  <div class="table-scroll">
+    <table id="t">
+      <thead>
+        <tr>
+          <th data-col="0">语言</th>
+          <th data-col="1">版本管理</th>
+          <th data-col="2">包管理</th>
+          <th data-col="3">虚拟环境</th>
+          <th data-col="4">构建编排</th>
+          <th data-col="5">任务运行</th>
+          <th data-col="6">质量工具</th>
+          <th data-col="7">文档生成</th>
+          <th data-col="8">发布分发</th>
+          <th data-col="9">运行时依赖</th>
+          <th data-col="10">Windows</th>
+          <th data-col="11">macOS</th>
+          <th data-col="12">Linux</th>
+          <th data-col="13">FreeRTOS</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr data-rt="no" data-venv="no"  data-build="yes"><th>Rust</th><td class="tool"><span class="o">rustup</span></td><td class="tool"><span class="n">cargo</span></td><td class="dash" title="静态链接，依赖编进二进制，运行时不读依赖目录">—</td><td class="tool"><span class="n">cargo build</span></td><td class="tool"><span class="n">cargo run</span></td><td class="tool"><span class="n">fmt</span> / <span class="n">clippy</span> / <span class="n">test</span></td><td class="tool"><span class="n">cargo doc</span></td><td class="tool"><span class="n">cargo publish</span></td><td class="rt"><span class="rt-tag none">无</span>单二进制</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf part" title="社区绑定：freertos-rust / esp-idf-hal（ESP32）">◐</span></td></tr>
+        <tr data-rt="yes" data-venv="yes" data-build="no"><th>Python</th><td class="tool"><span class="t">pyenv</span> / <span class="t">uv</span></td><td class="tool"><span class="n">pip</span> / <span class="t">uv</span></td><td class="tool"><span class="n">venv</span> / <span class="t">uv</span></td><td class="dash" title="解释执行，无统一构建步骤；打包用 build / setuptools">—</td><td class="tool"><span class="t">nox</span> / <span class="t">make</span></td><td class="tool"><span class="t">pytest</span> / <span class="t">ruff</span></td><td class="tool"><span class="t">Sphinx</span></td><td class="tool"><span class="t">twine</span></td><td class="rt"><span class="rt-tag need">需</span>解释器 + site-packages</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf part" title="有限：MicroPython 跑在 ESP-IDF FreeRTOS 上；CPython 不支持">◐</span></td></tr>
+        <tr data-rt="yes" data-venv="yes" data-build="no"><th>Node.js</th><td class="tool"><span class="t">nvm</span> / <span class="t">fnm</span></td><td class="tool"><span class="n">npm</span> / <span class="t">pnpm</span></td><td class="tool"><span class="n">node_modules</span></td><td class="dash" title="解释执行；打包器 vite / esbuild 非语言级标准">—</td><td class="tool"><span class="n">npm run</span></td><td class="tool"><span class="t">jest</span> / <span class="t">eslint</span></td><td class="tool"><span class="t">TypeDoc</span></td><td class="tool"><span class="n">npm publish</span></td><td class="rt"><span class="rt-tag need">需</span>Node 运行时 + node_modules</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无主流方案（需要完整 OS 与 libuv）">—</span></td></tr>
+        <tr data-rt="no" data-venv="no"  data-build="yes"><th>Go</th><td class="tool"><span class="n">go</span> / <span class="t">goenv</span></td><td class="tool"><span class="n">go mod</span></td><td class="dash" title="静态链接，不需要虚拟环境">—</td><td class="tool"><span class="n">go build</span></td><td class="tool"><span class="n">go run</span></td><td class="tool"><span class="n">go test</span> / <span class="n">vet</span></td><td class="tool"><span class="n">go doc</span></td><td class="tool"><span class="t">goreleaser</span></td><td class="rt"><span class="rt-tag none">无</span>单二进制</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无官方方案（运行时依赖 OS 线程/内存管理）">—</span></td></tr>
+        <tr data-rt="yes" data-venv="no"  data-build="yes"><th>Java</th><td class="tool"><span class="t">sdkman</span></td><td class="tool"><span class="o">Maven</span> / <span class="o">Gradle</span></td><td class="dash" title="classpath 隔离，由构建工具承担，无独立 venv">—</td><td class="tool"><span class="o">Maven</span> / <span class="o">Gradle</span></td><td class="tool"><span class="o">mvn</span> / <span class="o">gradle</span></td><td class="tool"><span class="o">JUnit（库）</span> / <span class="t">checkstyle</span></td><td class="tool"><span class="n">Javadoc</span></td><td class="tool"><span class="o">mvn deploy</span></td><td class="rt"><span class="rt-tag need">需</span>JVM</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无标准 JVM 方案">—</span></td></tr>
+        <tr data-rt="yes" data-venv="no"  data-build="yes"><th>C#/.NET</th><td class="tool"><span class="o">dotnet-install</span></td><td class="tool"><span class="n">NuGet</span></td><td class="dash" title="由 .csproj 项目文件隔离，无独立 venv">—</td><td class="tool"><span class="n">dotnet build</span></td><td class="tool"><span class="n">dotnet run</span></td><td class="tool"><span class="n">dotnet test</span></td><td class="tool"><span class="t">DocFX</span></td><td class="tool"><span class="n">dotnet publish</span></td><td class="rt"><span class="rt-tag need">需</span>.NET runtime（或 self-contained）</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf part" title="第三方移植：.NET nanoFramework（ESP32 / NXP FreeRTOS）">◐</span></td></tr>
+        <tr data-rt="no" data-venv="no"  data-build="yes"><th>C/C++</th><td class="dash" title="无统一版本管理方案，靠系统包管理器或容器">—</td><td class="tool"><span class="o">vcpkg</span> / <span class="t">conan</span></td><td class="dash" title="静态链接或手动管理，靠容器隔离">—</td><td class="tool"><span class="o">CMake</span> / <span class="o">Make</span></td><td class="tool"><span class="o">make</span></td><td class="tool"><span class="o">GTest（库）</span> / <span class="o">clang-tidy</span></td><td class="tool"><span class="t">Doxygen</span></td><td class="tool"><span class="t">conan upload</span></td><td class="rt"><span class="rt-tag none">无</span>系统动态库</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td></tr>
+        <tr data-rt="yes" data-venv="yes" data-build="yes"><th>Ruby</th><td class="tool"><span class="t">rbenv</span> / <span class="t">rvm</span></td><td class="tool"><span class="n">gem</span> / <span class="n">bundler</span></td><td class="tool"><span class="t">gemset</span></td><td class="tool"><span class="n">Rake</span></td><td class="tool"><span class="n">rake</span></td><td class="tool"><span class="t">RSpec</span> / <span class="t">rubocop</span></td><td class="tool"><span class="t">YARD</span></td><td class="tool"><span class="n">gem push</span></td><td class="rt"><span class="rt-tag need">需</span>Ruby 解释器</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf part" title="有限：mruby / PicoRuby（社区移植）">◐</span></td></tr>
+        <tr data-rt="yes" data-venv="no"  data-build="no"><th>PHP</th><td class="tool"><span class="t">phpbrew</span></td><td class="tool"><span class="o">composer</span></td><td class="dash" title="由 composer.json 项目级隔离，无独立 venv">—</td><td class="dash" title="解释执行，无独立构建步骤">—</td><td class="tool"><span class="o">composer scripts</span></td><td class="tool"><span class="t">PHPUnit</span> / <span class="t">PHPStan</span></td><td class="tool"><span class="t">phpDocumentor</span></td><td class="tool"><span class="o">Packagist（仓库）</span></td><td class="rt"><span class="rt-tag need">需</span>PHP 解释器（FPM）</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无主流方案">—</span></td></tr>
+        <tr data-rt="yes" data-venv="yes" data-build="yes"><th>Perl</th><td class="tool"><span class="t">perlbrew</span></td><td class="tool"><span class="n">cpan</span> / <span class="t">cpanm</span></td><td class="tool"><span class="t">local::lib</span></td><td class="tool"><span class="n">MakeMaker</span></td><td class="tool"><span class="o">make</span> / <span class="n">prove</span></td><td class="tool"><span class="n">Test::More</span></td><td class="tool"><span class="n">POD</span></td><td class="tool"><span class="o">PAUSE（服务）</span></td><td class="rt"><span class="rt-tag need">需</span>Perl 解释器</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无主流方案">—</span></td></tr>
+        <tr data-rt="yes" data-venv="no"  data-build="yes"><th>Swift</th><td class="tool"><span class="o">swiftly</span></td><td class="tool"><span class="n">SwiftPM</span></td><td class="dash" title="SwiftPM 项目级隔离，无独立 venv">—</td><td class="tool"><span class="n">swift build</span></td><td class="tool"><span class="n">swift run</span></td><td class="tool"><span class="n">XCTest</span> / <span class="t">SwiftLint</span></td><td class="tool"><span class="n">DocC</span></td><td class="tool"><span class="n">SwiftPM</span></td><td class="rt"><span class="rt-tag need">需</span>系统 runtime（Linux 需 libswift）</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无主流方案（Embedded Swift 不走 FreeRTOS）">—</span></td></tr>
+        <tr data-rt="no" data-venv="no"  data-build="yes"><th>Dart</th><td class="tool"><span class="t">fvm</span></td><td class="tool"><span class="n">pub</span></td><td class="dash" title="pubspec 项目级隔离，无独立 venv">—</td><td class="tool"><span class="n">dart compile</span></td><td class="tool"><span class="n">dart run</span></td><td class="tool"><span class="n">dart test</span> / <span class="n">analyze</span></td><td class="tool"><span class="n">dartdoc</span></td><td class="tool"><span class="n">pub publish</span></td><td class="rt"><span class="rt-tag none">无</span>AOT 单文件</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无方案（需要 Dart VM）">—</span></td></tr>
+        <tr data-rt="no" data-venv="yes" data-build="yes"><th>Haskell</th><td class="tool"><span class="o">ghcup</span></td><td class="tool"><span class="o">cabal</span> / <span class="t">stack</span></td><td class="tool"><span class="t">stack snapshot</span></td><td class="tool"><span class="o">cabal build</span></td><td class="tool"><span class="o">cabal run</span></td><td class="tool"><span class="t">Hspec</span> / <span class="t">hlint</span></td><td class="tool"><span class="n">Haddock</span></td><td class="tool"><span class="o">cabal upload</span></td><td class="rt"><span class="rt-tag none">无</span>单二进制</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无主流方案">—</span></td></tr>
+        <tr data-rt="yes" data-venv="no"  data-build="yes"><th>Elixir</th><td class="tool"><span class="t">asdf</span> / <span class="t">mise</span></td><td class="tool"><span class="n">mix</span> / <span class="o">Hex</span></td><td class="dash" title="mix 项目级隔离，无独立 venv">—</td><td class="tool"><span class="n">mix compile</span></td><td class="tool"><span class="n">mix run</span></td><td class="tool"><span class="n">ExUnit</span> / <span class="t">credo</span></td><td class="tool"><span class="t">ExDoc</span></td><td class="tool"><span class="n">mix hex.publish</span></td><td class="rt"><span class="rt-tag need">需</span>BEAM（Erlang VM）</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无方案（需要 BEAM）">—</span></td></tr>
+        <tr data-rt="yes" data-venv="yes" data-build="no"><th>R</th><td class="tool"><span class="t">rig</span></td><td class="tool"><span class="o">CRAN（仓库）</span> / <span class="t">renv</span></td><td class="tool"><span class="t">renv</span></td><td class="dash" title="解释执行，无独立构建步骤">—</td><td class="tool"><span class="n">Rscript</span></td><td class="tool"><span class="t">testthat</span> / <span class="t">lintr</span></td><td class="tool"><span class="t">roxygen2</span></td><td class="tool"><span class="o">CRAN submit</span></td><td class="rt"><span class="rt-tag need">需</span>R 解释器</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf none" title="无主流方案">—</span></td></tr>
+        <tr data-rt="yes" data-venv="no"  data-build="no"><th>Lua</th><td class="tool"><span class="t">asdf</span></td><td class="tool"><span class="t">LuaRocks</span></td><td class="dash" title="项目级隔离弱，无标准 venv">—</td><td class="dash" title="解释执行，无独立构建步骤">—</td><td class="tool"><span class="n">lua</span></td><td class="tool"><span class="t">busted</span> / <span class="t">luacheck</span></td><td class="tool"><span class="t">LDoc</span></td><td class="tool"><span class="t">luarocks upload</span></td><td class="rt"><span class="rt-tag need">需</span>Lua 解释器</td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf full" title="官方支持">✓</span></td><td class="plat"><span class="pf part" title="有限：Lua 可嵌入 C 库；Lua RTOS 基于 FreeRTOS">◐</span></td></tr>
+      </tbody>
+    </table>
+    <div class="empty" id="empty">没有匹配的行，换个关键词试试。</div>
+  </div>
+</section>
+
+<section id="rules">
+  <h2>六条读表规律</h2>
+  <div class="rules">
+    <div class="rule"><h3><span class="num">1</span>虚拟环境列</h3><p>16 行中 6 行有独立虚拟环境工具（Python、Node.js、Ruby、Perl、Haskell、R），10 行没有——多数语言靠项目文件或静态链接把这一层消掉了。</p></div>
+    <div class="rule"><h3><span class="num">2</span>构建编排列</h3><p>11 行有独立构建工具，5 行没有（Python、Node.js、PHP、R、Lua）——解释型语言不需要编译这一步，打包器不算语言级标准。</p></div>
+    <div class="rule"><h3><span class="num">3</span>工具数最少</h3><p>Rust、Go 用一个主工具（cargo / go）包揽后 5 列，加上版本管理共 2 个二进制。Dart、Elixir 同理。</p></div>
+    <div class="rule"><h3><span class="num">4</span>工具数最多</h3><p>Python 传统栈、C/C++ 每列一个独立工具，5～6 个。<code>uv</code> 和一体化工具链的出现就是在压缩这个数量。</p></div>
+    <div class="rule"><h3><span class="num">5</span>运行时依赖列</h3><p>5 行运行时无额外依赖（Rust、Go、C/C++、Dart、Haskell），11 行需要运行时（解释器 / JVM / .NET / BEAM）。它与虚拟环境列正交——Java、C#/.NET 的虚拟环境为空，但运行时仍要 JVM / .NET runtime。</p></div>
+    <div class="rule"><h3><span class="num">6</span>目标平台列</h3><p>Windows / macOS / Linux 三列 16 种语言全部 ✓。FreeRTOS 仅 C/C++ 原生 ✓；Rust、Python、C#/.NET、Ruby、Lua 五种靠变体或第三方移植 ◐；其余 10 种 —。桌面通用 ≠ 嵌入式可用。</p></div>
+  </div>
+</section>
+
+<section id="conclusion" class="conclusion">
+  <h2>Rust 专项结论</h2>
+  <p>你只需要 <code>2 个工具</code>：<code>rustup</code>（版本管理）+ <code>cargo</code>（其余 5 类职能 + 包管理，随 rustup 一起装）。</p>
+  <p>虚拟环境这列不存在——依赖被静态链接进可执行文件，运行时不读任何依赖目录，没有需要隔离的"加载路径"。这也是 Rust 和 Python 在工具链形态上最根本的差异。</p>
+</section>
+
+<footer>版本 _1 · 数据来自本会话整理 · 纯本地单文件，无外部依赖</footer>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板</div>
+
+<script>
+(function () {
+  var tbody   = document.getElementById('tbody');
+  var rows    = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+  var q       = document.getElementById('q');
+  var filter  = document.getElementById('filter');
+  var shown   = document.getElementById('shown');
+  var empty   = document.getElementById('empty');
+  var toast   = document.getElementById('toast');
+  var headers = Array.prototype.slice.call(document.querySelectorAll('thead th'));
+  var hlCol   = -1;
+  var toastTimer;
+
+  var langWrap   = document.getElementById('langbtns');
+  var langBtns   = [];
+  var activeLangs = {};
+  rows.forEach(function (r) {
+    var lang = r.querySelector('th').textContent.trim();
+    r.dataset.lang = lang;
+    var pcells = r.querySelectorAll('td.plat');
+    for (var pi = 0; pi < pcells.length; pi++) {
+      var pf = pcells[pi].querySelector('.pf');
+      r.dataset['plat' + pi] = pf.classList.contains('full') ? 'full'
+        : (pf.classList.contains('part') ? 'part' : 'none');
+    }
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = lang;
+    b.dataset.lang = lang;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () { toggleLang(lang); });
+    langWrap.appendChild(b);
+    langBtns.push(b);
+  });
+
+  function toggleLang(lang) {
+    if (activeLangs[lang]) { delete activeLangs[lang]; }
+    else { activeLangs[lang] = true; }
+    syncLangUi();
+    apply();
+  }
+  function clearLang() {
+    activeLangs = {};
+    syncLangUi();
+  }
+  function syncLangUi() {
+    langBtns.forEach(function (b) {
+      var on = !!activeLangs[b.dataset.lang];
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  var rtBtns = Array.prototype.slice.call(document.querySelectorAll('#rtbtns button'));
+  var activeRts = {};
+  rtBtns.forEach(function (b) {
+    b.addEventListener('click', function () { toggleRt(b.dataset.rt); });
+  });
+  function toggleRt(rt) {
+    if (activeRts[rt]) { delete activeRts[rt]; }
+    else { activeRts[rt] = true; }
+    syncRtUi();
+    apply();
+  }
+  function clearRt() {
+    activeRts = {};
+    syncRtUi();
+  }
+  function syncRtUi() {
+    rtBtns.forEach(function (b) {
+      var on = !!activeRts[b.dataset.rt];
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  var platSel   = document.getElementById('platSel');
+  var platBtns  = Array.prototype.slice.call(document.querySelectorAll('#platbtns button'));
+  var activePlatStates = {};
+  var PLAT_LABEL = { full: '✓ 支持', part: '◐ 有限', none: '— 不支持' };
+  platBtns.forEach(function (b) {
+    b.addEventListener('click', function () { togglePlatState(b.dataset.state); });
+  });
+  platSel.addEventListener('change', function () { updatePlatCounts(); apply(); });
+  function togglePlatState(st) {
+    if (activePlatStates[st]) { delete activePlatStates[st]; }
+    else { activePlatStates[st] = true; }
+    syncPlatUi();
+    apply();
+  }
+  function clearPlatStates() {
+    activePlatStates = {};
+    syncPlatUi();
+  }
+  function syncPlatUi() {
+    platBtns.forEach(function (b) {
+      var on = !!activePlatStates[b.dataset.state];
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function updatePlatCounts() {
+    var idx = platSel.value;
+    var cnt = { full: 0, part: 0, none: 0 };
+    rows.forEach(function (r) { cnt[r.dataset['plat' + idx]]++; });
+    platBtns.forEach(function (b) {
+      var st = b.dataset.state;
+      b.textContent = PLAT_LABEL[st] + '（' + cnt[st] + '）';
+    });
+  }
+  updatePlatCounts();
+
+  function visibleRows() {
+    return rows.filter(function (r) { return !r.classList.contains('hide'); });
+  }
+
+  function apply() {
+    var kw = q.value.trim().toLowerCase();
+    var f  = filter.value;
+    var anyLang = Object.keys(activeLangs).length > 0;
+    var anyRt   = Object.keys(activeRts).length > 0;
+    var anyPlat = Object.keys(activePlatStates).length > 0;
+    var pidx = platSel.value;
+    var n  = 0;
+    rows.forEach(function (r) {
+      var okKw = !kw || r.textContent.toLowerCase().indexOf(kw) !== -1;
+      var okF  = f === 'all'
+        || (f === 'env-yes'   && r.dataset.venv  === 'yes')
+        || (f === 'env-no'    && r.dataset.venv  === 'no')
+        || (f === 'build-yes' && r.dataset.build === 'yes')
+        || (f === 'build-no'  && r.dataset.build === 'no');
+      var okLang = !anyLang || !!activeLangs[r.dataset.lang];
+      var okRt   = !anyRt || !!activeRts[r.dataset.rt];
+      var okPlat = !anyPlat || !!activePlatStates[r.dataset['plat' + pidx]];
+      var ok = okKw && okF && okLang && okRt && okPlat;
+      r.classList.toggle('hide', !ok);
+      if (ok) n++;
+    });
+    shown.textContent = n;
+    empty.classList.toggle('show', n === 0);
+  }
+
+  function copy(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(notify, fallback);
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); notify(); }
+      catch (e) { showToast('复制失败，请手动选择表格'); }
+      document.body.removeChild(ta);
+    }
+    function notify() { showToast('已复制 ' + visibleRows().length + ' 行'); }
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1800);
+  }
+
+  function cellText(row, i) { return row.children[i].textContent.trim(); }
+
+  function asMarkdown() {
+    var out = [];
+    out.push('| 语言 | ' + headers.slice(1).map(function (h) { return h.textContent; }).join(' | ') + ' |');
+    out.push('|' + new Array(headers.length + 1).join('---|'));
+    visibleRows().forEach(function (r) {
+      out.push('| ' + [cellText(r, 0)].concat(
+        Array.prototype.slice.call(r.children, 1).map(function (c) { return c.textContent.trim(); })
+      ).join(' | ') + ' |');
+    });
+    return out.join('\n');
+  }
+
+  function asTSV() {
+    var out = [headers.map(function (h) { return h.textContent; }).join('\t')];
+    visibleRows().forEach(function (r) {
+      out.push(Array.prototype.slice.call(r.children).map(function (c) {
+        return c.textContent.trim();
+      }).join('\t'));
+    });
+    return out.join('\n');
+  }
+
+  function highlight(col) {
+    hlCol = (hlCol === col) ? -1 : col;
+    headers.forEach(function (h, i) { h.classList.toggle('hl', i === hlCol); });
+    rows.forEach(function (r) {
+      Array.prototype.slice.call(r.children).forEach(function (c, i) {
+        c.classList.toggle('hl', i === hlCol && c.tagName === 'TD');
+      });
+    });
+  }
+
+  q.addEventListener('input', apply);
+  filter.addEventListener('change', apply);
+  document.getElementById('md').addEventListener('click', function () { copy(asMarkdown()); });
+  document.getElementById('tsv').addEventListener('click', function () { copy(asTSV()); });
+  document.getElementById('reset').addEventListener('click', function () {
+    q.value = ''; filter.value = 'all';
+    if (hlCol !== -1) highlight(hlCol);
+    if (activeCat) clearCat();
+    clearLang();
+    clearRt();
+    clearPlatStates();
+    apply();
+  });
+  var lgBtns = Array.prototype.slice.call(document.querySelectorAll('.legend button.lg'));
+  var activeCat = null;
+  function clearCat() {
+    activeCat = null;
+    lgBtns.forEach(function (b) { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
+    Array.prototype.slice.call(tbody.querySelectorAll('td.tool span')).forEach(function (s) { s.classList.remove('hit', 'dim'); });
+  }
+  function toggleCat(btn) {
+    var cat = btn.dataset.cat;
+    if (activeCat === cat) { clearCat(); return; }
+    activeCat = cat;
+    lgBtns.forEach(function (b) {
+      var on = b.dataset.cat === cat;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    Array.prototype.slice.call(tbody.querySelectorAll('td.tool span')).forEach(function (s) {
+      var match = s.classList.contains(cat);
+      s.classList.toggle('hit', match);
+      s.classList.toggle('dim', !match);
+    });
+  }
+  lgBtns.forEach(function (b) { b.addEventListener('click', function () { toggleCat(b); }); });
+  headers.forEach(function (h, i) { h.addEventListener('click', function () { highlight(i); }); });
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-﻿# build_index.ps1 - 扫描仓库 docs/pages/ 下的成品目录，生成相对链接的静态主页
+﻿# build_index.ps1 - 扫描仓库 sites/pages/ 下的成品目录，生成相对链接的静态主页
 # 用法: build_index.ps1 [-HtmlRoot <路径>] [-Repo <仓库>] [-Config <配置>]
 param(
   [string]$HtmlRoot = "",

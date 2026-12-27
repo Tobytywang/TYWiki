@@ -1,4 +1,4 @@
-﻿# setup.ps1 - 初始化本地 nginx 预览服务器（Windows，Web 根指向 TYWiki 仓库 docs）
+﻿# setup.ps1 - 初始化本地 nginx 预览服务器（Windows，Web 根指向 TYWiki 仓库 sites）
 # 用法见 -Help / -h
 param(
   [string]$Config = "",
@@ -17,7 +17,7 @@ function Show-Help {
 用法: .\setup.ps1 [-Config <配置>] [-Repo <仓库>] [-NginxDir <nginx目录>] [-Port <端口>] [-InstallStartup] [-ApplyConfig] [-h|-Help]
 
 在 Windows 上初始化本地 HTML 预览服务：依次探测端口 80 -> 8080 -> 8086（占用或
-无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向 TYWiki 仓库的 docs 目录，
+无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向 TYWiki 仓库的 sites 目录，
 不需要管理员权限。若未找到 nginx，只提示自行安装并提供路径，不会自动安装软件。
 
 参数:
@@ -82,7 +82,7 @@ if ($listeners) {
   Write-Host "提示: 端口 $PORT 已被监听，若非本预览服务，请用 -Port 换端口。" -ForegroundColor Yellow
 }
 
-# 生成独立 server 片段，root 指向仓库 docs（不改动主 nginx.conf）
+# 生成独立 server 片段，root 指向仓库 sites（不改动主 nginx.conf）
 $rootUnix = ($HTML_ROOT -replace '\\', '/')
 $confText = @"
 server {

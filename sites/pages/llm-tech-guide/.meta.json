@@ -1,0 +1,9 @@
+{
+  "title": "大模型技术系统学习指南",
+  "description": "Transformer原理、MHA/GQA/MLA、MoE、训练与对齐、推理工程、各家创新点",
+  "symbol": "LLM",
+  "created": "2026-10-28T11:15:00.1399639+08:00",
+  "updated": "2026-12-27T14:49:31.822051+08:00",
+  "source": "D:/Workspace/Transformer",
+  "sourceHash": "7aa51129a9049353faa66b8968a3f3fe8bcff00ea85fb1b9425dc426425886dc"
+}

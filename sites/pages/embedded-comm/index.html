@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>嵌入式常用通信</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6f8fa;
+      --text: #1f2328;
+      --muted: #59636e;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --code-bg: #f6f8fa;
+      --th-bg: #f6f8fa;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0d1117;
+        --bg-soft: #161b22;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --border: #30363d;
+        --accent: #58a6ff;
+        --code-bg: #161b22;
+        --th-bg: #161b22;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0d1117;
+      --bg-soft: #161b22;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --code-bg: #161b22;
+      --th-bg: #161b22;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.7;
+      font-size: 15px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 24px 16px;
+      border-right: 1px solid var(--border);
+      background: var(--bg-soft);
+    }
+    .toc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    nav a:hover { color: var(--accent); background: var(--bg); }
+    nav a.toc-l2 { font-weight: 600; color: var(--text); margin-top: 6px; }
+    nav a.toc-l3 { padding-left: 18px; }
+    main {
+      padding: 32px 44px 72px;
+      min-width: 0;
+    }
+    h1 { font-size: 28px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    h2 { font-size: 21px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 17px; margin: 24px 0 10px; }
+    p { margin: 10px 0; }
+    ul, ol { padding-left: 22px; margin: 10px 0; }
+    li { margin: 4px 0; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--code-bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    pre code { border: none; padding: 0; background: transparent; font-size: 13px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+    th { background: var(--th-bg); font-weight: 600; }
+    .mermaid-wrap {
+      margin: 16px 0;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-soft);
+      overflow-x: auto;
+      text-align: center;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      main { padding: 24px 18px 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="toc-head">
+        <span>目录</span>
+        <button class="theme-btn" id="themeBtn" type="button">切换主题</button>
+      </div>
+      <nav>
+        <a class="toc-l2" href="#sec-2">1. 四层</a>
+<a class="toc-l2" href="#sec-3">2. 接口定位</a>
+<a class="toc-l3" href="#sec-4">2.1 JTAG 与 SWD</a>
+<a class="toc-l2" href="#sec-5">3. 串口</a>
+<a class="toc-l3" href="#sec-6">3.1 三种电气</a>
+<a class="toc-l3" href="#sec-7">3.2 设备节点</a>
+<a class="toc-l3" href="#sec-8">3.3 波特率、8N1、流控</a>
+<a class="toc-l2" href="#sec-9">4. I2C 与 SPI</a>
+<a class="toc-l3" href="#sec-10">4.1 I2C</a>
+<a class="toc-l3" href="#sec-11">4.2 SPI</a>
+<a class="toc-l2" href="#sec-12">5. 成帧</a>
+<a class="toc-l3" href="#sec-13">5.1 字节流没有包边界</a>
+<a class="toc-l3" href="#sec-14">5.2 文本行</a>
+<a class="toc-l3" href="#sec-15">5.3 自定义二进制帧</a>
+<a class="toc-l3" href="#sec-16">5.4 Modbus RTU</a>
+<a class="toc-l2" href="#sec-17">6. 主机工具</a>
+<a class="toc-l3" href="#sec-18">6.1 交互终端</a>
+<a class="toc-l3" href="#sec-19">6.2 十六进制测试帧</a>
+<a class="toc-l3" href="#sec-20">6.3 lrzsz</a>
+<a class="toc-l3" href="#sec-21">6.4 Python 包</a>
+<a class="toc-l3" href="#sec-22">6.5 调试与烧录</a>
+<a class="toc-l2" href="#sec-23">7. minicom</a>
+<a class="toc-l3" href="#sec-24">7.1 启动和配置</a>
+<a class="toc-l3" href="#sec-25">7.2 命令键</a>
+<a class="toc-l3" href="#sec-26">7.3 和 U-Boot、板端 rz 配合</a>
+<a class="toc-l2" href="#sec-27">8. XMODEM、YMODEM、ZMODEM</a>
+<a class="toc-l3" href="#sec-28">8.1 XMODEM</a>
+<a class="toc-l3" href="#sec-29">8.2 YMODEM</a>
+<a class="toc-l3" href="#sec-30">8.3 ZMODEM</a>
+<a class="toc-l3" href="#sec-31">8.4 一次传文件的顺序</a>
+<a class="toc-l2" href="#sec-32">9. 场景对照</a>
+<a class="toc-l2" href="#sec-33">10. 排查</a>
+<a class="toc-l2" href="#sec-34">11. 存储与执行</a>
+<a class="toc-l3" href="#sec-35">11.1 存储类型对比</a>
+<a class="toc-l3" href="#sec-36">11.2 Flash 的写入规则</a>
+<a class="toc-l3" href="#sec-37">11.3 常见组合</a>
+<a class="toc-l2" href="#sec-38">12. 引脚复用（通用）</a>
+<a class="toc-l2" href="#sec-39">13. 写保护与安全（通用）</a>
+      </nav>
+    </aside>
+    <main>
+      <h1 id="sec-1">嵌入式常用通信</h1>
+      <p>笔记日期：2026-12-15。</p>
+      <p>深度在串口这条路上：设备节点、终端、十六进制发帧、以及 X/Y/ZMODEM 传文件。I2C、SPI 各留一节够用的说明。GPIO、JTAG、CAN 等只定位置。</p>
+      <h2 id="sec-2">1. 四层</h2>
+      <p>实验室里说的“通信”混在四层里。先对上号，再选工具。</p>
+      <div class="table-wrap"><table><thead><tr><th>层</th><th>这一层解决什么</th><th>典型名字</th></tr></thead><tbody><tr><td>电气 / 管脚</td><td>几根线、什么电平、谁和谁相连</td><td>UART、RS-485、I2C、SPI、GPIO、SWD</td></tr><tr><td>字节流</td><td>端口打开之后，字节按顺序进出</td><td><code>/dev/ttyUSB0</code>、<code>COMx</code></td></tr><tr><td>成帧</td><td>字节流上哪里算一包</td><td>文本行、自定义帧、Modbus RTU、X/Y/ZMODEM</td></tr><tr><td>主机工具</td><td>人在电脑上怎么看、怎么发</td><td>minicom、sscom、pyserial</td></tr></tbody></table></div>
+      <div class="mermaid-wrap"><div class="mermaid">flowchart TB
+    subgraph pin [管脚与总线]
+        GPIO[GPIO 电平]
+        UART[UART 字节流]
+        I2C[I2C / SPI]
+        DBG[SWD / JTAG]
+    end
+    UART --&gt; TERM[终端: minicom tio picocom]
+    UART --&gt; HEX[十六进制帧: sscom RealTerm]
+    UART --&gt; PY[pyserial + xmodem / ymodem]
+    I2C --&gt; I2CT[i2c-tools / 逻辑分析仪]
+    DBG --&gt; OCD[OpenOCD / J-Link]</div></div>
+      <p>minicom、pyserial、XMODEM 都在 UART 字节流上。I2C 设备节点是 <code>/dev/i2c-N</code>，SWD/JTAG 走调试器。</p>
+      <h2 id="sec-3">2. 接口定位</h2>
+      <div class="table-wrap"><table><thead><tr><th>名称</th><th>形态</th><th>典型用途</th><th>实验室里怎么碰</th></tr></thead><tbody><tr><td>GPIO</td><td>一根脚的高低电平</td><td>复位、中断、片选；也可 bit-bang</td><td>万用表、示波器、libgpiod</td></tr><tr><td>UART</td><td>异步、点对点、TX/RX</td><td>日志、shell、传文件</td><td>minicom、pyserial</td></tr><tr><td>RS-232 / RS-485</td><td>UART 外面的电气标准</td><td>232 点对点；485 差分、多点</td><td>USB 转接器</td></tr><tr><td>I2C</td><td>两线、多从机、有地址</td><td>传感器寄存器</td><td><code>i2cdetect</code></td></tr><tr><td>SPI</td><td>时钟 + 片选、全双工</td><td>Flash、屏、较快外设</td><td><code>spidev</code>、逻辑分析仪</td></tr><tr><td>1-Wire</td><td>单线、可寄生供电</td><td>温度一类传感器</td><td>专用库</td></tr><tr><td>CAN</td><td>差分、多节点</td><td>汽车、工业控制</td><td><code>can-utils</code></td></tr><tr><td>USB</td><td>主机枚举</td><td>虚拟串口、U 盘、DFU 烧录</td><td><code>lsusb</code></td></tr><tr><td>Ethernet</td><td>网络</td><td>大文件、ssh</td><td>ping、tcpdump</td></tr><tr><td>I2S</td><td>音频时钟</td><td>音频流</td><td>逻辑分析仪</td></tr><tr><td>SWD</td><td>SWDIO / SWCLK</td><td>Cortex-M 停核、烧录、看变量</td><td>OpenOCD、J-Link、pyOCD</td></tr><tr><td>JTAG</td><td>TCK / TMS / TDI / TDO</td><td>MCU、FPGA、DSP 的调试和边界扫描</td><td>OpenOCD、UrJTAG</td></tr></tbody></table></div>
+      <p>知道名字即可：LIN、I3C、PCIe、SDIO、MIPI CSI/DSI。</p>
+      <p>Modbus、XMODEM、SLIP 是跑在某一条链路上面的帧协议，和 UART、JTAG 不在同一列。</p>
+      <p>其余接口各一句：</p>
+      <ul><li>GPIO 是电平。协议是软件在脚上编出来的，所以它能模拟 UART、I2C、SPI，速度和实时性都受 CPU 限制。</li><li>SWD 是 ARM Cortex-M 的两线调试口。JTAG 线更多，MCU、FPGA、DSP 都能用，还能做边界扫描。业务日志不走这里。</li><li>CAN 上每个帧带标识符，由节点自己决定收不收。电气上是 CANH/CANL 差分。主机侧用 <code>candump</code>、<code>cansend</code>，或 Python 的 <code>python-can</code>。</li><li>USB 在板子上常被收成两种口：CDC 虚拟串口（回到 UART 工具），或 DFU 一类专用烧录。</li><li>Ethernet 用来传大文件和登录。串口传 1 MB 要以分钟计，网上一般不必再走 XMODEM。</li></ul>
+      <h3 id="sec-4">2.1 JTAG 与 SWD</h3>
+      <p><strong>JTAG 是一个标准，不是某颗芯片的私有设计。</strong> 正式名称是 IEEE 1149.1，最初为边界扫描测试而定。</p>
+      <ul><li>信号：TCK、TMS、TDI、TDO，另有可选的 TRST。</li><li>核心是 TAP 状态机：TMS 控制状态切换，TDI 与 TDO 串行移入、移出指令和数据。</li><li>同一套线、同一个状态机，用在不同对象上：</li></ul>
+      <div class="table-wrap"><table><thead><tr><th>用途</th><th>操作的对象</th><th>例子</th></tr></thead><tbody><tr><td>边界扫描</td><td>芯片引脚之间的连通性</td><td>产线测试</td></tr><tr><td>核调试</td><td>CPU 核</td><td>ESP32-C3 的 RISC-V 核</td></tr><tr><td>配置</td><td>FPGA 比特流</td><td>FPGA 下载</td></tr></tbody></table></div>
+      <p><strong>同一颗芯片上，JTAG 归在哪一块，取决于它接到谁。</strong> 以 ESP32-C3 框图为例：</p>
+      <ul><li>Core System 里的 JTAG 接到 RISC-V 核的调试模块，用于停核、单步、读写寄存器和内存。外设寄存器要经核的总线间接读写。</li><li>外设框里的 USB Serial/JTAG 是 USB 控制器：一边做虚拟串口，一边把 USB 接到同一个调试模块上，省掉单独的调试器。</li></ul>
+      <p>JTAG 的几根线可以复用到 GPIO 焊盘上，但这只是焊盘复用，调试模块仍属于核。</p>
+      <p>截图没有标出 ESP32-C3 是否支持边界扫描，需以 TRM 为准。</p>
+      <p><strong>SWD 是 ARM Cortex-M 常用的两线调试口</strong>（SWDIO、SWCLK）。它和 JTAG 协议不同，但用途相近：停核、烧录、看变量。JTAG 线多，适用的芯片类型更广；SWD 线少，常见于 Cortex-M 小板子。</p>
+      <h2 id="sec-5">3. 串口</h2>
+      <h3 id="sec-6">3.1 三种电气</h3>
+      <p>逻辑都是异步串行：空闲为传号，先起始位，再数据位，再可选校验位，再停止位。差别在电平。</p>
+      <div class="table-wrap"><table><thead><tr><th></th><th>TTL UART</th><th>RS-232</th><th>RS-485</th></tr></thead><tbody><tr><td>电平</td><td>0 与 3.3 V 或 5 V，空闲为高</td><td>反相，约 ±3 V 到 ±15 V</td><td>差分 A/B</td></tr><tr><td>拓扑</td><td>点对点，TX 接对方 RX，共地</td><td>点对点</td><td>一对差分线上挂多个节点，常见半双工</td></tr><tr><td>板上怎么来</td><td>MCU 管脚直接出来</td><td>电平转换芯片，或 USB 转串口线内部转换</td><td>MAX485 一类收发器，另有方向脚 DE/RE</td></tr></tbody></table></div>
+      <p>USB 转串口线把电脑上的 USB 收成后面某一种。CH340、CP210x、FTDI 是线上常见的桥。<code>lsusb</code> 里沁恒是 <code>1a86</code>（CH340 常见 <code>1a86:7523</code>），FTDI 是 <code>0403</code>，Silicon Labs CP210x 是 <code>10c4</code>。</p>
+      <p>MCU 的 TX/RX 是 TTL。把 RS-232 电平直接接到 MCU 管脚会损坏管脚。</p>
+      <h3 id="sec-7">3.2 设备节点</h3>
+      <p>节点在 <code>/dev/</code> 下面。名字是驱动注册的，没有 <code>/dev/tty/</code> 这一层目录。</p>
+      <p>同一颗 CH340：主线内核驱动枚举成 <code>ttyUSB0</code>；装了沁恒厂商驱动则枚举成 <code>ttyCH341USB0</code>。厂商驱动那一支同时覆盖 CH340 和 CH341，所以芯片丝印是 CH340，节点仍可能叫 <code>ttyCH341USB0</code>。</p>
+      <div class="table-wrap"><table><thead><tr><th>节点</th><th>谁创建的</th></tr></thead><tbody><tr><td><code>/dev/ttyUSB0</code></td><td>主线 usb-serial：FTDI、CP210x、主线 ch341</td></tr><tr><td><code>/dev/ttyCH341USB0</code></td><td>沁恒 ch341 厂商驱动（CH340/CH341）</td></tr><tr><td><code>/dev/ttyCH343USB*</code> 等</td><td>沁恒其他型号的厂商驱动，前缀同样是 <code>ttyCH</code>；具体名字以 <code>dmesg</code> 为准，未逐一核实</td></tr><tr><td><code>/dev/ttyACM0</code></td><td>USB CDC：STM32 虚拟串口、板子原生 USB</td></tr><tr><td><code>/dev/ttyS0</code></td><td>板载 8250/16550</td></tr><tr><td><code>/dev/ttyAMA0</code></td><td>SoC UART，例如树莓派 PL011</td></tr><tr><td><code>COMx</code></td><td>Windows 设备管理器里的端口</td></tr><tr><td><code>/dev/serial/by-id/…</code></td><td>udev 稳定别名，不随插拔顺序变化</td></tr></tbody></table></div>
+      <p>SoC 原厂串口还会出现 <code>ttyPS*</code>、<code>ttyLP*</code> 这类名字，规则相同：<code>dmesg</code> 里 attached to 后面的那个就是它。</p>
+      <pre><code class="lang-bash">dmesg | grep -E 'tty|ch34'
+ls /dev/ttyUSB* /dev/ttyACM* /dev/ttyCH* /dev/serial/by-id 2&gt;/dev/null</code></pre>
+      <p>Ubuntu 上 <code>brltty</code> 会认领 <code>1a86:7523</code>。现象是节点刚出现就被拆掉，<code>dmesg</code> 里能看到 converter now disconnected。不用盲文显示器时，屏蔽 brltty 规则里 <code>1a86/7523</code> 那一条，或卸掉 <code>brltty</code>。规则文件在 <code>/usr/lib/udev/rules.d/</code> 或 <code>/lib/udev/rules.d/</code> 的 brltty 规则中，随发行版文件名不同。</p>
+      <p>端口权限在 <code>dialout</code> 组。把用户加入该组后要重新登录。</p>
+      <h3 id="sec-8">3.3 波特率、8N1、流控</h3>
+      <p>两端参数必须一致。控制台最常见的是 <strong>115200 8N1</strong>：115200 bit/s，8 数据位，无校验，1 停止位。不一致时，日志是乱码。</p>
+      <p>8N1 每个字节在线上占 1 起始位 + 8 数据位 + 1 停止位 = 10 bit。115200 bit/s 的理论上限约 11.5 KB/s，1 MB 大约一分半，协议开销还要再加。大文件更适合网络。</p>
+      <p>流控：</p>
+      <ul><li>大多数 MCU 日志口没有接 RTS/CTS。硬件流控保持关闭，否则发送会停住。</li><li>软件流控使用 XON（<code>0x11</code>）和 XOFF（<code>0x13</code>）。二进制帧和 XMODEM 的载荷里会出现这两个值。传文件、发二进制时关闭软件流控。</li></ul>
+      <p>打开端口时，不少 USB 桥会动作 DTR。Arduino 一类板把 DTR 接到复位脚，于是终端一开，MCU 就重启。这可以用来抓开机日志；若 reboot 干扰正在进行的传文件，退出时选“不 reset”（minicom 是 <code>Ctrl-A Q</code>）。</p>
+      <h2 id="sec-9">4. I2C 与 SPI</h2>
+      <p>这两条都在板内或短线上，主机程序不打开 <code>tty</code>。</p>
+      <h3 id="sec-10">4.1 I2C</h3>
+      <p>两根线：SDA、SCL，另加地。开漏，靠上拉到高。一条总线上可以挂多个从机，每个从机有 7 位地址，第 8 位是读/写。常见速率 100 kHz、400 kHz。从机可以拉住 SCL，这叫时钟拉伸。</p>
+      <pre><code class="lang-bash">i2cdetect -l
+i2cdetect -y 1
+i2cget -y 1 0x48 0x00</code></pre>
+      <p><code>-y</code> 跳过交互确认。<code>1</code> 是总线号，以 <code>i2cdetect -l</code> 为准。总线上没有应答的地址，扫描结果是 <code>--</code>。</p>
+      <p>Python 侧常用 <code>smbus2</code>。FTDI 的 MPSSE 也可以用 <code>pyftdi</code> 从 USB 桥上模拟出 I2C。</p>
+      <h3 id="sec-11">4.2 SPI</h3>
+      <p>四根线：SCLK、MOSI、MISO、CS。全双工，没有地址，片选决定正在说话的从机。模式 0–3 由 CPOL 和 CPHA 组成，主从必须一致。</p>
+      <p>Linux 上节点一般是 <code>/dev/spidevB.C</code>，Python 用 <code>spidev</code>。时序对不上时用逻辑分析仪看时钟极性和片选。</p>
+      <h2 id="sec-12">5. 成帧</h2>
+      <h3 id="sec-13">5.1 字节流没有包边界</h3>
+      <p>UART 交付的是字节序列。硬件不告诉你“这一包到这里结束”。边界靠双方约定：</p>
+      <ul><li>文本：换行</li><li>定长，或长度字段</li><li>帧间静默（Modbus RTU 用约 3.5 个字符时间）</li><li>块协议自己的头和序号（XMODEM）</li></ul>
+      <h3 id="sec-14">5.2 文本行</h3>
+      <p>启动日志、shell、AT 命令都是文本。终端按行显示即可。二进制里的 <code>0x00</code>、回车换行转换，都会让“把文件内容贴进终端”这条路失效。</p>
+      <h3 id="sec-15">5.3 自定义二进制帧</h3>
+      <p>测试帧一般长这样：</p>
+      <div class="table-wrap"><table><thead><tr><th>帧头</th><th>长度</th><th>命令</th><th>载荷</th><th>校验</th></tr></thead><tbody></tbody></table></div>
+      <p>校验常用 1 字节和校验，或 CRC-16。两端要对齐：哪些字节进校验、长度含不含帧头、多字节整数的端序。</p>
+      <p>这一类帧由发送方直接写端口。sscom 的十六进制输入框、以及 <code>ser.write(bytes.fromhex(...))</code>，做的都是这件事。XMODEM 的 <code>SOH</code>、序号、CRC 由传文件程序生成，不要手敲进十六进制框。</p>
+      <h3 id="sec-16">5.4 Modbus RTU</h3>
+      <p>跑在 UART / RS-485 上。帧大致是：从站地址、功能码、数据、CRC-16。帧与帧之间靠静默隔开。这里的 CRC 是 Modbus 的 CRC-16（多项式 0x8005 反射，初值 0xFFFF），和 XMODEM 的 CRC-16/XMODEM（多项式 0x1021，初值 0）不是同一个。主机库常用 <code>pymodbus</code>。</p>
+      <h2 id="sec-17">6. 主机工具</h2>
+      <h3 id="sec-18">6.1 交互终端</h3>
+      <p>用来看日志、敲 shell。</p>
+      <div class="table-wrap"><table><thead><tr><th>工具</th><th>命令键</th><th>备注</th></tr></thead><tbody><tr><td>minicom</td><td><code>Ctrl-A</code> 再按字母</td><td>菜单里选协议，外部调用 <code>lrzsz</code>。见第 7 节</td></tr><tr><td>picocom</td><td><code>Ctrl-A</code> 再按 <code>Ctrl-字母</code></td><td>默认发送命令是 <code>sz -vv</code>（ZMODEM）</td></tr><tr><td>tio</td><td><code>Ctrl-T</code></td><td>自带 XMODEM / YMODEM，退出是 <code>Ctrl-T q</code></td></tr><tr><td>screen</td><td><code>Ctrl-A</code></td><td>与 minicom 的命令键冲突，不要套娃</td></tr><tr><td>pyserial miniterm</td><td><code>Ctrl-]</code></td><td><code>python -m serial.tools.miniterm</code></td></tr><tr><td>PuTTY、MobaXterm</td><td>图形界面</td><td>Windows 上看日志</td></tr><tr><td>Tera Term</td><td>菜单 File → Transfer</td><td>Windows 上自带 X/Y/ZMODEM 和 Kermit</td></tr></tbody></table></div>
+      <p>打开方式：</p>
+      <pre><code class="lang-bash">minicom -D /dev/ttyUSB0 -b 115200
+picocom -b 115200 /dev/ttyUSB0
+tio -b 115200 /dev/ttyUSB0
+python -m serial.tools.miniterm /dev/ttyUSB0 115200
+screen /dev/ttyUSB0 115200</code></pre>
+      <p>picocom 退出：<code>Ctrl-A Ctrl-X</code>（复位端口）或 <code>Ctrl-A Ctrl-Q</code>（不复位）。它的发送键是 <code>Ctrl-A Ctrl-S</code>，和 minicom 的 <code>Ctrl-A S</code>（S 不必再按 Ctrl）不同。</p>
+      <p>给 U-Boot 的 <code>loady</code> 传文件时，picocom 要改成 YMODEM 的发送程序：</p>
+      <pre><code class="lang-bash">picocom -b 115200 --send-cmd &quot;sb -vv&quot; --receive-cmd &quot;rb -vv&quot; /dev/ttyUSB0</code></pre>
+      <p><code>loadx</code> 对应 <code>sx</code> / <code>rx</code>。默认的 <code>sz</code> 是 ZMODEM，U-Boot 的 <code>loadx</code> / <code>loady</code> 不收 ZMODEM。</p>
+      <p>tio 在会话里用 <code>Ctrl-T x</code> 发 XMODEM（1K 或 CRC），<code>Ctrl-T y</code> 发 YMODEM。</p>
+      <h3 id="sec-19">6.2 十六进制测试帧</h3>
+      <p>sscom（串口调试助手）、RealTerm、YAT、AccessPort 把输入框里的十六进制或字符串写进串口，接收区可以按十六进制显示。</p>
+      <p>脚本等价物：</p>
+      <pre><code class="lang-python">import serial
+
+ser = serial.Serial(&quot;/dev/ttyUSB0&quot;, 115200, timeout=1)
+ser.write(bytes.fromhex(&quot;AA 55 01 02&quot;))
+print(ser.read(64).hex())
+ser.close()</code></pre>
+      <p>Windows 上把端口换成 <code>COM4</code> 这类名字。发送期间不要让 minicom 占用同一端口。</p>
+      <p>minicom 启动加 <code>-H</code>（<code>--displayhex</code>）时，收到的字节按十六进制显示，适合看乱码到底是哪些值。</p>
+      <h3 id="sec-20">6.3 lrzsz</h3>
+      <p>minicom 和 picocom 的“传文件”会启动外部程序。Debian/Ubuntu 上包名是 <code>lrzsz</code>。</p>
+      <div class="table-wrap"><table><thead><tr><th>命令</th><th>协议</th><th>方向</th></tr></thead><tbody><tr><td><code>sx</code> / <code>rx</code></td><td>XMODEM</td><td>发送 / 接收</td></tr><tr><td><code>sb</code> / <code>rb</code></td><td>YMODEM</td><td>发送 / 接收</td></tr><tr><td><code>sz</code> / <code>rz</code></td><td>ZMODEM</td><td>发送 / 接收</td></tr></tbody></table></div>
+      <p><code>ascii-xfr</code> 是按文本发送的工具，会处理换行和节流。安装位置以本机为准（<code>which ascii-xfr</code>）。固件镜像不要走它。minicom 的 <code>Ctrl-A Y</code> 是把文件内容当成键盘输入贴出去，同样只适合文本。</p>
+      <h3 id="sec-21">6.4 Python 包</h3>
+      <div class="table-wrap"><table><thead><tr><th>包</th><th>职责</th></tr></thead><tbody><tr><td><code>pyserial</code></td><td>打开端口、读写、列端口；自带 miniterm</td></tr><tr><td><code>pexpect-serial</code></td><td>在已经打开的 <code>serial.Serial</code> 上 <code>sendline</code> / <code>expect</code>。import 名是 <code>pexpect_serial</code></td></tr><tr><td><code>xmodem</code></td><td>XMODEM。自己提供 <code>getc</code> / <code>putc</code>，底下接 pyserial</td></tr><tr><td><code>ymodem</code></td><td>YMODEM，兼容 XMODEM；带命令行，可指定端口和波特率</td></tr><tr><td><code>pyprind</code></td><td>进度条。不打开串口，也不认识协议</td></tr></tbody></table></div>
+      <pre><code class="lang-bash">pip install pyserial pexpect-serial xmodem ymodem pyprind
+python -m serial.tools.list_ports</code></pre>
+      <p><code>pexpect-serial</code> 很薄，截至查询时 PyPI 上最新版本是 0.1.0（2019）。Linux 上也可以用 <code>pexpect</code> 的 <code>fdspawn</code> 包住串口文件描述符。Windows 上 pyserial 没有 <code>fileno</code>，所以才用这个包装。</p>
+      <p>等提示符：</p>
+      <pre><code class="lang-python">import serial
+from pexpect_serial import SerialSpawn
+
+with serial.Serial(&quot;/dev/ttyUSB0&quot;, 115200, timeout=0) as ser:
+    ss = SerialSpawn(ser)
+    ss.sendline(&quot;start&quot;)
+    ss.expect(&quot;done&quot;)</code></pre>
+      <p><code>expect</code> 的参数是正则。先有人打开了这块板的接收端或 shell，脚本再发。</p>
+      <p>XMODEM（对端已经进入接收，例如 U-Boot 已经在发 <code>C</code>）：</p>
+      <pre><code class="lang-python">import serial
+from xmodem import XMODEM
+
+ser = serial.Serial(&quot;/dev/ttyUSB0&quot;, 115200, timeout=0)
+
+def getc(size, timeout=1):
+    return ser.read(size) or None
+
+def putc(data, timeout=1):
+    return ser.write(data)
+
+modem = XMODEM(getc, putc)
+with open(&quot;firmware.bin&quot;, &quot;rb&quot;) as stream:
+    modem.send(stream)
+ser.close()</code></pre>
+      <p>YMODEM 命令行，适合 U-Boot <code>loady</code>：</p>
+      <pre><code class="lang-bash">ymodem send ./firmware.bin -p /dev/ttyUSB0 -b 115200</code></pre>
+      <p><code>-p</code> 用 pyserial 的端口名，Windows 上是 <code>COMx</code>。接收目录：</p>
+      <pre><code class="lang-bash">ymodem recv ./ -p /dev/ttyUSB0 -b 115200</code></pre>
+      <p>进度条接在 YMODEM 的回调上。回调参数是任务序号、文件名、总包数、已成功包数：</p>
+      <pre><code class="lang-python">import serial
+import pyprind
+from ymodem.Socket import ModemSocket
+
+ser = serial.Serial(&quot;/dev/ttyUSB0&quot;, 115200, timeout=3)
+
+def read(size, timeout=3):
+    ser.timeout = timeout
+    return ser.read(size)
+
+def write(data, timeout=3):
+    return ser.write(data)
+
+bar = {&quot;obj&quot;: None}
+
+def on_progress(task_index, name, total, success):
+    if bar[&quot;obj&quot;] is None and total:
+        bar[&quot;obj&quot;] = pyprind.ProgBar(total)
+    if bar[&quot;obj&quot;] is not None:
+        bar[&quot;obj&quot;].update()
+
+ModemSocket(read, write).send([&quot;firmware.bin&quot;], callback=on_progress)
+ser.close()</code></pre>
+      <p>相邻库，各做一件事：</p>
+      <div class="table-wrap"><table><thead><tr><th>包</th><th>职责</th></tr></thead><tbody><tr><td><code>pyserial-asyncio</code></td><td>异步读写</td></tr><tr><td><code>crcmod</code></td><td>CRC</td></tr><tr><td><code>cobs</code></td><td>一种把边界字节转义掉的成帧</td></tr><tr><td><code>smbus2</code></td><td>I2C</td></tr><tr><td><code>spidev</code></td><td>SPI</td></tr><tr><td><code>python-can</code></td><td>CAN</td></tr><tr><td><code>pyftdi</code></td><td>用 FTDI 桥做 UART / SPI / I2C / GPIO</td></tr><tr><td><code>pymodbus</code></td><td>Modbus</td></tr><tr><td><code>esptool</code></td><td>乐鑫 ROM 烧录，帧是 SLIP，不是 XMODEM</td></tr></tbody></table></div>
+      <p><code>stm32flash</code> 走的是 STM32 片内 bootloader 的 USART 协议，也不是 XMODEM。</p>
+      <h3 id="sec-22">6.5 调试与烧录</h3>
+      <div class="table-wrap"><table><thead><tr><th>要做的事</th><th>工具</th></tr></thead><tbody><tr><td>扫 I2C</td><td><code>i2c-tools</code></td></tr><tr><td>看时序</td><td>逻辑分析仪 + PulseView / sigrok</td></tr><tr><td>Cortex-M 停核、下载</td><td>OpenOCD、J-Link、pyOCD、ST-Link</td></tr><tr><td>JTAG 边界扫描</td><td>OpenOCD、UrJTAG</td></tr><tr><td>乐鑫串口烧录</td><td><code>esptool</code></td></tr><tr><td>STM32 USART bootloader</td><td><code>stm32flash</code></td></tr></tbody></table></div>
+      <h2 id="sec-23">7. minicom</h2>
+      <p>minicom 起先是调制解调器拨号终端。接到板子的 UART 上时，把它当成一个会调用外部传文件程序的终端用。</p>
+      <h3 id="sec-24">7.1 启动和配置</h3>
+      <pre><code class="lang-bash">minicom -D /dev/ttyUSB0 -b 115200</code></pre>
+      <p><code>-D</code> 指定设备，<code>-b</code> 指定波特率，都覆盖配置文件。第一次可用 <code>minicom -s</code> 进配置菜单；系统级默认文件是 <code>/etc/minirc.dfl</code>，写它通常要 root。用户自己的配置在 <code>~/.minirc.dfl</code>。</p>
+      <p>串口参数里建议：</p>
+      <ul><li>数据位 8，校验无，停止位 1</li><li>Hardware Flow Control：No</li><li>Software Flow Control：No</li><li>初始化字符串留空。默认的 <code>AT</code> 拨号串会发给 MCU</li></ul>
+      <p><code>-o</code>（<code>--noinit</code>）会跳过初始化，同时也不检查锁文件。日常打开端口用 <code>-D</code> 和 <code>-b</code> 即可。</p>
+      <p>设备忙时，看 <code>/var/lock</code> 或 <code>/run/lock</code> 里的 <code>LCK..ttyUSB0</code>。确认没有残留的 minicom 或脚本占用后，再删锁文件。</p>
+      <h3 id="sec-25">7.2 命令键</h3>
+      <p>先按 <code>Ctrl-A</code>，松开，再按下表里的字母。再按一次 <code>Ctrl-A</code> 会把 <code>Ctrl-A</code> 本身发给对端。命令键可在配置里改。<code>Ctrl-A Z</code> 是帮助屏。</p>
+      <div class="table-wrap"><table><thead><tr><th>键</th><th>作用</th></tr></thead><tbody><tr><td><code>Z</code></td><td>帮助</td></tr><tr><td><code>O</code></td><td>配置菜单</td></tr><tr><td><code>P</code></td><td>波特率、校验、数据位</td></tr><tr><td><code>S</code></td><td>发送文件，选择协议后选文件</td></tr><tr><td><code>R</code></td><td>接收文件</td></tr><tr><td><code>Y</code></td><td>把文件当键盘输入贴出（文本）</td></tr><tr><td><code>L</code></td><td>开关捕获日志</td></tr><tr><td><code>E</code></td><td>本地回显</td></tr><tr><td><code>A</code></td><td>显示时在回车前补换行</td></tr><tr><td><code>U</code></td><td>给收到的每一行补回车</td></tr><tr><td><code>F</code></td><td>发 break</td></tr><tr><td><code>Q</code></td><td>退出，不 reset modem（不动 DTR 去挂断）</td></tr><tr><td><code>X</code></td><td>退出并 reset modem（DTR 动作，板子可能重启）</td></tr><tr><td><code>K</code></td><td>清屏并运行 kermit，返回后再画屏</td></tr><tr><td><code>H</code></td><td>挂断</td></tr></tbody></table></div>
+      <p><code>S</code> 和 <code>R</code> 弹出的协议列表是配置出来的，每一项对应一条外部命令（<code>sz</code>、<code>sb</code>、<code>sx</code>、<code>ascii-xfr</code>）。本机没有 <code>lrzsz</code> 时，菜单能打开，传输马上失败。</p>
+      <h3 id="sec-26">7.3 和 U-Boot、板端 rz 配合</h3>
+      <p>接收端先进入协议，发送端再开始。U-Boot 会先送出 <code>C</code>，表示要 CRC。</p>
+      <p>XMODEM，镜像落到指定地址：</p>
+      <pre><code class="lang-text">=&gt; loadx 0x80000000
+## Ready for binary (xmodem) download ...
+C</code></pre>
+      <p>然后在 minicom 里 <code>Ctrl-A S</code>，选 xmodem，选文件。地址换成该板的加载地址。传完后环境变量 <code>filesize</code> 是字节数。</p>
+      <p>YMODEM：</p>
+      <pre><code class="lang-text">=&gt; loady 0x80000000</code></pre>
+      <p>菜单里选 ymodem。YMODEM 的第 0 块带文件长度，U-Boot 按这个长度落内存，最后一块的填充不会算进镜像。</p>
+      <p>Kermit 是 <code>loadb</code>，对应 minicom 的 <code>Ctrl-A K</code>。S-record 是 <code>loads</code>。</p>
+      <p>Linux 已经起来、并且板子上有 <code>rz</code> 时：板端运行 <code>rz</code>，主机 <code>Ctrl-A S</code> 选 zmodem。<code>rz</code> 是板子接收，主机发送。</p>
+      <h2 id="sec-27">8. XMODEM、YMODEM、ZMODEM</h2>
+      <p>三者都是电话线时代的文件传输块协议。嵌入式里用来在还没有网络时，把镜像送进 RAM 或文件系统。</p>
+      <p>谁先说话：接收端先发。它每隔几秒重发起始字符，直到第一块数据到来。主机先开传、板子还在 shell 里，发送端会超时。</p>
+      <h3 id="sec-28">8.1 XMODEM</h3>
+      <p>一块数据 128 字节。校验和模式：</p>
+      <pre><code class="lang-text">SOH | blk | ~blk | 128 字节数据 | csum
+0x01</code></pre>
+      <ul><li><code>blk</code> 从 1 开始，到 255 后回到 0</li><li><code>~blk</code> 是 <code>blk</code> 的按位取反，两者异或应为 <code>0xFF</code></li><li><code>csum</code> 是 128 个数据字节之和的低 8 位</li></ul>
+      <p>CRC 模式把最后 1 字节换成 2 字节 CRC-16/XMODEM（多项式 0x1021，初值 0），高字节在前：</p>
+      <pre><code class="lang-text">SOH | blk | ~blk | 128 字节数据 | crc_hi | crc_lo</code></pre>
+      <p>接收端用第一个字节选模式：</p>
+      <div class="table-wrap"><table><thead><tr><th>接收端发出</th><th>含义</th></tr></thead><tbody><tr><td><code>NAK</code> <code>0x15</code></td><td>要 1 字节校验和</td></tr><tr><td><code>C</code> <code>0x43</code></td><td>要 CRC</td></tr><tr><td><code>ACK</code> <code>0x06</code></td><td>上一块正确，请下一块</td></tr><tr><td><code>NAK</code> <code>0x15</code></td><td>上一块错误，请重发</td></tr><tr><td><code>EOT</code> <code>0x04</code></td><td>发送端声明结束；接收端再回 <code>ACK</code></td></tr><tr><td><code>CAN</code> <code>0x18</code></td><td>取消；连续多个才生效，避免线路噪声误伤</td></tr></tbody></table></div>
+      <p>U-Boot <code>loadx</code> 发的是 <code>C</code>。主机若只认 <code>NAK</code>、不认 <code>C</code>，会一直等到超时。</p>
+      <p><code>STX</code>（<code>0x02</code>）表示这一块数据是 1024 字节（XMODEM-1K），序号和 CRC 的位置关系不变。</p>
+      <p>XMODEM 帧里没有文件名和长度。最后一块不足 128 字节时用 <code>0x1A</code> 填满。接收端若不去掉填充，落下来的镜像会比原文件长。给 U-Boot 送有长度要求的镜像时，优先 <code>loady</code>。</p>
+      <h3 id="sec-29">8.2 YMODEM</h3>
+      <p>在 XMODEM 块外面加了批处理和长度。</p>
+      <ol><li>块号 0：文件名（以 <code>NUL</code> 结尾）、十进制 ASCII 长度，其余填 <code>NUL</code>。长度让接收端知道有效数据在哪里结束。</li><li>随后是数据块。常见为 <code>STX</code> + 1024 字节，也可以退回 <code>SOH</code> + 128 字节。</li><li>发送端发 <code>EOT</code>。</li><li>再发一个文件名为空的块 0，表示这批文件结束。</li></ol>
+      <p>U-Boot 命令是 <code>loady</code>。minicom 菜单选 ymodem，或主机运行 <code>sb</code>，或 <code>ymodem send</code>。</p>
+      <p>YMODEM-G 改成流式、按块不回 <code>ACK</code>，接收端用 <code>G</code> 起头。串口上丢一个字节就会错到结尾。实验室传镜像用带回 <code>ACK</code> 的普通 YMODEM。</p>
+      <h3 id="sec-30">8.3 ZMODEM</h3>
+      <p><code>sz</code> 发送，<code>rz</code> 接收。数据连续发送，用应答和转义处理线路上的控制字节，转义引入符是 ZDLE（<code>0x18</code>）。支持断点续传。minicom 菜单里的 zmodem 调用的就是 <code>sz</code> / <code>rz</code>。</p>
+      <p>U-Boot 的 <code>loadx</code> / <code>loady</code> 不实现 ZMODEM。板子进了 Linux 且安装了 <code>lrzsz</code> 时再用。</p>
+      <h3 id="sec-31">8.4 一次传文件的顺序</h3>
+      <p>以 U-Boot + minicom + YMODEM 为例：</p>
+      <ol><li>终端波特率 115200 8N1，硬件流控和软件流控都关。</li><li>板上执行 <code>loady &lt;地址&gt;</code>，直到出现 <code>Ready</code>，并且终端上能看到反复出现的 <code>C</code>。</li><li><code>Ctrl-A S</code>，协议选 ymodem，选中文件，回车。</li><li>看块计数走到头。U-Boot 打印的大小应等于文件大小。</li><li><code>Ctrl-A Q</code> 退出，避免 <code>Ctrl-A X</code> 把板子复位掉。</li></ol>
+      <p>tio 用 <code>Ctrl-T y</code>，picocom 用配置好的 <code>sb</code>，Windows 用 Tera Term 的 YMODEM Send，脚本用 <code>ymodem send</code>。端口同一时刻只交给其中一个。</p>
+      <h2 id="sec-32">9. 场景对照</h2>
+      <div class="table-wrap"><table><thead><tr><th>要做的事</th><th>通道</th><th>工具</th></tr></thead><tbody><tr><td>看启动日志、敲 shell</td><td>UART、USB CDC</td><td>minicom、picocom、tio、PuTTY</td></tr><tr><td>往 U-Boot 送镜像</td><td>UART + YMODEM</td><td>板端 <code>loady</code>；主机 minicom <code>Ctrl-A S</code>，或 <code>ymodem send</code>，或 tio <code>Ctrl-T y</code></td></tr><tr><td>往 U-Boot 送镜像且只能 XMODEM</td><td>UART + XMODEM</td><td>板端 <code>loadx</code>；主机 <code>sx</code> 或 <code>xmodem</code> 包</td></tr><tr><td>往已启动的 Linux 送文件</td><td>UART + ZMODEM</td><td>板端 <code>rz</code>，主机 <code>sz</code></td></tr><tr><td>发一帧自定义二进制</td><td>UART 原样写</td><td>sscom、RealTerm，或 pyserial <code>write</code></td></tr><tr><td>等 shell 提示符再自动输入</td><td>UART</td><td><code>pexpect-serial</code></td></tr><tr><td>扫板上的器件地址</td><td>I2C</td><td><code>i2cdetect</code></td></tr><tr><td>怀疑时序或接线</td><td>任意总线</td><td>逻辑分析仪</td></tr><tr><td>停核、看变量、SWD 烧录</td><td>SWD / JTAG</td><td>OpenOCD、J-Link、pyOCD</td></tr></tbody></table></div>
+      <h2 id="sec-33">10. 排查</h2>
+      <div class="table-wrap"><table><thead><tr><th>现象</th><th>先查</th></tr></thead><tbody><tr><td>没有节点，或节点一闪就没</td><td><code>dmesg</code>；CH340 是否被 <code>brltty</code> 拆掉；驱动是 <code>ttyUSB</code> 还是 <code>ttyCH341USB</code></td></tr><tr><td>Permission denied</td><td>用户是否在 <code>dialout</code>；改组后是否重新登录</td></tr><tr><td>Device busy</td><td>另一个 minicom、脚本或锁文件 <code>LCK..tty*</code></td></tr><tr><td>全是乱码</td><td>波特率、8N1 是否两端一致；TX/RX 是否交叉；是否共地</td></tr><tr><td>能开终端但发不出</td><td>硬件流控是否被打开，而板上没有 RTS/CTS</td></tr><tr><td>文本正常，二进制缺字节或卡死</td><td>软件流控是否打开（<code>0x11</code> / <code>0x13</code>）</td></tr><tr><td>一开终端板子就重启</td><td>DTR 接到了复位；传完用 <code>Ctrl-A Q</code> 退出</td></tr><tr><td>minicom 发送菜单立刻失败</td><td>是否安装 <code>lrzsz</code>；协议项是否指向 <code>sx</code>/<code>sb</code>/<code>sz</code></td></tr><tr><td>U-Boot 一直打印 <code>C</code>，主机无进度</td><td>主机还没开始发；或主机只用校验和、不响应 <code>C</code>；或 picocom 仍在用默认的 <code>sz</code></td></tr><tr><td>传完镜像比文件大，或尾部多出 <code>0x1A</code></td><td>走了 XMODEM 的填充。改用 YMODEM / <code>loady</code></td></tr><tr><td>十六进制帧对端无反应</td><td>帧头、长度、端序、CRC 范围；端口是否被终端占用</td></tr><tr><td>I2C 扫描全空</td><td>总线号、上拉、地址、是否把 UART 工具拿去开了 I2C</td></tr></tbody></table></div>
+      <h2 id="sec-34">11. 存储与执行</h2>
+      <h3 id="sec-35">11.1 存储类型对比</h3>
+      <div class="table-wrap"><table><thead><tr><th>类型</th><th>断电后</th><th>读写方式</th><th>CPU 能否直接执行</th><th>典型位置</th><th>容量量级</th></tr></thead><tbody><tr><td>ROM（掩膜）</td><td>保留</td><td>只读</td><td>能</td><td>芯片内</td><td>KB 级</td></tr><tr><td>NOR Flash</td><td>保留</td><td>可随机读，按块擦写</td><td>能（XIP）</td><td>外挂，存固件</td><td>MB 级</td></tr><tr><td>SRAM</td><td>丢失</td><td>随机读写，不需刷新</td><td>能</td><td>芯片内</td><td>KB 到几 MB</td></tr><tr><td>DRAM（DDR）</td><td>丢失</td><td>随机读写，需定时刷新</td><td>能</td><td>PC 内存</td><td>GB 级</td></tr></tbody></table></div>
+      <p>XIP（execute in place）指程序在存储器里直接取指执行，不必先复制到 RAM。</p>
+      <h3 id="sec-36">11.2 Flash 的写入规则</h3>
+      <ul><li>只能把位从 1 写成 0。要变回 1，必须整块擦除。</li><li>擦除以块为单位，写入以页为单位。</li><li>不能原地覆盖：改一个字节，通常要读出整块、改好、擦除、再写回。</li><li>擦写次数有限，耐久性以 P/E 次数衡量。</li></ul>
+      <h3 id="sec-37">11.3 常见组合</h3>
+      <ul><li>小型 MCU：片内 SRAM，外挂 NOR（XIP）。</li><li>PC：硬盘或 SSD 存文件，DDR 运行程序，主板上的 BIOS 芯片（NOR）存启动固件。</li></ul>
+      <h2 id="sec-38">12. 引脚复用（通用）</h2>
+      <ul><li>一个焊盘后面通常有多个候选信号，配置寄存器选中其中一个。</li><li>同一焊盘同一时刻只能驱动一种输出，所以输出功能互斥。</li><li>输入信号的分配取决于芯片，常见做法是一个脚可同时送给多个模块，以手册为准。</li><li>电源、模拟输入、USB 等专用焊盘通常不能随意映射。</li><li>启动配置脚（strapping）：复位时采样电平，决定启动方式。复位后可以复用，但外部电路不能在复位时把它拉错。</li></ul>
+      <p>选脚顺序：先列功能需要，再查每个脚的可选项，然后检查冲突，最后避开启动配置脚。</p>
+      <h2 id="sec-39">13. 写保护与安全（通用）</h2>
+      <ul><li>写保护：用状态寄存器的块保护位或 WP 引脚锁住启动区和固件区，防止误写。</li><li>安全启动：启动镜像带签名，校验不通过就不执行。</li><li>加密存储：外部 Flash 内容加密，取指时在芯片内解密。具体支持情况以芯片手册为准。</li></ul>
+    </main>
+  </div>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    const isDark = document.documentElement.dataset.theme === 'dark' ||
+      (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    mermaid.initialize({ startOnLoad: true, theme: isDark ? 'dark' : 'default' });
+  </script>
+  <script>
+    const btn = document.getElementById('themeBtn');
+    const saved = localStorage.getItem('embedded-comm-theme');
+    if (saved) document.documentElement.dataset.theme = saved;
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.dataset.theme;
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('embedded-comm-theme', next);
+    });
+  </script>
+</body>
+</html>

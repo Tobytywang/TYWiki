@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大模型技术系统学习指南：从 Transformer 到 MoE / MLA / RLHF / 推理工程</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<style>
+:root{
+  --bg:#0f1220;--panel:#161a2e;--panel2:#1d2240;--text:#e6e8f2;--muted:#9aa3c7;
+  --accent:#7aa2ff;--accent2:#5eead4;--warn:#fbbf24;--red:#f87171;--border:#2a3058;
+  --code:#0b0e1a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+nav#toc{position:fixed;top:0;left:0;bottom:0;width:270px;overflow-y:auto;background:var(--panel);border-right:1px solid var(--border);padding:18px 14px}
+nav#toc h2{font-size:16px;margin:0 0 12px;color:var(--accent2)}
+nav#toc ol{padding-left:18px;margin:0}
+nav#toc li{margin:3px 0;font-size:13.5px}
+nav#toc li ol li{font-size:12.5px;color:var(--muted)}
+nav#toc a{color:var(--text)}
+nav#toc a.active{color:var(--accent2);font-weight:600}
+main{margin-left:270px;padding:28px 48px 80px;max-width:1180px}
+header.hero{padding:26px 28px;border-radius:14px;background:linear-gradient(135deg,#23306b,#1a2a4a 55%,#123d3a);border:1px solid var(--border);margin-bottom:28px}
+header.hero h1{margin:0 0 8px;font-size:28px}
+header.hero p{margin:4px 0;color:#c9d1f5}
+section{margin:44px 0;scroll-margin-top:16px}
+h2{font-size:23px;border-left:4px solid var(--accent);padding-left:12px;margin:0 0 16px}
+h3{font-size:18px;color:var(--accent2);margin:26px 0 10px;scroll-margin-top:16px}
+h4{font-size:15.5px;color:var(--warn);margin:18px 0 6px}
+p{margin:8px 0}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid .card{margin:0}
+.tip{border-left:4px solid var(--accent2);background:#13283a;padding:10px 14px;border-radius:6px;margin:12px 0}
+.warn{border-left:4px solid var(--warn);background:#2e2614;padding:10px 14px;border-radius:6px;margin:12px 0}
+.key{border-left:4px solid var(--accent);background:#1a2246;padding:10px 14px;border-radius:6px;margin:12px 0}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--accent2)}
+tr:nth-child(even) td{background:#141830}
+code{background:var(--code);padding:1px 6px;border-radius:4px;font-family:Consolas,"JetBrains Mono",monospace;font-size:13px;color:#ffd48a}
+pre{background:var(--code);border:1px solid var(--border);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.55}
+pre code{background:none;padding:0;color:#d6e2ff}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#263066;color:#c6d2ff;margin:2px 4px 2px 0}
+.tag.g{background:#164a43;color:#a7f3e4}
+.tag.y{background:#4a3a12;color:#fde68a}
+.tag.r{background:#4a1a1a;color:#fecaca}
+.svgbox{background:#0c1020;border:1px solid var(--border);border-radius:10px;padding:10px;margin:12px 0;text-align:center}
+.svgbox svg{max-width:100%;height:auto}
+.caption{font-size:12.5px;color:var(--muted);text-align:center;margin-top:4px}
+.calc label{display:inline-block;min-width:150px;color:var(--muted)}
+.calc input,.calc select{background:var(--code);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;width:120px;margin:4px 10px 4px 0}
+.calc .out{font-size:15px;color:var(--accent2);margin-top:10px}
+details{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 14px;margin:8px 0}
+details summary{cursor:pointer;color:var(--accent);font-weight:600}
+.timeline{border-left:2px solid var(--accent);margin-left:8px;padding-left:18px}
+.timeline div{position:relative;margin:10px 0}
+.timeline div::before{content:"";position:absolute;left:-25px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent2)}
+.timeline b{color:var(--warn)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--border);padding-top:16px;margin-top:50px}
+@media (max-width:900px){nav#toc{display:none}main{margin-left:0;padding:16px}}
+</style>
+</head>
+<body>
+
+<nav id="toc">
+  <h2>📚 目录</h2>
+  <ol>
+    <li><a href="#roadmap">学习路线图</a></li>
+    <li><a href="#basics">语言模型基础</a>
+      <ol><li><a href="#tokenizer">Tokenizer</a></li><li><a href="#embedding">Embedding</a></li></ol></li>
+    <li><a href="#transformer">Transformer 原理</a>
+      <ol><li><a href="#arch">整体架构</a></li><li><a href="#attn">自注意力</a></li><li><a href="#mha">多头注意力 MHA</a></li><li><a href="#pos">位置编码 / RoPE</a></li><li><a href="#ffn">FFN / SwiGLU</a></li><li><a href="#norm">归一化与残差</a></li><li><a href="#variants">三种架构范式</a></li></ol></li>
+    <li><a href="#attnvar">注意力演进</a>
+      <ol><li><a href="#mqa">MQA / GQA</a></li><li><a href="#mla">MLA</a></li><li><a href="#sparse">稀疏/滑窗/线性注意力</a></li><li><a href="#flash">FlashAttention</a></li><li><a href="#kvcalc">KV Cache 计算器</a></li></ol></li>
+    <li><a href="#moe">混合专家 MoE</a></li>
+    <li><a href="#pretrain">预训练与 Scaling Law</a></li>
+    <li><a href="#parallel">分布式训练工程</a></li>
+    <li><a href="#align">后训练与对齐</a>
+      <ol><li><a href="#sft">SFT</a></li><li><a href="#rlhf">RLHF / PPO</a></li><li><a href="#dpo">DPO</a></li><li><a href="#grpo">GRPO / RLVR</a></li></ol></li>
+    <li><a href="#reasoning">推理模型 (Reasoning)</a></li>
+    <li><a href="#inference">推理部署工程</a></li>
+    <li><a href="#longctx">长上下文技术</a></li>
+    <li><a href="#multimodal">多模态</a></li>
+    <li><a href="#vendors">各家模型创新点</a></li>
+    <li><a href="#app">应用层：RAG / Agent</a></li>
+    <li><a href="#papers">必读论文清单</a></li>
+    <li><a href="#glossary">术语速查</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>大模型（LLM）技术系统学习指南</h1>
+  <p>从 Transformer 基本原理出发，覆盖注意力演进（MHA → MQA → GQA → MLA）、MoE、预训练与 Scaling Law、分布式训练、RLHF/DPO/GRPO、推理模型、推理部署、长上下文、多模态，以及各家厂商的核心创新与工程实践。</p>
+  <p><span class="tag">原理</span><span class="tag g">工程实践</span><span class="tag y">厂商对比</span><span class="tag r">论文路线</span></p>
+  <p style="font-size:12.5px;color:#9fb0e0">说明：闭源模型（GPT、Claude、Gemini 等）的架构细节多数未公开，文中凡涉及推测/传闻均已标注 <span class="tag r">未公开</span>。行业迭代极快，具体模型参数以官方技术报告为准。</p>
+</header>
+
+<!-- ================= 1. 路线图 ================= -->
+<section id="roadmap">
+<h2>1. 学习路线图</h2>
+<div class="grid">
+  <div class="card"><h4>阶段 ① 基础（1–2 周）</h4>
+    <p>线性代数（矩阵乘、softmax）、概率（交叉熵、最大似然）、PyTorch 基础、反向传播。</p>
+    <p>目标：能手写一个 MLP 并训练。</p></div>
+  <div class="card"><h4>阶段 ② Transformer（2–3 周）</h4>
+    <p>精读《Attention Is All You Need》，手写 Self-Attention、MHA、位置编码；跟着 nanoGPT 训练一个字符级 GPT。</p></div>
+  <div class="card"><h4>阶段 ③ 现代 LLM 架构（2–3 周）</h4>
+    <p>Llama 结构（RMSNorm / SwiGLU / RoPE / GQA），MoE，MLA，FlashAttention，KV Cache。</p></div>
+  <div class="card"><h4>阶段 ④ 训练与对齐（3–4 周）</h4>
+    <p>Scaling Law、数据工程、3D 并行、ZeRO、混合精度；SFT、RLHF、DPO、GRPO，推理模型的 RL 训练。</p></div>
+  <div class="card"><h4>阶段 ⑤ 推理工程（2 周）</h4>
+    <p>vLLM / SGLang、PagedAttention、Continuous Batching、量化、投机解码、PD 分离。</p></div>
+  <div class="card"><h4>阶段 ⑥ 应用（持续）</h4>
+    <p>Prompt、RAG、Function Calling、Agent、MCP、评测体系。</p></div>
+</div>
+<div class="svgbox">
+<svg viewBox="0 0 980 120" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei" font-size="14">
+  <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#7aa2ff"/></marker></defs>
+  <g fill="#1d2240" stroke="#7aa2ff">
+    <rect x="10" y="35" width="130" height="50" rx="10"/><rect x="175" y="35" width="130" height="50" rx="10"/>
+    <rect x="340" y="35" width="130" height="50" rx="10"/><rect x="505" y="35" width="130" height="50" rx="10"/>
+    <rect x="670" y="35" width="130" height="50" rx="10"/><rect x="835" y="35" width="130" height="50" rx="10"/>
+  </g>
+  <g fill="#e6e8f2" text-anchor="middle">
+    <text x="75" y="65">数学/DL 基础</text><text x="240" y="65">Transformer</text>
+    <text x="405" y="65">现代架构</text><text x="570" y="65">训练与对齐</text>
+    <text x="735" y="65">推理部署</text><text x="900" y="65">RAG / Agent</text>
+  </g>
+  <g stroke="#7aa2ff" stroke-width="2" marker-end="url(#ar)">
+    <line x1="140" y1="60" x2="172" y2="60"/><line x1="305" y1="60" x2="337" y2="60"/>
+    <line x1="470" y1="60" x2="502" y2="60"/><line x1="635" y1="60" x2="667" y2="60"/><line x1="800" y1="60" x2="832" y2="60"/>
+  </g>
+</svg>
+</div>
+
+<h3>技术演进时间线</h3>
+<div class="timeline">
+  <div><b>2017</b> Transformer（Google）—— 抛弃 RNN，全注意力架构</div>
+  <div><b>2018</b> GPT-1（Decoder-only 预训练 + 微调）、BERT（Encoder-only，MLM）</div>
+  <div><b>2019</b> GPT-2（零样本能力）、T5（Encoder-Decoder，Text-to-Text）、MQA 提出</div>
+  <div><b>2020</b> GPT-3（175B，In-Context Learning）、Scaling Laws（Kaplan）、GShard（MoE）</div>
+  <div><b>2021</b> RoPE、Switch Transformer、CLIP、Codex</div>
+  <div><b>2022</b> InstructGPT（RLHF）、Chinchilla（算力最优）、FlashAttention、CoT、ChatGPT</div>
+  <div><b>2023</b> GPT-4、Llama 1/2（开源浪潮）、GQA、vLLM/PagedAttention、DPO、Mistral 7B、Mixtral（开源 MoE）、Constitutional AI 落地</div>
+  <div><b>2024</b> Llama 3、DeepSeek-V2（MLA）、Gemini 1.5（百万上下文）、Qwen2/2.5、OpenAI o1（推理模型）、DeepSeek-V3（FP8 训练 + 无辅助损失负载均衡 + MTP）</div>
+  <div><b>2025</b> DeepSeek-R1（纯 RL 激发推理，GRPO）、Qwen3（混合思考模式）、Llama 4（MoE）、Kimi K2（万亿 MoE，MuonClip）、GLM-4.5、gpt-oss（OpenAI 开源 MoE）、Agent/MCP 生态爆发、线性注意力混合架构兴起</div>
+</div>
+</section>
+
+<!-- ================= 2. 基础 ================= -->
+<section id="basics">
+<h2>2. 语言模型基础</h2>
+<p>自回归语言模型本质：给定前文，预测下一个 token 的概率分布。训练目标是最大化序列似然，等价于最小化交叉熵：</p>
+$$\mathcal{L} = -\sum_{t=1}^{T} \log P_\theta(x_t \mid x_{<t})$$
+<p>生成时按概率逐 token 采样（贪心 / Top-k / Top-p / Temperature），这就是 "Next Token Prediction" 范式。</p>
+
+<h3 id="tokenizer">2.1 Tokenizer（分词器）</h3>
+<table>
+<tr><th>算法</th><th>原理</th><th>代表模型</th></tr>
+<tr><td>BPE</td><td>从字符开始，反复合并出现频率最高的相邻对</td><td>GPT 系列（tiktoken）、Llama 3</td></tr>
+<tr><td>Byte-level BPE</td><td>在 UTF-8 字节上做 BPE，不存在 OOV</td><td>GPT-2 起、Qwen</td></tr>
+<tr><td>WordPiece</td><td>按似然增益合并</td><td>BERT</td></tr>
+<tr><td>Unigram (SentencePiece)</td><td>从大词表开始按概率剪枝</td><td>T5、Llama 1/2、Gemma</td></tr>
+</table>
+<div class="tip"><b>工程要点：</b>词表越大（Llama 3 为 128K，Gemma 约 256K），序列越短、多语言压缩率越好，但 Embedding 与输出层参数变大。中文压缩率直接影响推理成本和有效上下文长度。</div>
+
+<h3 id="embedding">2.2 Embedding 与输出层</h3>
+<p>token id → 查表得到 \(d_{model}\) 维向量；最后一层隐藏状态乘以输出矩阵（LM Head）得到词表大小的 logits。很多小模型会做 <b>权重共享（Tied Embedding）</b>，即输入 Embedding 与 LM Head 共用一个矩阵以节省参数。</p>
+</section>
+
+<!-- ================= 3. Transformer ================= -->
+<section id="transformer">
+<h2>3. Transformer 原理</h2>
+
+<h3 id="arch">3.1 整体架构</h3>
+<p>现代 LLM 几乎全部采用 <b>Decoder-only</b> 结构：N 个相同的 Block 堆叠，每个 Block = 注意力子层 + 前馈子层，各自带残差连接和归一化。</p>
+<div class="svgbox">
+<svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei" font-size="14">
+  <defs><marker id="a2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#9aa3c7"/></marker></defs>
+  <g stroke="#9aa3c7" stroke-width="1.6" marker-end="url(#a2)">
+    <line x1="250" y1="490" x2="250" y2="462"/><line x1="250" y1="420" x2="250" y2="392"/>
+    <line x1="250" y1="350" x2="250" y2="322"/><line x1="250" y1="280" x2="250" y2="252"/>
+    <line x1="250" y1="210" x2="250" y2="182"/><line x1="250" y1="140" x2="250" y2="112"/>
+    <line x1="250" y1="70" x2="250" y2="42"/>
+  </g>
+  <rect x="150" y="320" width="200" height="0" />
+  <rect x="120" y="190" width="260" height="220" rx="12" fill="none" stroke="#5eead4" stroke-dasharray="6 4"/>
+  <text x="390" y="205" fill="#5eead4">× N 层 Decoder Block</text>
+  <g fill="#1d2240" stroke="#7aa2ff">
+    <rect x="160" y="465" width="180" height="30" rx="6"/>
+    <rect x="160" y="425" width="180" height="0"/>
+    <rect x="160" y="395" width="180" height="0"/>
+  </g>
+  <text x="250" y="485" fill="#e6e8f2" text-anchor="middle">Token Embedding</text>
+  <rect x="160" y="420" width="180" height="0"/>
+  <g fill="#1d2240" stroke="#7aa2ff">
+    <rect x="160" y="362" width="180" height="30" rx="6"/>
+    <rect x="160" y="292" width="180" height="30" rx="6" fill="#23306b"/>
+    <rect x="160" y="222" width="180" height="30" rx="6"/>
+    <rect x="160" y="152" width="180" height="30" rx="6" fill="#23306b"/>
+    <rect x="160" y="82" width="180" height="30" rx="6"/>
+    <rect x="160" y="12" width="180" height="30" rx="6"/>
+  </g>
+  <g fill="#e6e8f2" text-anchor="middle">
+    <text x="250" y="382">RMSNorm</text>
+    <text x="250" y="312">Masked MHA/GQA + RoPE</text>
+    <text x="250" y="242">RMSNorm</text>
+    <text x="250" y="172">FFN (SwiGLU) / MoE</text>
+    <text x="250" y="102">Final Norm → LM Head</text>
+    <text x="250" y="32">Softmax → 下一个 token</text>
+  </g>
+  <line x1="250" y1="462" x2="250" y2="392" stroke="#9aa3c7"/>
+  <g stroke="#fbbf24" fill="none" stroke-width="1.6">
+    <path d="M250,410 L110,410 L110,270 L240,270"/>
+    <path d="M250,265 L95,265 L95,135 L240,135"/>
+  </g>
+  <circle cx="250" cy="270" r="9" fill="#0c1020" stroke="#fbbf24"/><text x="250" y="275" text-anchor="middle" fill="#fbbf24">+</text>
+  <circle cx="250" cy="135" r="9" fill="#0c1020" stroke="#fbbf24"/><text x="250" y="140" text-anchor="middle" fill="#fbbf24">+</text>
+  <text x="20" y="340" fill="#fbbf24">残差连接</text>
+  <g font-size="13" fill="#9aa3c7">
+    <text x="420" y="300">• 因果掩码：只看前文</text>
+    <text x="420" y="322">• RoPE 注入位置信息</text>
+    <text x="420" y="344">• GQA/MLA 压缩 KV Cache</text>
+    <text x="420" y="166">• SwiGLU 门控激活</text>
+    <text x="420" y="188">• MoE：稀疏激活专家</text>
+    <text x="420" y="380">• Pre-Norm：先归一化再计算</text>
+  </g>
+</svg>
+<div class="caption">图：现代 Decoder-only LLM Block（Llama 风格，Pre-Norm）</div>
+</div>
+
+<h3 id="attn">3.2 缩放点积自注意力（Scaled Dot-Product Attention）</h3>
+<p>每个 token 的隐藏向量 \(x\) 被线性投影成三种角色：<b>Query</b>（我要找什么）、<b>Key</b>（我能被怎样匹配）、<b>Value</b>（我携带的信息）。</p>
+$$Q = XW^Q,\quad K = XW^K,\quad V = XW^V$$
+$$\text{Attention}(Q,K,V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}} + M\right)V$$
+<ul>
+  <li><b>\(QK^\top\)</b>：两两 token 的相关性打分，形状 \(T\times T\)，这是 \(O(T^2)\) 复杂度的来源。</li>
+  <li><b>除以 \(\sqrt{d_k}\)</b>：防止点积方差随维度增大，导致 softmax 饱和、梯度消失。</li>
+  <li><b>因果掩码 \(M\)</b>：上三角置为 \(-\infty\)，保证位置 t 只能看到 ≤t 的 token。</li>
+  <li><b>乘 V</b>：按注意力权重对信息加权求和。</li>
+</ul>
+<pre><code>import torch, torch.nn.functional as F, math
+
+def causal_attention(q, k, v):          # q,k,v: [B, H, T, d]
+    T, d = q.size(-2), q.size(-1)
+    scores = q @ k.transpose(-2, -1) / math.sqrt(d)      # [B,H,T,T]
+    mask = torch.triu(torch.ones(T, T, dtype=torch.bool, device=q.device), 1)
+    scores = scores.masked_fill(mask, float('-inf'))
+    return F.softmax(scores, dim=-1) @ v                 # [B,H,T,d]</code></pre>
+
+<h3 id="mha">3.3 多头注意力（Multi-Head Attention, MHA）</h3>
+<p>把 \(d_{model}\) 切成 \(h\) 个头，每个头在不同子空间独立做注意力，再拼接投影。不同的头可以学习不同的关系（语法依赖、指代、位置邻近等）。</p>
+$$\text{head}_i = \text{Attention}(XW_i^Q, XW_i^K, XW_i^V),\qquad \text{MHA}(X)=\text{Concat}(\text{head}_1,\dots,\text{head}_h)W^O$$
+<pre><code>class MHA(torch.nn.Module):
+    def __init__(self, d_model, n_head):
+        super().__init__()
+        self.h, self.d = n_head, d_model // n_head
+        self.qkv = torch.nn.Linear(d_model, 3 * d_model, bias=False)
+        self.o = torch.nn.Linear(d_model, d_model, bias=False)
+
+    def forward(self, x):                                # x: [B,T,C]
+        B, T, C = x.shape
+        q, k, v = self.qkv(x).split(C, dim=-1)
+        q, k, v = (t.view(B, T, self.h, self.d).transpose(1, 2) for t in (q, k, v))
+        y = F.scaled_dot_product_attention(q, k, v, is_causal=True)  # 内部走 FlashAttention
+        return self.o(y.transpose(1, 2).reshape(B, T, C))</code></pre>
+<div class="key"><b>参数量：</b>注意力层约 \(4d^2\)（Q/K/V/O 四个矩阵）；FFN 约 \(8d^2\)（4 倍扩展）或 SwiGLU 下约 \(3 \cdot d \cdot \tfrac{8}{3}d = 8d^2\)。所以单层约 \(12d^2\)，总参数 \(\approx 12 L d^2\)。</div>
+
+<h3 id="pos">3.4 位置编码</h3>
+<p>注意力本身对顺序不敏感（置换等变），必须注入位置信息。</p>
+<table>
+<tr><th>方案</th><th>原理</th><th>优缺点</th><th>使用者</th></tr>
+<tr><td>Sinusoidal 绝对位置</td><td>固定正余弦函数加到 Embedding</td><td>简单；外推差</td><td>原始 Transformer</td></tr>
+<tr><td>可学习绝对位置</td><td>每个位置一个可训练向量</td><td>无法超过训练长度</td><td>GPT-2、BERT</td></tr>
+<tr><td><b>RoPE</b> 旋转位置编码</td><td>把 Q/K 的每两维看作复数，按位置旋转角度 \(m\theta_i\)</td><td>点积只依赖相对位置 \(m-n\)；易做长度扩展</td><td>Llama、Qwen、DeepSeek、Mistral 等几乎所有主流</td></tr>
+<tr><td>ALiBi</td><td>在注意力分数上加与距离成正比的线性偏置</td><td>外推较好</td><td>BLOOM、MPT</td></tr>
+<tr><td>NoPE / iRoPE</td><td>部分层不加位置编码</td><td>改善长度泛化</td><td>Llama 4（交错无位置编码层）</td></tr>
+</table>
+$$\text{RoPE}(x_m)_{[2i,2i+1]} = \begin{pmatrix}\cos m\theta_i & -\sin m\theta_i\\ \sin m\theta_i & \cos m\theta_i\end{pmatrix}\begin{pmatrix}x_{2i}\\x_{2i+1}\end{pmatrix},\quad \theta_i = b^{-2i/d},\ b=10000$$
+<p>关键性质：\(\langle R_m q, R_n k\rangle = \langle q, R_{n-m} k\rangle\)，即旋转后的内积天然只编码<b>相对位置</b>。</p>
+
+<h3 id="ffn">3.5 前馈网络 FFN 与 SwiGLU</h3>
+<p>FFN 对每个 token 独立做非线性变换，被认为是模型存储"知识"的主要位置。现代模型普遍用门控线性单元：</p>
+$$\text{FFN}_{\text{SwiGLU}}(x) = \big(\text{SiLU}(xW_1)\odot xW_3\big)W_2$$
+<p>中间维度通常取 \(\tfrac{8}{3}d\) 左右以保持与 ReLU-FFN（4d）相近的参数量。PaLM、Llama 之后成为事实标准。</p>
+
+<h3 id="norm">3.6 归一化与残差</h3>
+<div class="grid">
+<div class="card"><h4>Post-Norm vs Pre-Norm</h4>
+<p>原始 Transformer：\(x+\text{Sublayer}(x)\) 之后再 LayerNorm（Post-Norm），深层难训练。</p>
+<p>现代 LLM：\(x+\text{Sublayer}(\text{Norm}(x))\)（Pre-Norm），残差通路"干净"，训练稳定，几乎全部采用。</p></div>
+<div class="card"><h4>RMSNorm</h4>
+$$\text{RMSNorm}(x)=\frac{x}{\sqrt{\tfrac{1}{d}\sum x_i^2+\epsilon}}\odot g$$
+<p>去掉 LayerNorm 的均值中心化与偏置，计算更省，效果相当。</p></div>
+<div class="card"><h4>训练稳定性技巧</h4>
+<p><b>QK-Norm</b>（对 Q、K 归一化，防止注意力 logits 爆炸，Gemma 3、Qwen3、OLMo 2 采用）；<b>Logit Soft-capping</b>（Gemma 2）；<b>z-loss</b>（PaLM）；去掉 bias。</p></div>
+</div>
+
+<h3 id="variants">3.7 三种架构范式</h3>
+<table>
+<tr><th>范式</th><th>注意力</th><th>预训练目标</th><th>代表</th><th>现状</th></tr>
+<tr><td>Encoder-only</td><td>双向</td><td>MLM（完形填空）</td><td>BERT、RoBERTa</td><td>用于 Embedding/分类/检索 Reranker</td></tr>
+<tr><td>Encoder-Decoder</td><td>编码双向 + 解码因果 + 交叉注意力</td><td>Span Corruption</td><td>T5、BART</td><td>翻译、语音（Whisper）</td></tr>
+<tr><td><b>Decoder-only</b></td><td>因果</td><td>Next Token Prediction</td><td>GPT、Llama、Qwen、DeepSeek</td><td><b>绝对主流</b>：目标统一、易扩展、KV Cache 友好</td></tr>
+</table>
+</section>
+
+<!-- ================= 4. 注意力演进 ================= -->
+<section id="attnvar">
+<h2>4. 注意力机制演进：为推理效率而生</h2>
+<p>推理（decode）阶段每生成一个 token 都要读取全部历史的 K、V，<b>KV Cache 的显存占用和带宽</b>成为瓶颈。注意力的演进主线就是压缩 KV Cache。</p>
+
+<div class="svgbox">
+<svg viewBox="0 0 940 250" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei" font-size="13">
+  <g fill="#e6e8f2" font-size="15" text-anchor="middle">
+    <text x="120" y="22">MHA</text><text x="355" y="22">GQA</text><text x="590" y="22">MQA</text><text x="820" y="22">MLA</text>
+  </g>
+  <!-- MHA -->
+  <g fill="#7aa2ff"><rect x="30" y="40" width="30" height="22"/><rect x="70" y="40" width="30" height="22"/><rect x="110" y="40" width="30" height="22"/><rect x="150" y="40" width="30" height="22"/><rect x="190" y="40" width="30" height="22"/></g>
+  <g fill="#5eead4"><rect x="30" y="120" width="30" height="22"/><rect x="70" y="120" width="30" height="22"/><rect x="110" y="120" width="30" height="22"/><rect x="150" y="120" width="30" height="22"/><rect x="190" y="120" width="30" height="22"/></g>
+  <g stroke="#9aa3c7"><line x1="45" y1="62" x2="45" y2="120"/><line x1="85" y1="62" x2="85" y2="120"/><line x1="125" y1="62" x2="125" y2="120"/><line x1="165" y1="62" x2="165" y2="120"/><line x1="205" y1="62" x2="205" y2="120"/></g>
+  <!-- GQA -->
+  <g fill="#7aa2ff"><rect x="265" y="40" width="30" height="22"/><rect x="305" y="40" width="30" height="22"/><rect x="345" y="40" width="30" height="22"/><rect x="385" y="40" width="30" height="22"/></g>
+  <g fill="#5eead4"><rect x="285" y="120" width="30" height="22"/><rect x="365" y="120" width="30" height="22"/></g>
+  <g stroke="#9aa3c7"><line x1="280" y1="62" x2="300" y2="120"/><line x1="320" y1="62" x2="300" y2="120"/><line x1="360" y1="62" x2="380" y2="120"/><line x1="400" y1="62" x2="380" y2="120"/></g>
+  <!-- MQA -->
+  <g fill="#7aa2ff"><rect x="500" y="40" width="30" height="22"/><rect x="540" y="40" width="30" height="22"/><rect x="580" y="40" width="30" height="22"/><rect x="620" y="40" width="30" height="22"/></g>
+  <g fill="#5eead4"><rect x="560" y="120" width="30" height="22"/></g>
+  <g stroke="#9aa3c7"><line x1="515" y1="62" x2="575" y2="120"/><line x1="555" y1="62" x2="575" y2="120"/><line x1="595" y1="62" x2="575" y2="120"/><line x1="635" y1="62" x2="575" y2="120"/></g>
+  <!-- MLA -->
+  <g fill="#7aa2ff"><rect x="735" y="40" width="30" height="22"/><rect x="775" y="40" width="30" height="22"/><rect x="815" y="40" width="30" height="22"/><rect x="855" y="40" width="30" height="22"/></g>
+  <g fill="#fbbf24"><rect x="770" y="120" width="80" height="22"/></g>
+  <g stroke="#9aa3c7" stroke-dasharray="3 3"><line x1="750" y1="62" x2="810" y2="120"/><line x1="790" y1="62" x2="810" y2="120"/><line x1="830" y1="62" x2="810" y2="120"/><line x1="870" y1="62" x2="810" y2="120"/></g>
+  <g fill="#9aa3c7" font-size="12">
+    <text x="20" y="90">Query 头 ↑</text><text x="20" y="165">KV 头（缓存）↓</text>
+    <text x="125" y="190" text-anchor="middle">每个 Q 头独立 KV</text>
+    <text x="355" y="190" text-anchor="middle">一组 Q 共享一个 KV</text>
+    <text x="590" y="190" text-anchor="middle">所有 Q 共享一个 KV</text>
+    <text x="820" y="190" text-anchor="middle">缓存低秩潜向量 c_KV</text>
+    <text x="820" y="208" text-anchor="middle">计算时上投影还原</text>
+  </g>
+  <g fill="#5eead4" font-size="12" text-anchor="middle">
+    <text x="125" y="235">KV: 2·h·d_h</text><text x="355" y="235">KV: 2·g·d_h</text>
+    <text x="590" y="235">KV: 2·d_h</text><text x="820" y="235">KV: d_c + d_rope</text>
+  </g>
+</svg>
+<div class="caption">图：每 token 每层的 KV Cache 大小对比（h 为头数，g 为 KV 组数）</div>
+</div>
+
+<h3 id="mqa">4.1 MQA 与 GQA</h3>
+<div class="grid">
+<div class="card"><h4>MQA（Multi-Query Attention, 2019）</h4>
+<p>所有 Query 头共享一组 K/V。KV Cache 缩小 h 倍，但模型质量有一定下降、训练可能不稳定。PaLM、Falcon 使用。</p></div>
+<div class="card"><h4>GQA（Grouped-Query Attention, 2023）</h4>
+<p>折中方案：Q 头分成 g 组，每组共享 K/V。如 Llama 3 70B 用 64 个 Q 头、8 个 KV 头。质量接近 MHA，KV Cache 降为 1/8。<b>当前开源模型的默认选择。</b></p></div>
+</div>
+
+<h3 id="mla">4.2 MLA（Multi-head Latent Attention，DeepSeek-V2 提出）</h3>
+<p>核心思想：<b>低秩联合压缩 K 和 V</b>，只缓存一个小的潜向量 \(c^{KV}_t\)。</p>
+$$c_t^{KV} = W^{DKV} h_t,\qquad k_t^C = W^{UK} c_t^{KV},\qquad v_t^C = W^{UV} c_t^{KV}$$
+<ul>
+<li><b>矩阵吸收：</b>推理时 \(W^{UK}\) 可吸收进 \(W^Q\)，\(W^{UV}\) 可吸收进 \(W^O\)，无需显式还原 K/V，直接在潜空间算注意力。</li>
+<li><b>解耦 RoPE：</b>RoPE 与位置相关，会破坏矩阵吸收，因此额外引入一小部分维度（如 64 维）专门承载 RoPE 的 K，与压缩部分拼接。</li>
+<li><b>效果：</b>DeepSeek-V2 报告 KV Cache 相比其 MHA 基线减少约 93%，性能不降反升。DeepSeek-V3/R1、Kimi K2 沿用。</li>
+</ul>
+<div class="tip">MLA 相当于"缓存少、计算多"——把 decode 阶段的带宽瓶颈转换为算力消耗，正好契合 GPU 算力过剩、带宽不足的现状。</div>
+
+<h3 id="sparse">4.3 稀疏、滑窗与线性注意力</h3>
+<table>
+<tr><th>方案</th><th>思路</th><th>代表</th></tr>
+<tr><td>滑动窗口 SWA</td><td>每个 token 只看最近 W 个 token，KV Cache 固定大小</td><td>Mistral 7B、Gemma 2/3（局部-全局交错，Gemma 3 为 5:1）、gpt-oss（与全局层交替）</td></tr>
+<tr><td>Attention Sink</td><td>开头少量 token 吸收大量注意力权重，保留它们可稳定流式推理</td><td>StreamingLLM、gpt-oss（可学习 sink）</td></tr>
+<tr><td>稀疏注意力</td><td>动态选择最相关的 token 块计算注意力</td><td>DeepSeek NSA / DSA（DeepSeek-V3.2）、Kimi MoBA</td></tr>
+<tr><td>线性注意力 / SSM</td><td>用核函数或状态递推替代 softmax，复杂度 \(O(T)\)</td><td>Mamba、RWKV、Gated DeltaNet、MiniMax Lightning Attention</td></tr>
+<tr><td>混合架构</td><td>多数层用线性注意力，少数层保留全注意力</td><td>MiniMax-01、Qwen3-Next、Jamba</td></tr>
+</table>
+
+<h3 id="flash">4.4 FlashAttention：IO 感知的精确注意力</h3>
+<p>标准注意力需要把 \(T\times T\) 的分数矩阵写回 HBM（显存），慢且占内存。FlashAttention 的思路：</p>
+<ol>
+<li><b>分块（Tiling）：</b>把 Q、K、V 切块装进片上 SRAM，在 SRAM 内完成 matmul + softmax + matmul。</li>
+<li><b>在线 Softmax：</b>维护每行的运行最大值 \(m\) 和归一化分母 \(\ell\)，逐块修正结果，无需完整分数矩阵。</li>
+<li><b>重计算：</b>反向传播时重新计算注意力，而非存储，显存从 \(O(T^2)\) 降为 \(O(T)\)。</li>
+</ol>
+<p>结果是<b>数学上完全等价</b>，速度提升 2–4 倍。FA2 优化并行与 warp 划分，FA3 利用 Hopper 的 TMA/WGMMA 异步与 FP8。推理侧的变体有 FlashDecoding、FlashInfer、FlashMLA。</p>
+
+<h3 id="kvcalc">4.5 KV Cache 显存计算器</h3>
+$$\text{KV bytes} = 2 \times L \times n_{kv} \times d_{head} \times T \times B \times \text{bytes}$$
+<div class="card calc">
+  <div><label>层数 L</label><input id="kL" type="number" value="80">
+       <label>KV 头数 n_kv</label><input id="kH" type="number" value="8"></div>
+  <div><label>每头维度 d_head</label><input id="kD" type="number" value="128">
+       <label>序列长度 T</label><input id="kT" type="number" value="32768"></div>
+  <div><label>Batch 大小 B</label><input id="kB" type="number" value="1">
+       <label>精度</label><select id="kP"><option value="2">BF16/FP16 (2B)</option><option value="1">FP8/INT8 (1B)</option><option value="0.5">INT4 (0.5B)</option></select></div>
+  <div><label>预设</label><select id="kPreset">
+      <option value="">— 选择 —</option>
+      <option value="80,8,128">Llama-3-70B (GQA 8)</option>
+      <option value="80,64,128">同尺寸若用 MHA (64)</option>
+      <option value="32,8,128">Llama-3-8B (GQA 8)</option>
+      <option value="mla">DeepSeek-V3 (MLA, 61 层, 512+64)</option>
+  </select></div>
+  <div class="out" id="kOut"></div>
+</div>
+</section>
+
+<!-- ================= 5. MoE ================= -->
+<section id="moe">
+<h2>5. 混合专家（Mixture of Experts, MoE）</h2>
+<p><b>核心思想：</b>把 FFN 复制成多个"专家"，每个 token 只由路由器选中的少数专家处理。<b>总参数量大（容量/知识多），激活参数量小（计算便宜）。</b></p>
+<div class="svgbox">
+<svg viewBox="0 0 860 260" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei" font-size="13">
+  <defs><marker id="a3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#9aa3c7"/></marker></defs>
+  <rect x="20" y="110" width="110" height="40" rx="8" fill="#1d2240" stroke="#7aa2ff"/><text x="75" y="135" fill="#e6e8f2" text-anchor="middle">token 隐藏向量 x</text>
+  <rect x="180" y="110" width="120" height="40" rx="8" fill="#4a3a12" stroke="#fbbf24"/><text x="240" y="128" fill="#fde68a" text-anchor="middle">Router</text><text x="240" y="144" fill="#fde68a" text-anchor="middle" font-size="11">softmax/sigmoid + TopK</text>
+  <line x1="130" y1="130" x2="178" y2="130" stroke="#9aa3c7" marker-end="url(#a3)"/>
+  <g fill="#1d2240" stroke="#2a3058">
+    <rect x="380" y="20" width="120" height="30" rx="6"/><rect x="380" y="60" width="120" height="30" rx="6" stroke="#5eead4" fill="#164a43"/>
+    <rect x="380" y="100" width="120" height="30" rx="6"/><rect x="380" y="140" width="120" height="30" rx="6" stroke="#5eead4" fill="#164a43"/>
+    <rect x="380" y="180" width="120" height="30" rx="6"/>
+  </g>
+  <rect x="380" y="222" width="120" height="30" rx="6" fill="#23306b" stroke="#7aa2ff"/>
+  <g fill="#e6e8f2" text-anchor="middle"><text x="440" y="40">专家 1</text><text x="440" y="80">专家 2 ✔</text><text x="440" y="120">专家 3</text><text x="440" y="160">专家 4 ✔</text><text x="440" y="200">… 专家 N</text><text x="440" y="242">共享专家（始终激活）</text></g>
+  <g stroke="#5eead4" stroke-width="2" marker-end="url(#a3)"><line x1="300" y1="125" x2="378" y2="75"/><line x1="300" y1="135" x2="378" y2="155"/></g>
+  <line x1="75" y1="150" x2="378" y2="237" stroke="#7aa2ff" stroke-dasharray="4 3" marker-end="url(#a3)"/>
+  <g stroke="#9aa3c7" marker-end="url(#a3)"><line x1="500" y1="75" x2="618" y2="130"/><line x1="500" y1="155" x2="618" y2="132"/><line x1="500" y1="237" x2="618" y2="136"/></g>
+  <circle cx="635" cy="132" r="16" fill="#0c1020" stroke="#fbbf24"/><text x="635" y="137" text-anchor="middle" fill="#fbbf24">Σ</text>
+  <text x="635" y="175" text-anchor="middle" fill="#9aa3c7" font-size="12">按门控权重加权求和</text>
+  <line x1="651" y1="132" x2="720" y2="132" stroke="#9aa3c7" marker-end="url(#a3)"/>
+  <text x="770" y="137" text-anchor="middle" fill="#e6e8f2">输出 y</text>
+</svg>
+<div class="caption">图：DeepSeekMoE 风格（细粒度路由专家 + 共享专家）</div>
+</div>
+$$y = \sum_{i \in \text{TopK}(s(x))} g_i(x)\,E_i(x) \;+\; \sum_{j\in\text{shared}} E_j(x),\qquad s(x)=\text{softmax}(xW_g)$$
+
+<h3>5.1 关键问题与解决方案</h3>
+<table>
+<tr><th>问题</th><th>描述</th><th>解决方案</th></tr>
+<tr><td>负载不均衡 / 专家坍塌</td><td>路由器偏爱少数专家，其余专家训练不足</td><td>辅助负载均衡损失 \(\mathcal{L}_{aux}=\alpha N\sum_i f_i P_i\)（Switch）；<b>无辅助损失均衡</b>（DeepSeek-V3：给每个专家加可动态调整的 bias，只用于选择 TopK，不参与加权）</td></tr>
+<tr><td>专家知识冗余</td><td>每个专家都要学通用知识</td><td><b>共享专家</b>（DeepSeekMoE、Qwen2-MoE）：通用知识交给始终激活的专家</td></tr>
+<tr><td>专家粒度</td><td>8 个大专家组合数少</td><td><b>细粒度专家</b>：切成更多更小的专家，激活更多个（DeepSeek-V3：256 选 8）</td></tr>
+<tr><td>容量溢出</td><td>某专家收到 token 太多</td><td>Capacity Factor + Token Dropping（早期）；现代方案多为 dropless</td></tr>
+<tr><td>通信开销</td><td>专家分布在不同 GPU，需要 All-to-All</td><td>专家并行 EP、节点受限路由（每 token 最多路由到 M 个节点）、DeepEP 通信库、计算通信重叠</td></tr>
+<tr><td>训练不稳定</td><td>路由 logits 过大</td><td>Router z-loss（ST-MoE）、sigmoid 门控</td></tr>
+</table>
+
+<h3>5.2 代表性 MoE 模型</h3>
+<table>
+<tr><th>模型</th><th>总参 / 激活</th><th>专家配置</th><th>特点</th></tr>
+<tr><td>Switch Transformer (2021)</td><td>1.6T</td><td>Top-1</td><td>简化路由，提出负载均衡损失</td></tr>
+<tr><td>Mixtral 8x7B (2023)</td><td>46.7B / 12.9B</td><td>8 选 2</td><td>开源 MoE 标杆</td></tr>
+<tr><td>DeepSeek-V2 (2024)</td><td>236B / 21B</td><td>160 路由 + 2 共享，选 6</td><td>DeepSeekMoE + MLA</td></tr>
+<tr><td>DeepSeek-V3 (2024)</td><td>671B / 37B</td><td>256 路由 + 1 共享，选 8</td><td>无辅助损失均衡、MTP、FP8 训练</td></tr>
+<tr><td>Qwen3-235B-A22B (2025)</td><td>235B / 22B</td><td>128 选 8</td><td>无共享专家，全局批次负载均衡</td></tr>
+<tr><td>Llama 4 Maverick (2025)</td><td>400B / 17B</td><td>128 路由 + 1 共享</td><td>MoE 层与稠密层交替</td></tr>
+<tr><td>Kimi K2 (2025)</td><td>~1T / 32B</td><td>384 选 8 + 1 共享</td><td>MLA，MuonClip 优化器</td></tr>
+<tr><td>gpt-oss-120b (2025)</td><td>117B / 5.1B</td><td>128 选 4</td><td>MXFP4 量化发布，单卡 80GB 可跑</td></tr>
+</table>
+<div class="warn">MoE 的代价：<b>显存按总参数计</b>（所有专家都要加载），小 batch 推理时访存效率低；适合大规模服务集群，不一定适合端侧。</div>
+</section>
+
+<!-- ================= 6. 预训练 ================= -->
+<section id="pretrain">
+<h2>6. 预训练与 Scaling Law</h2>
+<h3>6.1 Scaling Law</h3>
+<div class="grid">
+<div class="card"><h4>Kaplan et al. (OpenAI, 2020)</h4>
+<p>损失随参数量 N、数据量 D、算力 C 呈幂律下降：\(L(N)\propto N^{-\alpha}\)。结论偏向"优先放大模型"。</p></div>
+<div class="card"><h4>Chinchilla (DeepMind, 2022)</h4>
+<p>算力固定时 N 与 D 应同比例增长，约 <b>20 tokens / 参数</b>。训练算力 \(C\approx 6ND\) FLOPs。</p></div>
+<div class="card"><h4>推理时代的"过度训练"</h4>
+<p>考虑推理成本，业界远超 Chinchilla 比例训练小模型：Llama 3 8B 训练 15T token（≈1900 token/参数）。</p></div>
+<div class="card"><h4>测试时扩展（Test-time Scaling）</h4>
+<p>o1/R1 表明：增加推理时的思考长度也能稳定提升效果，形成新的扩展维度。</p></div>
+</div>
+
+<h3>6.2 数据工程（决定上限）</h3>
+<ul>
+<li><b>来源：</b>网页（Common Crawl）、代码（GitHub）、书籍、论文、百科、数学、多语种、合成数据。</li>
+<li><b>清洗流水线：</b>URL 过滤 → 文本抽取 → 语言识别 → 启发式规则过滤 → 去重（MinHash/精确去重）→ 质量分类器打分（如 FineWeb-Edu 用 LLM 标注训练分类器）→ 去毒/去隐私 → 测试集去污染。</li>
+<li><b>配比与课程：</b>数据混合比例（DoReMi 等方法）；训练后期退火阶段（annealing）上采样高质量数学/代码数据。</li>
+<li><b>合成数据：</b>用强模型改写、生成教材式数据（Phi 系列），以及推理轨迹蒸馏。</li>
+</ul>
+
+<h3>6.3 训练配方</h3>
+<table>
+<tr><th>组件</th><th>常见选择</th></tr>
+<tr><td>优化器</td><td>AdamW（β2=0.95，weight decay 0.1）；新趋势 Muon（Kimi K2 用 MuonClip 解决 logits 爆炸）</td></tr>
+<tr><td>学习率</td><td>Warmup + Cosine 衰减；WSD（Warmup-Stable-Decay，便于持续训练，MiniCPM、DeepSeek 使用）</td></tr>
+<tr><td>精度</td><td>BF16 混合精度；FP8 训练（DeepSeek-V3 首次在超大规模验证，细粒度 tile/block 量化）</td></tr>
+<tr><td>Batch</td><td>数百万 token 级别，训练中逐步增大</td></tr>
+<tr><td>辅助目标</td><td>MTP 多 token 预测（DeepSeek-V3：额外模块预测后续 token，提升数据效率，推理时可作投机解码草稿）</td></tr>
+<tr><td>上下文扩展</td><td>先 4K/8K 预训练，再分阶段扩展到 32K/128K（长上下文继续训练）</td></tr>
+</table>
+</section>
+
+<!-- ================= 7. 分布式 ================= -->
+<section id="parallel">
+<h2>7. 分布式训练工程</h2>
+<p>一个 70B 模型 BF16 权重 140GB，加上梯度和 Adam 状态（混合精度下约 16 字节/参数）超过 1TB，必须切分到多卡。</p>
+<table>
+<tr><th>并行方式</th><th>切分对象</th><th>通信</th><th>适用</th></tr>
+<tr><td>DP 数据并行</td><td>数据（每卡完整模型）</td><td>梯度 All-Reduce</td><td>基础</td></tr>
+<tr><td>ZeRO-1/2/3 / FSDP</td><td>优化器状态 / 梯度 / 参数</td><td>Reduce-Scatter + All-Gather</td><td>显存不够时首选</td></tr>
+<tr><td>TP 张量并行</td><td>单层矩阵按行/列切（Megatron）</td><td>每层 All-Reduce，通信量大</td><td>节点内（NVLink）</td></tr>
+<tr><td>PP 流水线并行</td><td>按层切分到不同卡</td><td>点对点传激活</td><td>跨节点；需 1F1B、Interleaved、DualPipe 减少气泡</td></tr>
+<tr><td>SP / CP 序列/上下文并行</td><td>序列维度</td><td>Ring Attention、Ulysses All-to-All</td><td>长上下文训练</td></tr>
+<tr><td>EP 专家并行</td><td>MoE 专家</td><td>All-to-All</td><td>MoE 模型</td></tr>
+</table>
+<div class="key"><b>3D/4D 并行：</b>实际训练组合使用，如 TP=8（节点内）× PP=16 × DP=N，再叠加 EP/CP。DeepSeek-V3 则走了另一条路：不用 TP，以 PP（DualPipe 计算通信双向重叠）+ EP + ZeRO-1 DP 为主，配合自研 All-to-All 内核，在 2048 张 H800 上完成训练。</div>
+<p><b>其他关键工程：</b>激活重计算（Gradient Checkpointing）、梯度累积、checkpoint 容错与快速恢复、loss spike 监控与回滚、通信计算重叠、算子融合（Triton/CUDA kernel）。常用框架：Megatron-LM、DeepSpeed、PyTorch FSDP2 / TorchTitan。</p>
+</section>
+
+<!-- ================= 8. 对齐 ================= -->
+<section id="align">
+<h2>8. 后训练与对齐（Post-training）</h2>
+<p>预训练模型只会"续写"，后训练让它成为遵循指令、有用、无害、会推理的助手。</p>
+<div class="svgbox">
+<svg viewBox="0 0 900 90" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei" font-size="13">
+  <defs><marker id="a4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#7aa2ff"/></marker></defs>
+  <g fill="#1d2240" stroke="#7aa2ff"><rect x="10" y="25" width="150" height="44" rx="8"/><rect x="200" y="25" width="150" height="44" rx="8"/><rect x="390" y="25" width="150" height="44" rx="8"/><rect x="580" y="25" width="150" height="44" rx="8"/><rect x="760" y="25" width="130" height="44" rx="8"/></g>
+  <g fill="#e6e8f2" text-anchor="middle"><text x="85" y="52">Base 预训练模型</text><text x="275" y="52">SFT 指令微调</text><text x="465" y="52">偏好对齐 RLHF/DPO</text><text x="655" y="52">推理 RL (RLVR)</text><text x="825" y="52">Chat / Reasoning</text></g>
+  <g stroke="#7aa2ff" stroke-width="2" marker-end="url(#a4)"><line x1="160" y1="47" x2="197" y2="47"/><line x1="350" y1="47" x2="387" y2="47"/><line x1="540" y1="47" x2="577" y2="47"/><line x1="730" y1="47" x2="757" y2="47"/></g>
+</svg>
+</div>
+
+<h3 id="sft">8.1 SFT（监督微调）</h3>
+<p>用（指令，回答）对做 next-token 训练，<b>只对回答部分计算损失</b>。关键在数据质量与多样性（LIMA：1000 条高质量数据即可获得不错的对齐效果）。参数高效微调：<b>LoRA</b>（\(W + BA\)，低秩增量）、QLoRA（4bit 底座 + LoRA）。</p>
+
+<h3 id="rlhf">8.2 RLHF（InstructGPT / ChatGPT）</h3>
+<ol>
+<li>收集人类对多个回答的偏好排序；</li>
+<li>训练<b>奖励模型</b> RM：Bradley-Terry 损失 \(-\log\sigma(r(x,y_w)-r(x,y_l))\)；</li>
+<li>用 <b>PPO</b> 优化策略，最大化奖励并以 KL 惩罚约束不偏离参考模型：</li>
+</ol>
+$$\max_\pi\ \mathbb{E}\big[r(x,y)\big]-\beta\,\mathrm{KL}\big(\pi(\cdot|x)\,\|\,\pi_{ref}(\cdot|x)\big)$$
+<p>PPO 需要同时维护 Actor、Critic、Reward、Reference 四个模型，工程复杂、显存开销大。常见问题是 <b>Reward Hacking</b>（钻奖励模型的空子，如回答越写越长）。</p>
+<p><b>Anthropic 的 Constitutional AI / RLAIF：</b>用一组成文原则（"宪法"）让 AI 自我批评、修改并生成偏好标签，替代大量人工标注。</p>
+
+<h3 id="dpo">8.3 DPO（Direct Preference Optimization）</h3>
+<p>数学上证明 RLHF 的最优策略可由闭式表达，从而<b>跳过奖励模型和 RL</b>，直接在偏好对上做分类式训练：</p>
+$$\mathcal{L}_{DPO}=-\log\sigma\!\Big(\beta\log\frac{\pi_\theta(y_w|x)}{\pi_{ref}(y_w|x)}-\beta\log\frac{\pi_\theta(y_l|x)}{\pi_{ref}(y_l|x)}\Big)$$
+<p>简单稳定，开源社区广泛使用。变体：IPO、KTO（只需好/坏标签）、SimPO（无参考模型）、ORPO。</p>
+
+<h3 id="grpo">8.4 GRPO 与 RLVR（可验证奖励强化学习）</h3>
+<p><b>GRPO</b>（DeepSeekMath 提出，R1 采用）：对同一问题采样 G 个回答，用组内相对得分作优势，<b>去掉 Critic 模型</b>：</p>
+$$\hat A_i=\frac{r_i-\text{mean}(r_1..r_G)}{\text{std}(r_1..r_G)}$$
+<p><b>RLVR：</b>奖励来自规则验证器而非神经网络奖励模型——数学题对比标准答案、代码跑单元测试、格式检查。可从根本上缓解 Reward Hacking，是推理模型的核心训练手段。改进算法包括 DAPO、Dr.GRPO、GSPO（Qwen3 采用的序列级重要性采样）等。</p>
+<table>
+<tr><th>方法</th><th>需要 RM</th><th>需要 Critic</th><th>在线采样</th><th>典型场景</th></tr>
+<tr><td>PPO-RLHF</td><td>✔</td><td>✔</td><td>✔</td><td>通用对齐</td></tr>
+<tr><td>DPO</td><td>✘</td><td>✘</td><td>✘（离线）</td><td>偏好对齐，成本低</td></tr>
+<tr><td>GRPO + 规则奖励</td><td>✘（规则）</td><td>✘</td><td>✔</td><td>数学、代码、推理</td></tr>
+</table>
+</section>
+
+<!-- ================= 9. 推理模型 ================= -->
+<section id="reasoning">
+<h2>9. 推理模型（Reasoning Models）</h2>
+<ul>
+<li><b>CoT（思维链）：</b>让模型"一步步思考"，显式中间步骤显著提升数学/逻辑能力。</li>
+<li><b>OpenAI o1（2024）：</b>用大规模 RL 训练模型产生长思维链，开启"测试时计算扩展"。训练细节 <span class="tag r">未公开</span>。</li>
+<li><b>DeepSeek-R1（2025）：</b>
+  <ul>
+  <li>R1-Zero：直接在 Base 模型上用 GRPO + 规则奖励训练，<b>无 SFT</b>，涌现出反思、验证、"Aha moment"等行为，但可读性差、语言混杂。</li>
+  <li>R1：冷启动 SFT（少量长 CoT 数据）→ 推理 RL → 拒绝采样生成 SFT 数据 → 全场景 RL。</li>
+  <li>蒸馏：用 R1 生成的数据 SFT 小模型（Qwen/Llama），小模型推理能力大幅提升。</li>
+  </ul></li>
+<li><b>混合思考：</b>Qwen3、Claude（Extended Thinking）、Gemini 2.5 等支持在同一模型中切换"思考/不思考"，并可设置思考预算。</li>
+<li><b>Agentic RL：</b>把工具调用（搜索、代码执行）纳入 RL 轨迹，训练能够多轮使用工具的智能体模型（如 Kimi K2、GLM-4.5 的 Agent 能力训练）。</li>
+</ul>
+<div class="warn">推理模型的工程挑战：长输出导致推理成本高、RL 训练中 rollout 生成占大部分时间（需要训推分离、异步 RL 框架，如 verl、OpenRLHF、slime），以及"过度思考"问题。</div>
+</section>
+
+<!-- ================= 10. 推理工程 ================= -->
+<section id="inference">
+<h2>10. 推理部署工程</h2>
+<h3>10.1 两个阶段的特性</h3>
+<table>
+<tr><th>阶段</th><th>处理</th><th>瓶颈</th><th>指标</th></tr>
+<tr><td>Prefill</td><td>一次性并行处理整个 prompt，构建 KV Cache</td><td>计算密集（Compute-bound）</td><td>TTFT 首 token 延迟</td></tr>
+<tr><td>Decode</td><td>逐 token 生成，每步读取全部权重和 KV</td><td>访存密集（Memory-bound）</td><td>TPOT / 吞吐 tokens/s</td></tr>
+</table>
+
+<h3>10.2 核心优化技术</h3>
+<div class="grid">
+<div class="card"><h4>KV Cache</h4><p>缓存历史 K/V，避免重复计算，将每步复杂度从 \(O(T^2)\) 降到 \(O(T)\)。</p></div>
+<div class="card"><h4>PagedAttention（vLLM）</h4><p>借鉴操作系统分页，把 KV Cache 切成固定大小的块，消除碎片，显存利用率接近 100%，支持前缀共享。</p></div>
+<div class="card"><h4>Continuous Batching</h4><p>按迭代粒度调度，请求完成即退出、新请求随时加入，吞吐提升数倍。</p></div>
+<div class="card"><h4>Prefix Caching / RadixAttention</h4><p>复用相同前缀（系统提示、多轮历史）的 KV（SGLang 用 Radix 树管理）。</p></div>
+<div class="card"><h4>投机解码 Speculative Decoding</h4><p>小模型/草稿头先猜多个 token，大模型一次并行验证，在输出分布不变的前提下加速。变体：Medusa、EAGLE、MTP 头。</p></div>
+<div class="card"><h4>量化</h4><p>权重量化 GPTQ、AWQ（INT4）；W8A8 SmoothQuant；FP8；MXFP4/NVFP4；KV Cache 量化。</p></div>
+<div class="card"><h4>PD 分离</h4><p>Prefill 与 Decode 部署到不同 GPU 池，避免相互干扰（DistServe、Mooncake、DeepSeek 推理架构）。</p></div>
+<div class="card"><h4>大规模 EP 推理</h4><p>DeepSeek-V3 推理将专家分布到数百张卡，冗余专家 + 动态负载均衡。</p></div>
+<div class="card"><h4>Chunked Prefill</h4><p>长 prompt 分块 prefill，与 decode 混合调度，平衡 TTFT 与 TPOT。</p></div>
+</div>
+<p><b>主流框架：</b>vLLM、SGLang、TensorRT-LLM、LMDeploy、llama.cpp（端侧 / GGUF）、Ollama。</p>
+<div class="tip"><b>估算经验：</b>Decode 阶段单请求速度上限 ≈ 显存带宽 ÷ 每 token 需读取的字节数（激活参数 × 精度字节 + KV）。如 H100 带宽 3.35TB/s，跑 BF16 的 70B 稠密模型（140GB），单流理论上限约 24 tokens/s——这就是要批处理、量化和 MoE 的原因。</div>
+</section>
+
+<!-- ================= 11. 长上下文 ================= -->
+<section id="longctx">
+<h2>11. 长上下文技术</h2>
+<table>
+<tr><th>技术</th><th>原理</th></tr>
+<tr><td>Position Interpolation (PI)</td><td>把新位置线性压缩到训练范围内：\(m\to m\cdot L_{train}/L_{new}\)</td></tr>
+<tr><td>NTK-aware / 调大 RoPE base</td><td>增大 \(b\)（如 10000 → 500000/1000000），高频分量保持、低频分量插值</td></tr>
+<tr><td>YaRN</td><td>按频率分段插值 + 注意力温度修正，少量数据微调即可扩展到 128K</td></tr>
+<tr><td>Ring Attention / Context Parallel</td><td>序列切分到多卡，K/V 环形传递，训练百万级上下文</td></tr>
+<tr><td>稀疏 / 线性 / 混合注意力</td><td>降低 \(O(T^2)\) 代价（见第 4.3 节）</td></tr>
+<tr><td>评测</td><td>大海捞针 NIAH、RULER、LongBench——注意"支持长度"≠"有效利用长度"</td></tr>
+</table>
+</section>
+
+<!-- ================= 12. 多模态 ================= -->
+<section id="multimodal">
+<h2>12. 多模态大模型</h2>
+<ul>
+<li><b>ViT：</b>图片切成 patch（如 16×16）当 token 输入 Transformer。</li>
+<li><b>CLIP：</b>图文对比学习，得到对齐的视觉编码器，成为多模态模型的"眼睛"。</li>
+<li><b>LLaVA 范式：</b>视觉编码器 + 投影层（MLP）+ LLM，两阶段训练（对齐 → 指令微调）。Qwen-VL、InternVL 等沿用并改进（动态分辨率、2D/多维 RoPE 如 Qwen2-VL 的 M-RoPE）。</li>
+<li><b>原生多模态：</b>从预训练开始混合文本、图像、音频、视频 token（Gemini、GPT-4o 端到端语音）——内部细节多为 <span class="tag r">未公开</span>。</li>
+<li><b>生成侧：</b>扩散模型（DiT 架构，Sora、Stable Diffusion 3）、自回归图像生成、理解与生成统一模型。</li>
+</ul>
+</section>
+
+<!-- ================= 13. 厂商 ================= -->
+<section id="vendors">
+<h2>13. 各家模型的创新点与工程实践</h2>
+<table>
+<tr><th style="width:14%">厂商 / 系列</th><th style="width:43%">核心技术创新</th><th>工程实践亮点</th></tr>
+<tr><td><b>OpenAI</b><br>GPT / o 系列</td>
+<td>GPT 系列确立 Decoder-only + 规模化路线；GPT-3 发现 In-Context Learning；InstructGPT 系统化 RLHF；o1 开创大规模 RL 推理模型；GPT-4o 端到端多模态。GPT-4 是否为 MoE <span class="tag r">未官方确认</span>。</td>
+<td>gpt-oss（开源）：MoE、稠密与带状滑窗注意力交替、可学习 attention sink、MXFP4 权重量化；可预测的扩展（小模型预测大模型 loss）。</td></tr>
+<tr><td><b>Google / DeepMind</b><br>Gemini / Gemma</td>
+<td>Transformer、BERT、T5、MoE（GShard / Switch）、Chinchilla Scaling Law、CoT 研究的起源地；Gemini 1.5 为 MoE 架构，率先实现百万级上下文；Gemini 2.x 引入思考模式。</td>
+<td>TPU + JAX 软硬协同；Gemma 2/3：局部-全局注意力交错、Logit soft-capping、QK-Norm、知识蒸馏训练小模型。</td></tr>
+<tr><td><b>Anthropic</b><br>Claude</td>
+<td>Constitutional AI / RLAIF；可解释性研究（字典学习提取特征、电路追踪）；Extended Thinking 混合推理；强调长上下文与代码/Agent 能力。架构细节 <span class="tag r">未公开</span>。</td>
+<td>Computer Use、Claude Code；提出 <b>MCP</b>（Model Context Protocol）标准化工具接入；Prompt Caching；负责任扩展策略（RSP）。</td></tr>
+<tr><td><b>Meta</b><br>Llama</td>
+<td>Llama 1/2/3 定义开源稠密模型标准结构（Pre-RMSNorm + SwiGLU + RoPE + GQA）；Llama 3 用 128K 词表、15T token 过度训练；Llama 4 转向 MoE、原生多模态（早融合）、iRoPE 长上下文。</td>
+<td>16K H100 集群训练的容错与稳定性实践（Llama 3 论文详细披露故障率）；4D 并行；开源生态（推动 LoRA、量化、llama.cpp 社区）。</td></tr>
+<tr><td><b>DeepSeek</b><br>V2 / V3 / R1</td>
+<td><b>MLA</b>；<b>DeepSeekMoE</b>（细粒度 + 共享专家）；<b>无辅助损失负载均衡</b>；<b>MTP</b>；<b>GRPO</b>；R1-Zero 证明纯 RL 可激发推理；NSA/DSA 稀疏注意力。</td>
+<td>首个超大规模 <b>FP8 训练</b>；<b>DualPipe</b> 流水线；无 TP 的并行策略；开源 FlashMLA、DeepEP、DeepGEMM、3FS 文件系统；PD 分离 + 大规模 EP 推理。以极低成本训练 SOTA 模型（V3 报告约 278.8 万 H800 GPU 小时）。</td></tr>
+<tr><td><b>阿里</b><br>Qwen</td>
+<td>全尺寸覆盖（0.5B–235B+）、稠密与 MoE 并行；Qwen3 统一思考/非思考模式与思考预算；QK-Norm；GSPO 强化学习算法；Qwen3-Next 混合注意力（Gated DeltaNet + 门控注意力）+ 超稀疏 MoE。</td>
+<td>多模态家族（VL / Audio / Omni）、M-RoPE；强多语种与代码（Qwen-Coder）；开源生态最活跃之一，大量社区微调基于 Qwen。</td></tr>
+<tr><td><b>Mistral</b></td>
+<td>Mistral 7B：滑动窗口注意力 + GQA，小模型超越大模型；Mixtral 8x7B 将 MoE 带入开源主流。</td>
+<td>高效小模型、Rolling Buffer KV Cache。</td></tr>
+<tr><td><b>月之暗面</b><br>Kimi</td>
+<td>长上下文先行者；k1.5 长上下文 RL 推理；K2：万亿参数 MoE，<b>MuonClip</b> 优化器（Muon + QK-Clip 抑制注意力 logits 爆炸），15.5T token 无 loss spike；MoBA 稀疏注意力。</td>
+<td>大规模 Agentic 数据合成 + 通用 RL；Mooncake 以 KV Cache 为中心的 PD 分离推理架构。</td></tr>
+<tr><td><b>智谱</b><br>GLM</td>
+<td>GLM 自回归空白填充预训练；GLM-4.5 MoE（355B 总参 / 32B 激活），统一推理、代码、Agent 能力。</td>
+<td>slime 异步 RL 训练框架；CogVLM / GLM-4V 多模态。</td></tr>
+<tr><td><b>MiniMax</b></td>
+<td>MiniMax-01：Lightning Attention（线性注意力）+ softmax 注意力混合，支持 400 万 token 上下文；M1 推理模型 + CISPO 算法。</td>
+<td>线性注意力的大规模工程落地。</td></tr>
+</table>
+<div class="tip"><b>规律总结：</b>闭源厂商在能力边界与产品形态上领先（推理、Agent、多模态），开源厂商（尤其国内）在<b>效率工程</b>上创新密集（MLA、MoE 细粒度化、FP8、稀疏/线性注意力），核心驱动力是算力受限下的成本优化。</div>
+</section>
+
+<!-- ================= 14. 应用 ================= -->
+<section id="app">
+<h2>14. 应用层：RAG / Agent</h2>
+<div class="grid">
+<div class="card"><h4>RAG 检索增强生成</h4>
+<p>文档切分 → Embedding 向量化 → 向量库检索（+BM25 混合）→ Reranker 重排 → 拼入上下文生成。解决知识时效与幻觉问题。进阶：GraphRAG、Agentic RAG。</p></div>
+<div class="card"><h4>Function Calling / Tool Use</h4>
+<p>模型按 JSON Schema 输出函数调用，宿主执行后回填结果。是 Agent 的基础能力。</p></div>
+<div class="card"><h4>Agent</h4>
+<p>ReAct（思考-行动-观察循环）、规划与反思、记忆、多 Agent 协作。代表产品：编码 Agent、Deep Research、Computer Use。</p></div>
+<div class="card"><h4>MCP 协议</h4>
+<p>Anthropic 提出的开放协议，统一 LLM 应用与外部工具/数据源的连接方式（类似 AI 的 "USB-C"）。</p></div>
+<div class="card"><h4>评测</h4>
+<p>MMLU / MMLU-Pro（知识）、GSM8K / MATH / AIME（数学）、HumanEval / SWE-bench（代码）、GPQA（专家问答）、Arena（人类偏好）。注意数据污染问题。</p></div>
+<div class="card"><h4>Prompt / Context Engineering</h4>
+<p>Few-shot、CoT、结构化输出；在长上下文与 Agent 中合理组织、压缩、缓存上下文。</p></div>
+</div>
+</section>
+
+<!-- ================= 15. 论文 ================= -->
+<section id="papers">
+<h2>15. 必读论文与学习资源</h2>
+<table>
+<tr><th>主题</th><th>论文 / 资源</th><th>优先级</th></tr>
+<tr><td>架构</td><td>Attention Is All You Need (2017)</td><td><span class="tag r">必读</span></td></tr>
+<tr><td>架构</td><td>GPT-2 / GPT-3: Language Models are Few-Shot Learners</td><td><span class="tag r">必读</span></td></tr>
+<tr><td>位置编码</td><td>RoFormer: Enhanced Transformer with Rotary Position Embedding</td><td><span class="tag r">必读</span></td></tr>
+<tr><td>注意力</td><td>Fast Transformer Decoding (MQA)；GQA (Ainslie et al. 2023)</td><td><span class="tag y">推荐</span></td></tr>
+<tr><td>效率</td><td>FlashAttention 1/2/3</td><td><span class="tag r">必读</span></td></tr>
+<tr><td>开源模型</td><td>LLaMA 1/2、The Llama 3 Herd of Models</td><td><span class="tag r">必读</span></td></tr>
+<tr><td>MoE</td><td>Switch Transformer；Mixtral of Experts；DeepSeekMoE</td><td><span class="tag r">必读</span></td></tr>
+<tr><td>DeepSeek</td><td>DeepSeek-V2（MLA）；DeepSeek-V3 Technical Report；DeepSeek-R1</td><td><span class="tag r">必读</span></td></tr>
+<tr><td>Scaling</td><td>Scaling Laws for Neural LMs；Training Compute-Optimal LLMs (Chinchilla)</td><td><span class="tag r">必读</span></td></tr>
+<tr><td>对齐</td><td>InstructGPT；Constitutional AI；DPO；DeepSeekMath (GRPO)</td><td><span class="tag r">必读</span></td></tr>
+<tr><td>推理</td><td>Chain-of-Thought Prompting；Efficient Memory Management with PagedAttention (vLLM)；Speculative Decoding</td><td><span class="tag y">推荐</span></td></tr>
+<tr><td>分布式</td><td>Megatron-LM；ZeRO</td><td><span class="tag y">推荐</span></td></tr>
+<tr><td>长上下文</td><td>YaRN；Ring Attention</td><td><span class="tag g">进阶</span></td></tr>
+<tr><td>新架构</td><td>Mamba；Gated DeltaNet；MiniMax-01；Native Sparse Attention</td><td><span class="tag g">进阶</span></td></tr>
+<tr><td>Qwen / Kimi</td><td>Qwen2.5 / Qwen3 Technical Report；Kimi k1.5 / Kimi K2</td><td><span class="tag y">推荐</span></td></tr>
+</table>
+<h4>动手实践资源</h4>
+<ul>
+<li>Andrej Karpathy：<i>Neural Networks: Zero to Hero</i> 视频课、<b>nanoGPT</b>、<b>llm.c</b>、<b>nanochat</b></li>
+<li>Jay Alammar：<i>The Illustrated Transformer</i>（图解系列）</li>
+<li>Hugging Face：Transformers 源码（读 <code>modeling_llama.py</code>、<code>modeling_deepseek_v3.py</code>）、TRL（SFT / DPO / GRPO）</li>
+<li>Stanford CS336 <i>Language Modeling from Scratch</i>、CS224N</li>
+<li>Sebastian Raschka：<i>Build a Large Language Model (From Scratch)</i>、各模型架构对比文章</li>
+<li>vLLM / SGLang 源码：理解调度器与 KV Cache 管理</li>
+</ul>
+</section>
+
+<!-- ================= 16. 术语 ================= -->
+<section id="glossary">
+<h2>16. 术语速查</h2>
+<table>
+<tr><th>术语</th><th>含义</th><th>术语</th><th>含义</th></tr>
+<tr><td>MHA</td><td>多头注意力</td><td>GQA / MQA</td><td>分组/多查询注意力，共享 KV</td></tr>
+<tr><td>MLA</td><td>多头潜在注意力，低秩压缩 KV</td><td>RoPE</td><td>旋转位置编码</td></tr>
+<tr><td>MoE</td><td>混合专家，稀疏激活</td><td>EP</td><td>专家并行</td></tr>
+<tr><td>TP / PP / DP</td><td>张量 / 流水线 / 数据并行</td><td>ZeRO / FSDP</td><td>切分优化器状态、梯度、参数</td></tr>
+<tr><td>SFT</td><td>监督微调</td><td>LoRA</td><td>低秩适配微调</td></tr>
+<tr><td>RLHF</td><td>基于人类反馈的强化学习</td><td>RLVR</td><td>基于可验证奖励的强化学习</td></tr>
+<tr><td>DPO</td><td>直接偏好优化</td><td>GRPO</td><td>组相对策略优化</td></tr>
+<tr><td>MTP</td><td>多 token 预测</td><td>KV Cache</td><td>缓存历史 Key/Value</td></tr>
+<tr><td>TTFT / TPOT</td><td>首 token 延迟 / 每 token 输出时间</td><td>PD 分离</td><td>Prefill / Decode 分离部署</td></tr>
+<tr><td>SWA</td><td>滑动窗口注意力</td><td>SSM</td><td>状态空间模型（Mamba）</td></tr>
+<tr><td>CoT</td><td>思维链</td><td>MCP</td><td>模型上下文协议</td></tr>
+</table>
+</section>
+
+<footer>
+本文档用于系统学习大模型技术，内容基于公开论文与技术报告整理。闭源模型的细节以官方披露为准；模型参数与排名迭代很快，建议以最新技术报告核对。数学公式渲染依赖 KaTeX CDN（需联网）。
+</footer>
+</main>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function fmt(b){
+    const u=['B','KB','MB','GB','TB']; let i=0;
+    while(b>=1024 && i<u.length-1){b/=1024;i++;}
+    return b.toFixed(2)+' '+u[i];
+  }
+  let mla = false;
+  function calc(){
+    const L=+$('kL').value, H=+$('kH').value, D=+$('kD').value, T=+$('kT').value, B=+$('kB').value, P=+$('kP').value;
+    let perTok, desc;
+    if(mla){
+      perTok = L * (512 + 64) * P;
+      desc = `MLA：每层每 token 缓存 512 维潜向量 + 64 维 RoPE Key`;
+    }else{
+      perTok = 2 * L * H * D * P;
+      desc = `2 × ${L} 层 × ${H} KV 头 × ${D} 维 × ${P} 字节`;
+    }
+    $('kOut').innerHTML = `每 token KV：<b>${fmt(perTok)}</b>（${desc}）<br>总 KV Cache（T=${T}, B=${B}）：<b>${fmt(perTok*T*B)}</b>`;
+  }
+  ['kL','kH','kD','kT','kB','kP'].forEach(id=>$(id).addEventListener('input',()=>{mla=false;calc();}));
+  $('kPreset').addEventListener('change',e=>{
+    const v=e.target.value; if(!v) return;
+    if(v==='mla'){ mla=true; $('kL').value=61; calc(); return; }
+    mla=false; const [l,h,d]=v.split(',').map(Number);
+    $('kL').value=l; $('kH').value=h; $('kD').value=d; calc();
+  });
+  calc();
+
+  const links=[...document.querySelectorAll('nav#toc a')];
+  const targets=links.map(a=>document.querySelector(a.getAttribute('href')));
+  window.addEventListener('scroll',()=>{
+    let idx=0;
+    targets.forEach((t,i)=>{ if(t && t.getBoundingClientRect().top<120) idx=i; });
+    links.forEach((a,i)=>a.classList.toggle('active',i===idx));
+  });
+})();
+</script>
+</body>
+</html>

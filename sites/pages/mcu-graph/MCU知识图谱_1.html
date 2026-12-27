@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCU / 嵌入式技术知识图谱</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --panel:#ffffff; --ink:#1f2933; --muted:#6b7785;
+    --line:#e3e8ee; --accent:#2563eb;
+    --c-core:#e74c3c; --c-board:#3498db; --c-iface:#2ecc71;
+    --c-hw:#f39c12; --c-peri:#9b59b6; --c-sw:#1abc9c; --c-tool:#7f8c8d; --c-app:#e84393;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+  header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);
+    padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:700}
+  header .sub{color:var(--muted);font-size:12px}
+  .search{flex:1;min-width:200px;max-width:420px;position:relative}
+  .search input{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;outline:none}
+  .search input:focus{border-color:var(--accent)}
+  .wrap{display:flex;min-height:calc(100vh - 56px)}
+  nav{width:240px;flex:none;background:var(--panel);border-right:1px solid var(--line);
+    padding:14px;position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto}
+  nav h3{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px}
+  nav a{display:block;color:var(--ink);text-decoration:none;padding:5px 8px;border-radius:6px;font-size:13px}
+  nav a:hover{background:#eef3ff}
+  nav .count{color:var(--muted);font-size:11px;float:right}
+  main{flex:1;padding:22px 26px;overflow:auto;max-width:1100px}
+  section{margin-bottom:40px;scroll-margin-top:70px}
+  section>h2{font-size:20px;border-left:4px solid var(--accent);padding-left:10px;margin:0 0 8px}
+  .lead{color:var(--muted);margin:0 0 16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+  /* 卡片内部统一纵向节奏：相邻块之间留 10px，首尾不额外撑开 */
+  .card>:first-child{margin-top:0}
+  .card>:last-child{margin-bottom:0}
+  .card>*+*{margin-top:10px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+  .legend span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  #graph{width:100%;height:520px;background:#fbfcfe;border:1px solid var(--line);border-radius:12px;cursor:grab}
+  #graph:active{cursor:grabbing}
+  .graphbar{display:flex;align-items:center;gap:10px;margin:8px 0 4px}
+  .btn{font:600 13px system-ui;padding:6px 12px;border:1px solid var(--line);background:#fff;color:#2c3e50;border-radius:8px;cursor:pointer}
+  .btn:hover{background:#f0f3f8}
+  .btn.active{background:#2c3e50;color:#fff;border-color:#2c3e50}
+  .hint{font-size:12px;color:var(--muted)}
+  .gnode{cursor:pointer;font-size:11px;font-weight:600}
+  .glink{stroke:#c7d0da;stroke-width:1.2}
+  #info{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px;min-height:60px}
+  #info h4{margin:0 0 4px;font-size:15px}
+  #info .tag{display:inline-block;font-size:11px;color:#fff;padding:2px 8px;border-radius:10px;margin-bottom:6px}
+  table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.55}
+  th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+  th{background:#f0f4f9;font-weight:600}
+  tr:hover td{background:#fafcff}
+  .pill{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:600;color:#fff}
+  .code{position:relative;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px 14px;font-family:"SFMono-Regular",Consolas,monospace;font-size:12.5px;overflow:auto}
+  .code pre{margin:0;white-space:pre}
+  .copy{position:absolute;top:8px;right:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;
+    border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer}
+  .copy:hover{background:#334155}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-items:start;margin:0 0 16px}
+  .item{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .item b{display:block;margin-bottom:3px}
+  .item small{color:var(--muted)}
+  .tip{background:#fff7e6;border:1px solid #ffe2a8;border-radius:10px;padding:10px 14px;color:#7a5a00;font-size:13px;line-height:1.6;margin:0 0 16px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+  mark{background:#fff3a0;border-radius:3px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MCU / 嵌入式技术知识图谱</h1>
+    <div class="sub">非 PC / Server 领域的完整心智模型 · 7 大维度 · 可交互图谱 + 速查手册</div>
+  </div>
+  <div class="search"><input id="q" placeholder="搜索概念 / 芯片 / 协议（如 ESP32、I2C、蓝牙Mesh）…" autocomplete="off"></div>
+</header>
+
+<div class="wrap">
+<nav id="nav">
+  <h3>导航</h3>
+  <a href="#overview">总览：心智模型</a>
+  <a href="#graphsec">① 交互式知识图谱</a>
+  <h3>八大维度</h3>
+  <a href="#d1">1. 计算核心 <span class="count" id="n1"></span></a>
+  <a href="#d2">2. 开发板 / 载体 <span class="count" id="n2"></span></a>
+  <a href="#d3">3. 通讯与接口 <span class="count" id="n3"></span></a>
+  <a href="#d4">4. 硬件基础 <span class="count" id="n4"></span></a>
+  <a href="#d5">5. 常用外设芯片 <span class="count" id="n5"></span></a>
+  <a href="#d6">6. 软件 / 固件栈 <span class="count" id="n6"></span></a>
+  <a href="#d7">7. 工具与调试 <span class="count" id="n7"></span></a>
+  <a href="#d8">8. 应用产品 <span class="count" id="n8"></span></a>
+  <a href="#ref">选型与决策参考</a>
+  <h3>实战</h3>
+  <a href="#quick">速查命令 / 代码</a>
+</nav>
+
+<main>
+<!-- ========== 总览 ========== -->
+<section id="overview">
+  <h2>总览：把世界切成两半</h2>
+  <p class="lead">先建立宏观坐标，再看细节。整张图只有一条主线：<b>「通用计算」与「嵌入式 / 专用计算」如何分家</b>。</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:22%">维度</th><th>PC / Server（通用计算）</th><th>嵌入式 / 专用计算（本图谱范围）</th></tr>
+      <tr><td><b>核心芯片</b></td><td>CPU（x86 / ARM 桌面级，Cortex-A 系）</td><td>MCU / SoC / MPU / FPGA</td></tr>
+      <tr><td><b>是否跑完整 OS</b></td><td>必跑（Windows / Linux 桌面 / 服务器发行版）</td><td>可裸机、可 RTOS、少数跑 Linux（SBC）</td></tr>
+      <tr><td><b>典型载体</b></td><td>台式机 / 笔记本 / 机架服务器</td><td>开发板、家电主控、IoT 节点、工业控制器</td></tr>
+      <tr><td><b>功耗 / 成本</b></td><td>高（几十 W ~ 上 kW）</td><td>低（μA ~ 几 W），单价几毛到几百元</td></tr>
+      <tr><td><b>你提到的例子</b></td><td>（本图谱不覆盖）</td><td>ESP32、STM32、C51、树莓派、香蕉派、FPGA</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <b>一句话定位你列的每个名词：</b>
+    <ul style="margin:8px 0 0">
+      <li><b>MCU</b> = 微控制器（芯片类别，含 CPU + 内存 + 外设于单芯片）。STM32 / ESP32 / C51 都是 MCU。</li>
+      <li><b>SoC</b> = 系统级芯片。把 MCU + 无线 + 更多外设打包，ESP32、树莓派主控都属于 SoC。</li>
+      <li><b>MPU</b> = 微处理器（偏应用处理，Cortex-A，能跑 Linux）。树莓派用的是 MPU 级 SoC。</li>
+      <li><b>开发板 / SBC</b> = 把芯片 + 电源 + 接口焊在 PCB 上做成的可玩载体。树莓派、香蕉派是 SBC（单板计算机）；STM32/ESP32 开发板是 MCU 板。</li>
+      <li><b>FPGA</b> = 可重构硬件，不跑软件指令，而是「烧」电路逻辑。</li>
+      <li><b>I2C / GPIO / PCIe / WiFi / 蓝牙 / 蓝牙Mesh</b> = 设备间「说话」的方式（接口与协议）。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ========== 图谱 ========== -->
+<section id="graphsec">
+  <h2>① 交互式知识图谱</h2>
+  <p class="lead">拖拽节点排布；点击节点看说明；滚轮缩放。颜色 = 所属维度。</p>
+  <div class="legend" id="legend"></div>
+  <div class="graphbar"><button id="modeBtn" class="btn">维度视图</button><span class="hint" id="modeHint">当前：力导布局（自由聚散）</span></div>
+  <svg id="graph" viewBox="0 0 1200 520"></svg>
+  <div id="info"><b>提示：</b>点击图中的任意节点，这里会显示它的定义、类别与关联。</div>
+</section>
+
+<!-- ========== 维度1 ========== -->
+<section id="d1">
+  <h2>1. 计算核心（芯片本体）</h2>
+  <p class="lead">这是「大脑」层。先分架构派系，再看代表型号。</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:16%">类别</th><th style="width:18%">代表</th><th>架构 / 内核</th><th>定位与特点</th></tr>
+      <tr><td><b>MCU 通用系</b></td><td>STM32</td><td>ARM Cortex-M（M0/M3/M4/M7…）</td><td>ST 出品，生态最全的 32 位 MCU。系列多（F0/L4/G4/H7…），工业首选。</td></tr>
+      <tr><td><b>MCU 无线系</b></td><td>ESP32</td><td>乐鑫 Tensilica Xtensa / RISC-V（C3）</td><td>自带 WiFi + 蓝牙的 SoC，性价比极高，IoT 神器。ESP-IDF / Arduino 双框架。</td></tr>
+      <tr><td><b>MCU 8 位古早系</b></td><td>C51 / 8051</td><td>Intel 8051 架构（8 位）</td><td>教学与超低成本控制常用（STC89、AT89）。资源少但极便宜、资料多。</td></tr>
+      <tr><td><b>MCU 8 位经典型</b></td><td>AVR（ATmega）</td><td>AVR 8 位</td><td>Arduino UNO 的心脏，易上手，社区庞大。</td></tr>
+      <tr><td><b>MCU 其他派</b></td><td>PIC / MSP430</td><td>PIC 架构 / 16 位 RISC</td><td>PIC（Microchip）工业常见；MSP430 以超低功耗著称。</td></tr>
+      <tr><td><b>MPU（应用级）</b></td><td>树莓派主控 BCM2xxx</td><td>ARM Cortex-A</td><td>能跑完整 Linux，算力接近老旧手机，但仍是「嵌入式」而非「PC」。</td></tr>
+      <tr><td><b>SoC</b></td><td>ESP32 / BCM2xxx</td><td>多核异构</td><td>把 CPU + 无线 + 外设集成一体。多数现代 MCU/MPU 本质都是 SoC。</td></tr>
+      <tr><td><b>FPGA</b></td><td>Xilinx/AMD、Intel、Lattice</td><td>可重构逻辑单元</td><td>不执行指令，而是「布线成电路」。适合并行、确定性、协议定制场景。</td></tr>
+    </table>
+  </div>
+  <div class="tip">关键区分：<b>MCU vs MPU</b> 看「是否靠外部 RAM/ROM 跑通用 OS」。STM32/ESP32 自带 Flash+RAM、裸机/RTOS 即可 → MCU；树莓派需要外接内存、跑 Linux → MPU（但芯片本身是 SoC）。</div>
+
+<div class="card">
+    <b>DMA（直接内存访问）</b>
+    <p style="margin:6px 0">外设↔内存的数据搬运不经 CPU 逐字节拷贝，CPU 只下指令+收中断。是硬件级的零拷贝 / 异步 I/O。</p>
+    <table style="margin-top:6px">
+      <tr><th style="width:30%">用到哪</th><th>为什么必须</th></tr>
+      <tr><td>UART/SPI/I2C 收包</td><td>高波特率 CPU 来不及轮询会丢字节</td></tr>
+      <tr><td>ADC 连续采样</td><td>定时搬进 buffer，CPU 只做后处理</td></tr>
+      <tr><td>I2S 音频 / Ethernet / USB</td><td>实时/大流量靠描述符 + DMA</td></tr>
+      <tr><td>LCD 帧缓冲</td><td>整帧搬运交 DMA，CPU 算下一帧</td></tr>
+    </table>
+    <div class="tip" style="margin-top:8px">坑：DMA 搬时 CPU 别碰那块内存；有 cache 的芯片(Cortex-A)先 flush/invalidate + 内存屏障；缓冲区不能在栈上（要物理连续）。</div>
+  </div>
+<div class="card">
+    <b>基础技术原理（16 条，分 5 组）</b>
+    <p style="margin:6px 0 0">这些是 MCU 区别于 PC 的底座，多数被 PC 的 OS 藏起来了。</p>
+    <table style="margin-top:8px">
+      <tr><th style="width:26%">组 / 原理</th><th>一句话</th><th style="width:22%">与你经验的连接</th></tr>
+      <tr><td colspan="3" style="background:#f0f4f9;font-weight:600">① 时钟/电源/复位（运行三支柱）</td></tr>
+      <tr><td>时钟树</td><td>晶振→PLL 倍频→外设分频/门控；无时钟不动作，关门省电</td><td>硬件第一课</td></tr>
+      <tr><td>电源域/低功耗</td><td>Sleep/Stop/Standby + WFI/WFE，CPU 可睡 DMA/中断唤醒</td><td>电池 IoT 命根</td></tr>
+      <tr><td>复位与启动</td><td>复位向量→startup→时钟→main；Flash/bootloader 启动</td><td>连链接脚本+startup.S</td></tr>
+      <tr><td colspan="3" style="background:#f0f4f9;font-weight:600">② 总线/存储（共用一条道）</td></tr>
+      <tr><td>存储器映射 I/O</td><td>外设寄存器=内存地址，读写作内存即控硬件</td><td>连内存布局</td></tr>
+      <tr><td>总线矩阵 AHB/APB</td><td>CPU/DMA/外设经桥互联，理解抢带宽</td><td>—</td></tr>
+      <tr><td>Cache 一致性</td><td>Cortex-A 有 cache，DMA/CPU 副本不一→flush+屏障</td><td>DMA 轮已讲</td></tr>
+      <tr><td>DMA</td><td>见②</td><td>—</td></tr>
+      <tr><td colspan="3" style="background:#f0f4f9;font-weight:600">③ 事件响应</td></tr>
+      <tr><td>中断 / NVIC</td><td>向量表+ISR+优先级/嵌套，比 DMA 更基础</td><td>—</td></tr>
+      <tr><td>看门狗</td><td>硬件定时器，卡死即复位，可靠性保险</td><td>—</td></tr>
+      <tr><td colspan="3" style="background:#f0f4f9;font-weight:600">④ 时间/控制</td></tr>
+      <tr><td>定时器/PWM/捕获</td><td>计时/PWM(调光电机)/输入捕获/编码器</td><td>—</td></tr>
+      <tr><td colspan="3" style="background:#f0f4f9;font-weight:600">⑤ 可靠性/模拟边界</td></tr>
+      <tr><td>上电/欠压复位 POR/BOD</td><td>电压不稳强制复位防跑飞</td><td>—</td></tr>
+      <tr><td>CRC / ECC</td><td>硬件 CRC、Flash ECC，保数据/代码完整</td><td>可靠性基础</td></tr>
+      <tr><td>Flash 擦写粒度</td><td>先扇区擦再写、有寿命</td><td>擦写寿命管理</td></tr>
+      <tr><td>GPIO 复用 AF</td><td>一脚可在 GPIO/I2C/SPI/UART 间切换</td><td>—</td></tr>
+      <tr><td>上拉/开漏/施密特</td><td>I2C 必开漏+上拉；输入滞回防抖</td><td>—</td></tr>
+      <tr><td>原子操作/临界区</td><td>LDREX/STREX 或关中断改共享变量</td><td>连 OS 互斥</td></tr>
+    </table>
+  </div>
+<div class="card">
+    <b>数字逻辑地基（MCU / FPGA / CPLD / 逻辑芯片的共同底层）</b>
+    <p style="margin:6px 0 0">数字逻辑 = 用 0/1 与布尔代数描述电路行为，是一切可编程器件的物理起点。图谱里那几个「硅」节点，底层都是它。</p>
+    <table style="margin-top:8px">
+      <tr><th style="width:22%">概念</th><th>一句话</th><th style="width:26%">落地到本图谱</th></tr>
+      <tr><td>布尔代数 / 门电路</td><td>AND/OR/NOT/XOR，真值表决定输出</td><td>74 系列逻辑芯片 = 固定功能的门</td></tr>
+      <tr><td>组合逻辑</td><td>输出只取决于当前输入（多路选择器/译码器/加法器）</td><td>MCU 内部运算、地址译码</td></tr>
+      <tr><td>时序逻辑</td><td>输出取决于输入 + 历史状态（触发器/寄存器）</td><td>所有「带记忆」的电路，靠时钟驱动</td></tr>
+      <tr><td>状态机（Moore/Mealy）</td><td>把行为拆成有限状态 + 转移条件</td><td>你写固件的核心思维：轮询/中断/状态机</td></tr>
+      <tr><td>时钟</td><td>状态跳变的节拍</td><td>连上一轮「时钟树」——无钟不动作</td></tr>
+    </table>
+    <div class="tip" style="margin-top:8px">为什么是地基：MCU = 数字逻辑 + 存储 + 接口 集成进一颗；FPGA/CPLD = 可重构的纯数字逻辑；逻辑芯片(74) = 固定功能数字逻辑。三者都是数字逻辑的物理实现，所以把它放最底。</div>
+  </div></section>
+
+<!-- ========== 维度2 ========== -->
+<section id="d2">
+  <h2>2. 开发板 / 载体（把芯片变成可玩的东西）</h2>
+  <p class="lead">芯片太难直接焊，厂商/社区把它做成板子。分两类：MCU 板和 SBC。</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:20%">板型</th><th>代表</th><th>基于</th><th>能跑什么</th></tr>
+      <tr><td><b>MCU 开发板</b></td><td>STM32 Nucleo / Discovery</td><td>STM32</td><td>裸机 / RTOS / Arduino（部分）</td></tr>
+      <tr><td><b>MCU 开发板</b></td><td>ESP32 DevKit / NodeMCU</td><td>ESP32</td><td>Arduino / ESP-IDF / MicroPython</td></tr>
+      <tr><td><b>MCU 开发板</b></td><td>Arduino UNO</td><td>AVR ATmega328</td><td>Arduino 框架（入门首选）</td></tr>
+      <tr><td><b>MCU 开发板</b></td><td>51 开发板</td><td>C51 / STC89</td><td>Keil C51 / 汇编</td></tr>
+      <tr><td><b>SBC 单板机</b></td><td>树莓派 Raspberry Pi</td><td>BCM Cortex-A</td><td>完整 Linux（Debian / Ubuntu）</td></tr>
+      <tr><td><b>SBC 单板机</b></td><td>香蕉派 Banana Pi</td><td>全志等 SoC</td><td>Linux，接口类似树莓派</td></tr>
+      <tr><td><b>SBC 单板机</b></td><td>Orange Pi / BeagleBone</td><td>全志 / TI</td><td>Linux，定位各异</td></tr>
+    </table>
+  </div>
+  <div class="tip">MCU 板 vs SBC：前者「即上电即跑固件、无文件系统依赖」，后者「本质是台迷你电脑、要 bootloader + OS」。选型的第一个问题永远是：<b>这活需不需要跑 Linux？</b></div>
+</section>
+
+<!-- ========== 维度3 ========== -->
+<section id="d3">
+  <h2>3. 通讯与接口（设备怎么「说话」）</h2>
+  <p class="lead">按「距离 / 速率 / 有线无线」三维切分，避免混为一谈。</p>
+  <div class="card">
+    <b>3.1 板级 wired（芯片 ↔ 芯片，板内 / 板间短距）</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:14%">接口</th><th style="width:30%">物理 / 速率</th><th>特点与用途</th></tr>
+      <tr><td><b>GPIO</b></td><td>1 根线，高低电平</td><td>最基础输入输出，点灯、读按键、模拟时序。一切接口的原子。</td></tr>
+      <tr><td><b>UART</b></td><td>TX/RX 两线，异步，常用 9600~115200 bps</td><td>串口，调试打印、模块通信（GPS/蓝牙模组）。需约定波特率。</td></tr>
+      <tr><td><b>I2C</b></td><td>SDA/SCL 两线，~100k/400k/1M/3.4M bps</td><td>主从、地址寻址，一总线挂多设备。传感器/OLED 最爱。</td></tr>
+      <tr><td><b>SPI</b></td><td>MOSI/MISO/SCK/SS 四线，全双工，可达 tens MHz</td><td>比 I2C 快，需每设备一根片选。屏、Flash、SD 常用。</td></tr>
+      <tr><td><b>CAN</b></td><td>差分两线，~1 Mbps</td><td>汽车/工业，抗干扰、多主、可靠。STM32 内置 CAN 控制器。</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <b>3.2 高速 / 主机接口</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:14%">接口</th><th style="width:30%">物理 / 速率</th><th>特点与用途</th></tr>
+      <tr><td><b>USB</b></td><td>2.0/3.x，差分</td><td>连电脑烧录/调试、外设。CH340 把 USB 转成 UART 给 MCU 用。</td></tr>
+      <tr><td><b>PCIe</b></td><td>差分通道(lane)，Gen1~5，每 lane GB/s 级</td><td>PC 扩展总线，嵌入式里用于高速采集/加速卡。MCU 一般没有，MPU/FPGA 才有。</td></tr>
+      <tr><td><b>Ethernet</b></td><td>RJ45，差分四线，10/100/1000M</td><td>有线联网。树莓派原生带，ESP32 需外接 PHY。</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <b>3.3 无线</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:14%">协议</th><th style="width:26%">频段 / 速率</th><th>特点与用途</th></tr>
+      <tr><td><b>WiFi</b></td><td>2.4/5 GHz，Mbps 级</td><td>高速联网，功耗较高。ESP32 内置。</td></tr>
+      <tr><td><b>蓝牙 / BLE</b></td><td>2.4 GHz，低功耗(BLE 4.0+)</td><td>手机直连、低功耗信标。ESP32 内置。</td></tr>
+      <tr><td><b>蓝牙 Mesh</b></td><td>基于 BLE 的 SIG Mesh</td><td>多对多组网、中继转发，做灯控/智能家居的「设备网络」。</td></tr>
+      <tr><td><b>Zigbee</b></td><td>2.4 GHz，IEEE 802.15.4</td><td>低功耗 Mesh，智能家居老牌（米家早期）。与蓝牙Mesh 是竞品。</td></tr>
+      <tr><td><b>Z-Wave</b></td><td>亚 GHz，Mesh</td><td>智能家居，欧美普及，国内少。</td></tr>
+      <tr><td><b>LoRa</b></td><td>Sub-GHz，LPWAN</td><td>远距离(公里级)、低速率、超低功耗。适合农业/表计。</td></tr>
+      <tr><td><b>NB-IoT / 4G</b></td><td>蜂窝， licensed 频段</td><td>广覆盖、需 SIM。城市 IoT 回传。</td></tr>
+      <tr><td><b>NFC / RFID</b></td><td>13.56 MHz 近场</td><td>刷卡、门禁、标签。无源也可工作。</td></tr>
+    </table>
+  </div>
+  <div class="tip">选型口诀：板内慢设备用 <b>I2C</b>，板内快设备用 <b>SPI</b>，调试/简单通信用 <b>UART</b>，要组网低功耗用 <b>蓝牙Mesh/Zigbee</b>，要远距离用 <b>LoRa</b>，要高速上网用 <b>WiFi/Ethernet</b>。</div>
+</section>
+
+<!-- ========== 维度4 ========== -->
+<section id="d4">
+  <h2>4. 硬件基础（板子为什么能工作）</h2>
+  <p class="lead">接口之上，是支撑芯片运行的「地基」。</p>
+  <div class="grid">
+    <div class="item"><b>PCB（印刷电路板）</b><small>把原理图变成可焊接的物理走线。双层/四层常见，射频/高速要阻抗控制。</small></div>
+    <div class="item"><b>封装</b><small>QFP（引脚外伸）、BGA（球栅底部）、SOP/DIP（直插）。决定你能不能手焊。</small></div>
+    <div class="item"><b>电源</b><small>LDO（线性，静音但低效）、DCDC（开关，高效但纹波）。MCU 常 3.3V，旧系 5V。</small></div>
+    <div class="item"><b>晶振</b><small>给 MCU 提供时钟（MHz 级无源 / 温补）。无时钟则芯片不动作。</small></div>
+    <div class="item"><b>电平标准</b><small>TTL/CMOS；3.3V 与 5V 混接会烧。需「电平转换」桥接。</small></div>
+    <div class="item"><b>无源元件</b><small>电阻（限流/分压）、电容（滤波/去耦）、电感（储能/滤波）。</small></div>
+  </div>
+  <div class="tip">最常踩的坑：<b>3.3V 的 STM32/ESP32 直接连 5V 传感器会损坏</b>。I2C 上拉到 3.3V、用电平转换芯片（如 TXS0108）是标准做法。</div>
+</section>
+
+<!-- ========== 维度5 ========== -->
+<section id="d5">
+  <h2>5. 常用芯片与器件（按「芯片 / 分立无源 / 模组」三分）</h2>
+  <p class="lead">先对齐名词：<b>芯片=IC</b>（硅片集成的黑壳件）；<b>分立/无源器件</b>=电阻电容三极管等"非IC零件"；<b>模组</b>=内含芯片+外围的小板。三者不是一回事，下表分开列。</p>
+
+  <div class="card">
+    <h3 style="margin-top:0">① 集成电路 / 芯片（IC）</h3>
+    <table>
+      <tr><th style="width:16%">功能</th><th style="width:26%">代表型号</th><th>说明</th></tr>
+      <tr><td>传感器 IC</td><td>SHT30、MPU6050</td><td>I2C / 单总线；DHT11 实为模组见③</td></tr>
+      <tr><td>存储 IC</td><td>W25Q（SPI Flash）、AT24C（EEPROM）</td><td>SPI / I2C；SD 卡见③</td></tr>
+      <tr><td>显示驱动 IC</td><td>SSD1306（OLED）、MAX7219（点阵）、TM1637（数码管）</td><td>I2C / SPI</td></tr>
+      <tr><td>电机驱动 IC</td><td>TB6612、L298N</td><td>GPIO / PWM；继电器见②</td></tr>
+      <tr><td>接口桥接 IC</td><td>CH340、CP2102（USB→UART）</td><td>USB↔UART，烧录/调试必经</td></tr>
+      <tr><td>通信收发器 IC</td><td>MAX232(RS232)、MAX485(RS485)、TJA1050(CAN)、LAN8720(PHY)</td><td>把 MCU 信号变标准接口</td></tr>
+      <tr><td>模拟 IC</td><td>LM358(运放)、LM393(比较)、ADS1115(ADC)、MCP4725(DAC)</td><td>信号调理/采集</td></tr>
+      <tr><td>逻辑 IC</td><td>74HC595(移位)、74HC138(译码)、74 系列门</td><td>扩 IO / 译码</td></tr>
+      <tr><td>电源管理 IC</td><td>AMS1117(LDO)、MP2307(DCDC)、TP4056(充电)、LM78xx</td><td>稳压/升降压/充电</td></tr>
+      <tr><td>电平转换 IC</td><td>TXS0108、74LVC245</td><td>3.3V↔5V 桥接防烧</td></tr>
+      <tr><td>IO 扩展 IC</td><td>PCF8574、MCP23017</td><td>I2C 扩 GPIO</td></tr>
+      <tr><td>时钟 / RTC IC</td><td>DS1302、DS3231(高精度)</td><td>I2C / SPI；无源晶振见②</td></tr>
+      <tr><td>片上外设（非外购）</td><td>LTDC / DMA2D / GPU(VideoCore·Mali)</td><td>SoC 内部，详见本维度「图形 / GPU」与维度1</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">② 分立与无源器件</h3>
+    <table>
+      <tr><th style="width:20%">类别</th><th style="width:26%">代表</th><th>说明</th></tr>
+      <tr><td>无源元件</td><td>电阻、电容、电感、无源晶振(crystal)</td><td>不供电即存在功能；已在维度4</td></tr>
+      <tr><td>分立有源</td><td>三极管(8050/8550)、MOSFET(IRF540)、二极管、晶闸管</td><td>单个半导体功能，非 IC</td></tr>
+      <tr><td>机电元件</td><td>继电器</td><td>磁吸开关大电流负载</td></tr>
+      <tr><td>光电器件</td><td>光耦 PC817</td><td>隔离信号，壳内含 LED+光敏</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">③ 模组（Module，内含芯片+外围的小板）</h3>
+    <table>
+      <tr><th style="width:20%">类别</th><th style="width:28%">代表</th><th>说明</th></tr>
+      <tr><td>无线模组</td><td>ESP-01(WiFi)、HC-05(蓝牙)、nRF24L01、CC1101(Sub-G)、SIM800L(蜂窝)、SX1278(LoRa)</td><td>给 MCU 外挂联网/通信</td></tr>
+      <tr><td>显示模组</td><td>LCD1602(带控板)、OLED 模组(SSD1306+屏)</td><td>即插即用，省驱控</td></tr>
+      <tr><td>传感模组</td><td>DHT11(温湿度)</td><td>数字输出，免校准</td></tr>
+      <tr><td>存储卡</td><td>SD 卡</td><td>SPI / SDIO</td></tr>
+      <tr><td>灯带</td><td>WS2812(RGB LED 带控 IC)</td><td>单线级联</td></tr>
+    </table>
+  </div>
+
+<div class="card">
+    <b>图形 / GPU（三层）</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:22%">层级</th><th>代表</th><th>图形硬件</th><th>怎么画</th></tr>
+      <tr><td>普通 MCU 小屏</td><td>STM32F1/ESP32+OLED</td><td>无</td><td>CPU 直接写像素，SPI/I2C 推</td></tr>
+      <tr><td>带彩屏中高 MCU</td><td>STM32H7/F7、i.MX RT</td><td>LTDC + DMA2D(2D 加速)</td><td>帧缓冲扫屏 + 像素 DMA</td></tr>
+      <tr><td>MPU/SBC</td><td>树莓派/香蕉派/Orange Pi</td><td>VideoCore/Mali(真 GPU)</td><td>Linux DRM/Mesa 驱 HDMI</td></tr>
+    </table>
+    <div class="tip" style="margin-top:8px">GPU 在 MCU 里基本没有（面积/功耗/成本）；只有做带 UI 的大彩屏 HMI 才需要——往往就是「该上 MPU/SBC」的信号。软件侧 MCU 靠 LVGL/TouchGFX（CPU+DMA2D），SBC 靠 Linux 图形栈。</div>
+  </div></section>
+
+<!-- ========== 维度6 ========== -->
+<section id="d6">
+  <h2>6. 软件 / 固件栈（让硬件活起来）</h2>
+  <p class="lead">同一块板，可以「裸机」「RTOS」「高级框架」三种层级写程序。</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:18%">层级</th><th style="width:22%">代表</th><th>说明</th></tr>
+      <tr><td><b>裸机</b></td><td>轮询 / 中断 / 状态机</td><td>最轻量，直接操作寄存器。51 / 简单 MCU 常见。</td></tr>
+      <tr><td><b>RTOS</b></td><td>FreeRTOS、RT-Thread、Zephyr</td><td>实时多任务，确定性调度。中大型 MCU 项目标配。</td></tr>
+      <tr><td><b>框架</b></td><td>Arduino、ESP-IDF、STM32Cube</td><td>封装 HAL/库，降低上手成本。Arduino 最易，ESP-IDF 最全。</td></tr>
+      <tr><td><b>脚本语言</b></td><td>MicroPython、CircuitPython</td><td>解释执行，原型快，性能弱。ESP32/树莓派可用。</td></tr>
+      <tr><td><b>工具链</b></td><td>GCC-ARM、PlatformIO、Keil、IAR</td><td>把 C 编成固件。开源用 GCC/PlatformIO，商业用 Keil/IAR。</td></tr>
+      <tr><td><b>嵌入式 Linux</b></td><td>Raspberry Pi OS、Buildroot、Yocto</td><td>MPU/SBC 跑的定制发行版，你熟的 Linux 原样用。</td></tr>
+      <tr><td><b>GUI 框架</b></td><td>LVGL</td><td>开源 GUI 库，CPU+DMA2D 渲染，无 GPU 也能做界面。</td></tr>
+    </table>
+  </div>
+  <div class="tip">学习路径建议：<b>Arduino（懂硬件概念）→ STM32Cube/ESP-IDF（懂寄存器与工程）→ RTOS（懂并发）</b>。不要一上来啃 datasheet 几百页。</div>
+
+<div class="card">
+    <b>OS / 编译器 在这个世界怎么用（迁移映射）</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:20%">你熟的概念</th><th style="width:30%">在这里变成</th><th>载体 / 复用度</th></tr>
+      <tr><td>进程/调度/MMU</td><td>RTOS（FreeRTOS/RT-Thread/Zephyr）</td><td>Cortex-M · 高复用（无 MMU）</td></tr>
+      <tr><td>完整 Linux</td><td>嵌入式 Linux（树莓派 OS/Buildroot/Yocto）</td><td>MPU/SBC · 1:1 复用</td></tr>
+      <tr><td>编译器后端/交叉编译</td><td>arm-none-eabi-gcc / xtensa-elf / riscv32-elf / SDCC</td><td>每种 ISA 一套 · 全复用</td></tr>
+      <tr><td>链接/启动</td><td>链接脚本 .ld / scatter / startup.S / crt0</td><td>嵌入式专属 · PC 上被 OS 藏起</td></tr>
+      <tr><td>优化目标</td><td>-Os 而非 -O2（Flash 只有 KB~MB）</td><td>资源受限逼你抠字节</td></tr>
+    </table>
+  </div>
+<div class="card">
+    <b>编程语言（按「代码跑在哪」分三层）</b>
+    <p style="margin:6px 0 0"><b>结论：C 是绝对主力（~80–90% 固件是 C），其余按场景补位。</b></p>
+    <table style="margin-top:8px">
+      <tr><th style="width:16%">层 / 语言</th><th style="width:28%">用在哪</th><th>注意</th></tr>
+      <tr><td colspan="3" style="background:#f0f4f9;font-weight:600">① 跑在芯片上的固件语言（on-device）</td></tr>
+      <tr><td><b>C</b></td><td>几乎所有 MCU 固件 / 驱动 / RTOS 内核</td><td>贴近硬件、无运行时、可预测；编译器功底直接变现</td></tr>
+      <tr><td><b>C++（受限子集）</b></td><td>Arduino、STM32/ESP32 大项目、TouchGFX、mbed</td><td>关异常/RTTI/堆，只用「嵌入式 C++」</td></tr>
+      <tr><td><b>汇编</b></td><td>startup.S、RTOS 上下文切换、临界时序、DSP 内联</td><td>按 ISA 不同（Thumb/AVR/Xtensa/RISC-V）</td></tr>
+      <tr><td><b>MicroPython/Lua/JS</b></td><td>ESP32/RP2040 原型、NodeMCU、Espruino</td><td>解释执行，快但占资源、实时性差（图中 Py=MicroPython）</td></tr>
+      <tr><td><b>Rust</b></td><td>安全敏感固件（no_std 跑 MCU）</td><td>无 GC、内存安全；embedded-hal 成长中</td></tr>
+      <tr><td colspan="3" style="background:#f0f4f9;font-weight:600">② 跑在电脑上的宿主 / 工具语言（host-side）</td></tr>
+      <tr><td><b>Python</b></td><td>esptool/pyOCD/构建脚本/自动化测试/CI</td><td>工具链与脚本主力</td></tr>
+      <tr><td><b>Shell+Make/CMake</b></td><td>编译/烧录/发布脚本</td><td>Make/CMake 是构建 DSL</td></tr>
+      <tr><td><b>Go / Rust</b></td><td>交叉工具链、CLI、上位机</td><td>Go 单文件分发在工具里常见</td></tr>
+      <tr><td colspan="3" style="background:#f0f4f9;font-weight:600">③ 描述硬件的「非软件」语言</td></tr>
+      <tr><td><b>Verilog / VHDL</b></td><td>FPGA 的「编程」（硬件描述）</td><td>非软件范式，你原清单里的 FPGA 走这套</td></tr>
+      <tr><td><b>Device Tree</b></td><td>嵌入式 Linux 板级硬件描述</td><td>内核据此加载驱动</td></tr>
+      <tr><td><b>Kconfig/YAML/JSON</b></td><td>内核/构建配置、设备描述</td><td>配置而非逻辑</td></tr>
+    </table>
+    <div class="tip" style="margin-top:8px">选型口诀：默认/资源紧/要实时→C；要 OO 且 RAM 够→C++；最快验证→MicroPython；极致安全→Rust；榨周期/改启动→局部汇编；玩 FPGA→Verilog。<b>和你 OS/编译器底子的连接</b>：每种语言都对应编译器后端（C→arm-none-eabi-gcc/xtensa-elf/SDCC；Rust→LLVM；MicroPython→先把 C 解释器编进固件再跑字节码）；语言只是皮，底层全是 ISA+编译器+内存模型。</div>
+  </div></section>
+
+<!-- ========== 维度7 ========== -->
+<section id="d7">
+  <h2>7. 工具与调试（怎么把程序塞进去、怎么查错）</h2>
+  <p class="lead">没有工具链，板子就是块废塑料。</p>
+  <div class="grid">
+    <div class="item"><b>ST-Link</b><small>ST 官方调试器，烧 STM32，支持 SWD 在线调试。</small></div>
+    <div class="item"><b>J-Link</b><small>Segger 通用调试器，支持多厂商 Cortex-M，强但贵。</small></div>
+    <div class="item"><b>DAP-Link</b><small>开源 CMSIS-DAP，Nucleo 板载，便宜通用。</small></div>
+    <div class="item"><b>CH340 串口</b><small>USB 转串口，ESP32/Arduino 的下载与日志通道。</small></div>
+    <div class="item"><b>逻辑分析仪</b><small>抓 I2C/SPI/UART 波形，协议解码，排通信故障。</small></div>
+    <div class="item"><b>示波器</b><small>看模拟/数字信号质量、时序、噪声。</small></div>
+    <div class="item"><b>万用表</b><small>量电压/通断/电流，第一步永远先量电源。</small></div>
+  </div>
+
+<div class="card">
+    <b>软件工具全景（按工作流分组，MECE）</b>
+    <p style="margin:6px 0 0">这个领域的「软件」跨度极大：从写代码的 IDE/编译器，到烧录器软件、串口终端、协议分析、PCB 设计、仿真、嵌入式 Linux 构建，全算软件。下面按「工作流」而非「供应商」分组，便于查缺补漏。</p>
+    <table style="margin-top:8px">
+      <tr><th style="width:15%">分组</th><th style="width:30%">代表软件</th><th>干什么 / 备注</th></tr>
+      <tr><td><b>写代码 / 编译</b></td><td>IDE：Keil MDK、IAR EW、STM32CubeIDE、Arduino IDE、VS Code+PlatformIO、MPLAB X(PIC)、Vitis(FPGA)<br>编译器：arm-none-eabi-gcc、xtensa-esp32-elf-gcc、riscv32-elf-gcc、SDCC(C51)、avr-gcc、ARMCC/ARMCLANG(Keil)、ICCARM(IAR)</td><td>源码→固件。开源用 GCC/PlatformIO，商业用 Keil/IAR（贵但调试体验好）</td></tr>
+      <tr><td><b>烧录 / 调试</b></td><td>STM32CubeProgrammer、esptool、avrdude、J-Flash、dfu-util、OpenOCD、GDB(交叉)、pyOCD</td><td>把固件弄进芯片；OpenOCD+GDB 是开源调试标配</td></tr>
+      <tr><td><b>串口 / 终端</b></td><td>PuTTY、Tera Term、MobaXterm、minicom、screen、CoolTerm</td><td>看日志 / 交互；Win 用 PuTTY/Tera Term，Linux 用 minicom/screen</td></tr>
+      <tr><td><b>协议 / 总线分析</b></td><td>PulseView/Sigrok、Saleae Logic、Wireshark、Bus Pirate</td><td>抓 I2C/SPI/UART 波形并解码；Wireshark 看 WiFi/网络包</td></tr>
+      <tr><td><b>仿真 / EDA</b></td><td>QEMU(嵌入式)、Proteus、LTspice(模拟)、Vivado/Quartus/ModelSim(FPGA)</td><td>上板前先验证；LTspice 调模拟电路，QEMU 跑无板固件</td></tr>
+      <tr><td><b>PCB 设计</b></td><td>KiCad、EAGLE、Altium Designer、EasyEDA</td><td>画原理图+布线做板子；KiCad/EasyEDA 开源免费</td></tr>
+      <tr><td><b>嵌入式 Linux</b></td><td>Buildroot、Yocto、U-Boot、BusyBox、cross-toolchain</td><td>做 MPU/SBC 定制系统；你熟的 Linux 构建链</td></tr>
+      <tr><td><b>工程基建</b></td><td>Git、CMake、Make、Ninja、Doxygen</td><td>版本 / 构建 / 文档；和 PC 开发一致</td></tr>
+    </table>
+    <div class="tip" style="margin-top:8px">和你 PC/Server 经验的关系：Git/CMake/Make <b>1:1 复用</b>；交叉编译 / 烧录 / 协议分析是嵌入式新增的「把软件落到硬件」那一段。IDE 选型的权衡（开源 vs 商业、免费 vs 贵但好用）和你熟的一模一样。</div>
+  </div></section>
+
+<!-- ========== 维度8 ========== -->
+<section id="d8">
+  <h2>8. 应用产品（用技术拼出来的真实设备）</h2>
+  <p class="lead">图谱是「零件清单」，真实产品是「拼好的模型」。下面把你的生活设备 + 容易漏掉的大场景，逐一映射回前面的技术维度（计算核心 / 接口 / 软件 / 外设）。</p>
+<div class="card">
+    <b>应用产品 → 技术映射（真实设备用图谱里的哪些块拼出来）</b>
+    <p style="margin:6px 0 0"><b>结论：你列的 10 类 + 下面补的「容易漏掉的大场景」，全都是嵌入式/MCU 技术的组合产物。</b>图谱是零件清单，产品是拼好的模型。</p>
+    <table style="margin-top:8px">
+      <tr><th style="width:13%">应用场景</th><th style="width:14%">典型产品</th><th style="width:14%">算力层</th><th style="width:22%">关键接口/外设</th><th>软件栈</th><th style="width:8%">档</th></tr>
+      <tr><td>遥控/小家电</td><td>遥控器</td><td>8位 C51/AVR</td><td>GPIO、IR/2.4G/BLE、按键</td><td>裸机</td><td>低</td></tr>
+      <tr><td>电源</td><td>智能快充充电器</td><td>小 MCU/PMIC</td><td>USB-PD 协商、PWM</td><td>裸机</td><td>低</td></tr>
+      <tr><td>人机输入</td><td>鼠标/键盘</td><td>8/32位 MCU</td><td>USB(HID)/BLE、GPIO</td><td>裸机/轻RTOS</td><td>低-中</td></tr>
+      <tr><td>音频</td><td>耳机/TWS</td><td>蓝牙 SoC+DSP</td><td>BLE/经典BT、I2S、电池</td><td>RTOS+DSP</td><td>中-高</td></tr>
+      <tr><td>可穿戴</td><td>电子手表</td><td>Cortex-M(高)/MPU</td><td>OLED、传感器、BLE/GPS、触控</td><td>RTOS/轻Linux+LVGL</td><td>高</td></tr>
+      <tr><td>出行</td><td>电动车</td><td>多 MCU</td><td>CAN、电机驱动、ADC</td><td>RTOS(实时)</td><td>高</td></tr>
+      <tr><td>娱乐</td><td>电子玩具</td><td>C51/AVR/ESP32</td><td>GPIO、蜂鸣器、简单屏</td><td>裸机/Arduino</td><td>低-中</td></tr>
+      <tr><td>白色家电</td><td>家电</td><td>C51/Cortex-M(+ESP32)</td><td>电机、传感器、显示、WiFi</td><td>裸机/RTOS</td><td>中</td></tr>
+      <tr><td>照明</td><td>智能灯具</td><td>ESP8266/ESP32</td><td>PWM(调光)、WiFi/BLE</td><td>裸机/Arduino</td><td>低-中</td></tr>
+    </table>
+    <p style="margin:10px 0 4px"><b>你容易漏掉、但体量很大的嵌入式场景：</b></p>
+    <table style="margin-top:4px">
+      <tr><th style="width:15%">场景</th><th style="width:28%">典型产品</th><th>算力层 / 关键接口</th><th>备注</th></tr>
+      <tr><td><b>汽车电子</b></td><td>ECU、座舱、ADAS、TPMS、无钥匙进入</td><td>多 MCU + CAN + MPU；ASIL 安全等级</td><td>你列的「电动车」只是其中一块</td></tr>
+      <tr><td><b>工业控制</b></td><td>PLC、HMI 屏、变频器、机械臂</td><td>MCU/MPU + CAN/工业总线 + RTOS</td><td>高可靠、长寿命、宽温</td></tr>
+      <tr><td><b>医疗电子</b></td><td>血糖仪、血氧、助听、ECG、输液泵</td><td>MCU + 高精度传感器/ADC</td><td>低功耗 + 高精度 + 合规</td></tr>
+      <tr><td><b>智能家居/IoT</b></td><td>音箱、门锁、温控、传感器、摄像头</td><td>ESP32 等 + WiFi/Zigbee/Mesh</td><td>连云 + OTA</td></tr>
+      <tr><td><b>网络设备</b></td><td>路由器、AP、交换机</td><td>MPU + Eth + 嵌入式Linux</td><td>跑路由/协议栈，本质是小服务器</td></tr>
+      <tr><td><b>无人机/机器人</b></td><td>飞控、扫地机、服务机器人</td><td>MCU(STM32) + 传感器(IMU/GPS/ToF) + 电机</td><td>实时姿态/SLAM</td></tr>
+      <tr><td><b>能源/电表</b></td><td>智能电表、逆变器、储能 BMS</td><td>MCU + 计量 + Eth/PLC 通信</td><td>电网侧低功耗</td></tr>
+      <tr><td><b>安防</b></td><td>摄像头、门铃、门禁、指纹</td><td>MCU/MPU + WiFi + 图像/AI</td><td>本地/云识别</td></tr>
+      <tr><td><b>消费数码</b></td><td>相机、打印机、电子书、POS 机</td><td>MPU + 嵌入式Linux + 屏</td><td>日常接触的「带屏小电脑」</td></tr>
+      <tr><td><b>航空航天/农业</b></td><td>卫星、航电、土壤/气象站、灌溉</td><td>抗辐照 MCU / 低功耗传感节点</td><td>极端环境或广域部署</td></tr>
+    </table>
+    <div class="tip" style="margin-top:8px">规律：越「智能/联网/带屏/带电机」，越深度命中技术栈（RTOS/Linux/GUI/CAN/WiFi/传感器）；越「dumb 模拟」（白炽灯+开关、老式变压器充电器），只在硬件基础层擦个边——但一旦智能化就立刻落入图谱。</div>
+  </div>
+</section>
+
+<!-- ========== 选型参考 ========== -->
+<section id="ref">
+  <h2>选型与决策参考（速查清单，不是决策树）</h2>
+  <p class="lead">每条都是「判断维度 → 倾向结论」。遇到选型先扫这一节，再回对应维度看细节。按 MECE 切：算什么芯片 → 用什么接口 → 跑什么软件 → 选什么板。</p>
+
+  <div class="card">
+    <b>① MCU 选型（先问：这活要不要跑 Linux？）</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:34%">判断维度</th><th>倾向结论</th></tr>
+      <tr><td>要跑 Linux / 复杂 UI / 多进程</td><td>MPU（树莓派 / Orange Pi 类 SBC）</td></tr>
+      <tr><td>实时控制 + 丰富外设 + 工业生态</td><td>32 位 Cortex-M（STM32 系）</td></tr>
+      <tr><td>要无线（WiFi/BLE）一步到位</td><td>ESP32（Xtensa / RISC-V 双内核）</td></tr>
+      <tr><td>超低功耗电池设备</td><td>MSP430 / Cortex-M0+ 低功耗系</td></tr>
+      <tr><td>成本极低 / 超简单控制</td><td>8 位 C51 / AVR</td></tr>
+      <tr><td>并行 / 确定性 / 定制协议</td><td>FPGA / CPLD</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <b>② 接口选型（按距离 / 速率 / 拓扑）</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:34%">场景</th><th>优先接口</th></tr>
+      <tr><td>板内慢速、一总线多设备</td><td>I2C</td></tr>
+      <tr><td>板内高速、点对点</td><td>SPI</td></tr>
+      <tr><td>调试打印 / 模块透传</td><td>UART</td></tr>
+      <tr><td>板间抗干扰、多主</td><td>CAN</td></tr>
+      <tr><td>手机直连、低功耗</td><td>BLE</td></tr>
+      <tr><td>局域网高速上网</td><td>Ethernet / WiFi</td></tr>
+      <tr><td>公里级低速率</td><td>LoRa</td></tr>
+      <tr><td>多对多自组网</td><td>Mesh / Zigbee</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <b>③ 软件栈选型</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:34%">需求</th><th>选</th></tr>
+      <tr><td>资源紧 / 实时 / 行为可预测</td><td>裸机（轮询 + 中断 + 状态机）</td></tr>
+      <tr><td>多任务 / 通信栈 / 需调度</td><td>RTOS（FreeRTOS / RT-Thread）</td></tr>
+      <tr><td>Linux 生态 / 复杂协议 / 带屏桌面</td><td>嵌入式 Linux</td></tr>
+      <tr><td>快速原型 / 教学</td><td>Arduino / MicroPython</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <b>④ 开发板选型</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:34%">用途</th><th>板</th></tr>
+      <tr><td>入门 / 教学</td><td>Arduino UNO / 51 学习板</td></tr>
+      <tr><td>工业 / 全功能</td><td>STM32 Nucleo（+ CubeIDE）</td></tr>
+      <tr><td>无线 IoT</td><td>ESP32 DevKit（Arduino / IDF）</td></tr>
+      <tr><td>跑 Linux</td><td>树莓派 / Orange Pi</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <b>⑤ 通信距离选型</b>
+    <table style="margin-top:8px">
+      <tr><th style="width:34%">距离</th><th>典型</th></tr>
+      <tr><td>板内（cm）</td><td>GPIO / I2C / SPI / UART</td></tr>
+      <tr><td>设备间（m ~ 数十 m）</td><td>CAN / RS485 / BLE</td></tr>
+      <tr><td>建筑内（数十 ~ 百 m）</td><td>WiFi / Zigbee / Mesh</td></tr>
+      <tr><td>城域（km 级）</td><td>LoRa / NB-IoT / 蜂窝</td></tr>
+      <tr><td>全球</td><td>蜂窝（4G/5G）/ 卫星</td></tr>
+    </table>
+    <div class="tip" style="margin-top:8px">注意：上面的选型彼此独立又互相约束。例如「选了 MCU（裸机）→ 接口优先 SPI/I2C → 板用 Nucleo → 通信只在板间」是一套自洽组合；「选了 MPU → 跑 Linux → 板用树莓派 → 通信上 Ethernet/WiFi」是另一套。先定算力层，其余随之收敛。</div>
+  </div>
+</section>
+
+<!-- ========== 速查 ========== -->
+<section id="quick">
+  <h2>速查命令 / 代码</h2>
+  <p class="lead">可直接复制的实战片段。</p>
+  <div class="card">
+    <b>ESP32 点亮 LED（Arduino 框架）</b>
+    <div class="code"><button class="copy">复制</button><pre>// GPIO2 接 LED（多数 DevKit 板载）
+void setup() {
+  pinMode(2, OUTPUT);          // GPIO 设为输出
+}
+void loop() {
+  digitalWrite(2, HIGH); delay(500);  // I2C 之外的 GPIO 直接高低电平
+  digitalWrite(2, LOW);  delay(500);
+}</pre></div>
+  </div>
+  <div class="card">
+    <b>ESP32 扫描 WiFi（验证无线能力）</b>
+    <div class="code"><button class="copy">复制</button><pre>#include &lt;WiFi.h&gt;
+void setup(){ Serial.begin(115200); WiFi.mode(WIFI_STA); }
+void loop(){
+  int n = WiFi.scanNetworks();
+  Serial.printf("发现 %d 个网络\n", n);   // UART 打印到串口
+  delay(5000);
+}</pre></div>
+  </div>
+  <div class="card">
+    <b>STM32（树莓派 Pico 风格 / 通用）用 PlatformIO 建工程</b>
+    <div class="code"><button class="copy">复制</button><pre># 安装 pio（需先有 python/uv 环境）
+pip install platformio
+# 新建 ESP32 工程
+pio project init --board esp32dev --ide vscode
+# 编译并烧录（CH340 接好后会自动识别串口）
+pio run --target upload
+pio device monitor            # 看 UART 日志</pre></div>
+  </div>
+  <div class="card">
+    <b>51 单片机最小工程结构（Keil C51）</b>
+    <div class="code"><button class="copy">复制</button><pre>// 头文件由器件决定，如 STC89C52
+#include &lt;REGX52.H&gt;
+void main(){
+  while(1){
+    P1 = 0xFE;   // GPIO P1.0 拉低，点亮一支 LED
+  }
+}</pre></div>
+  </div>
+  <div class="card">
+    <b>软件工具常用命令（烧录 / 调试 / 构建）</b>
+    <div class="code"><button class="copy">复制</button><pre># —— ESP32：esptool 烧录（CH340 接好串口后）——
+esptool.py --port /dev/ttyUSB0 erase_flash            # 整片擦除
+esptool.py --port /dev/ttyUSB0 write_flash 0x1000 firmware.bin
+
+# —— STM32：OpenOCD + GDB 开源调试标配 ——
+openocd -f interface/stlink.cfg -f target/stm32f1x.cfg &   # 起调试服务
+arm-none-eabi-gdb build.elf                              # 连上开始调试
+(gdb) target remote :3333
+(gdb) load                                              # 烧录到 Flash
+
+# —— AVR/Arduino：avrdude 烧录 ——
+avrdude -c arduino -p atmega328p -P /dev/ttyACM0 -U flash:w:sketch.hex
+
+# —— 通用：PlatformIO 一条龙（编译+烧录+监控日志）——
+pio run --target upload && pio device monitor
+
+# —— 串口日志：minicom（Linux）/ PuTTY（Windows）——
+minicom -D /dev/ttyUSB0 -b 115200</pre></div>
+    <div class="tip" style="margin-top:8px">坑：烧录失败先查三件事——①串口/调试器驱动装没装（CH340 在 Win 要手动装驱动）；②板子是否在「下载模式」（ESP32 要按住 BOOT 再上电）；③端口/速率对不对。交叉编译前缀别混：ESP32-C3 是 riscv32-elf，经典 ESP32 是 xtensa-esp32-elf。</div>
+  </div>
+</section>
+
+<footer>MCU / 嵌入式技术知识图谱 · 维度法（MECE）整理 · 交互图谱 + 速查手册 · v1</footer>
+</main>
+</div>
+
+<script>
+/* ---------- 数据：节点（概念）与边（关系） ---------- */
+const CAT = {
+  core:{name:"计算核心", color:"var(--c-core)"},
+  board:{name:"开发板", color:"var(--c-board)"},
+  iface:{name:"通讯接口", color:"var(--c-iface)"},
+  hw:{name:"硬件基础", color:"var(--c-hw)"},
+  peri:{name:"外设芯片", color:"var(--c-peri)"},
+  sw:{name:"软件固件", color:"var(--c-sw)"},
+  tool:{name:"工具调试", color:"var(--c-tool)"},
+  app:{name:"应用产品", color:"var(--c-app)"}
+};
+const NODES = [
+  {id:"MCU",cat:"core",d:"微控制器：单芯片集成 CPU+内存+外设，嵌入式主力。"},
+  {id:"STM32",cat:"core",d:"ST 的 ARM Cortex-M 系列 MCU，工业生态最全。"},
+  {id:"ESP32",cat:"core",d:"乐鑫 SoC，内置 WiFi+蓝牙，IoT 性价比之王。"},
+  {id:"C51",cat:"core",d:"8051 架构 8 位 MCU，教学与超低成本控制。"},
+  {id:"AVR",cat:"core",d:"Atmel/Microchip 8 位 MCU，Arduino UNO 心脏。"},
+  {id:"PIC",cat:"core",d:"Microchip PIC 架构 MCU，工业常见。"},
+  {id:"MPU",cat:"core",d:"微处理器（Cortex-A），能跑 Linux，树莓派用。"},
+  {id:"SoC",cat:"core",d:"系统级芯片，集成 CPU+无线+外设。ESP32/树莓派主控皆属此。"},
+  {id:"FPGA",cat:"core",d:"可重构逻辑器件，烧电路而非跑程序。"},
+  {id:"CPLD",cat:"core",d:"复杂可编程逻辑器件：小/非易失/上电即工作/时序确定，专做胶合逻辑与简单状态机，是 FPGA 的小兄弟。可替代一堆 74 系列门电路。"},
+  {id:"DigLogic",cat:"core",d:"数字逻辑地基：布尔代数/门电路/组合与时序逻辑/状态机。是一切可编程器件的共同底层——MCU/FPGA/CPLD/逻辑芯片都是它的物理实现。"},
+  {id:"Nucleo",cat:"board",d:"ST 官方 STM32 开发板，板载 DAP-Link。"},
+  {id:"ESP32DK",cat:"board",d:"ESP32 开发板（DevKit/NodeMCU），带 CH340 下载。"},
+  {id:"ArduinoUNO",cat:"board",d:"基于 AVR 的入门开发板，Arduino 生态入口。"},
+  {id:"C51Board",cat:"board",d:"51 单片机学习板，配 Keil 使用。"},
+  {id:"Pi",cat:"board",d:"树莓派 SBC，Cortex-A，跑完整 Linux。"},
+  {id:"BananaPi",cat:"board",d:"香蕉派 SBC，接口类似树莓派的竞品。"},
+  {id:"OrangePi",cat:"board",d:"香橙派 SBC，全志方案，性价比高。"},
+  {id:"Beagle",cat:"board",d:"BeagleBone，TI 方案 SBC，工业接口丰富。"},
+  {id:"GPIO",cat:"iface",d:"通用输入输出，电平控制的最原子接口。"},
+  {id:"UART",cat:"iface",d:"异步串口 TX/RX，调试与模块通信主力。"},
+  {id:"I2C",cat:"iface",d:"两线主从总线，一线上挂多设备（传感器/OLED）。"},
+  {id:"SPI",cat:"iface",d:"四线全双工，比 I2C 快，需片选。"},
+  {id:"CAN",cat:"iface",d:"差分总线，汽车/工业抗干扰多主通信。"},
+  {id:"USB",cat:"iface",d:"通用串行总线，烧录/调试/外设通道。"},
+  {id:"PCIe",cat:"iface",d:"高速差分通道，嵌入式里用于加速/采集卡。"},
+  {id:"Eth",cat:"iface",d:"以太网，有线联网。树莓派原生带。"},
+  {id:"WiFi",cat:"iface",d:"2.4/5GHz 高速无线，ESP32 内置。"},
+  {id:"BT",cat:"iface",d:"蓝牙/BLE，手机直连低功耗。"},
+  {id:"Mesh",cat:"iface",d:"蓝牙 Mesh，基于 BLE 的多对多组网。"},
+  {id:"Zigbee",cat:"iface",d:"2.4GHz Mesh，智能家居老牌。"},
+  {id:"LoRa",cat:"iface",d:"Sub-GHz 远距离 LPWAN，公里级低速率。"},
+  {id:"NFC",cat:"iface",d:"13.56MHz 近场，刷卡/标签。"},
+  {id:"PCB",cat:"hw",d:"印刷电路板，原理图的物理实现。"},
+  {id:"PWR",cat:"hw",d:"电源 LDO/DCDC，供 3.3V/5V。"},
+  {id:"XTAL",cat:"hw",d:"晶振，给芯片提供时钟。"},
+  {id:"LVL",cat:"hw",d:"电平转换，3.3V↔5V 桥接防烧。"},
+  {id:"Sensor",cat:"peri",kind:"IC · 传感器",d:"传感器（温湿度/六轴等），经 I2C/SPI 接入。"},
+  {id:"OLED",cat:"peri",kind:"模组 · 显示",d:"SSD1306 等显示屏，I2C/SPI 驱动。"},
+  {id:"Motor",cat:"peri",kind:"IC · 电机驱动",d:"电机驱动（TB6612/L298N），GPIO/PWM 控制。"},
+  {id:"CH340",cat:"peri",kind:"IC · 接口桥接",d:"USB→UART 桥接，烧录/调试必经。"},
+  {id:"LogicIC",cat:"peri",kind:"IC · 逻辑",d:"逻辑芯片（74 系列门电路/移位/译码）：固定功能 glue logic，围绕 MCU 做电平转换、译码、扩 IO。CPLD 可替代它。"},
+  {id:"Bare",cat:"sw",d:"裸机：轮询/中断/状态机，最轻量。"},
+  {id:"RTOS",cat:"sw",d:"实时操作系统，FreeRTOS/RT-Thread 多任务。"},
+  {id:"Ardu",cat:"sw",d:"Arduino 框架，封装库，最易上手。"},
+  {id:"IDF",cat:"sw",d:"ESP-IDF，乐鑫官方 SDK，ESP32 最全。"},
+  {id:"Py",cat:"sw",d:"MicroPython，解释执行，原型快。"},
+  {id:"STLink",cat:"tool",d:"ST 调试器，SWD 烧 STM32。"},
+  {id:"JLink",cat:"tool",d:"Segger 通用 Cortex-M 调试器。"},
+  {id:"Logic",cat:"tool",d:"逻辑分析仪，抓 I2C/SPI/UART 波形。"},
+  {id:"Scope",cat:"tool",d:"示波器，看信号质量与时序。"},
+  {id:"DMA",cat:"core",d:"直接内存访问：外设↔内存不经CPU搬运，省CPU/降功耗/防丢数据。硬件级零拷贝。"},
+  {id:"GPU",cat:"core",d:"图形处理器：SBC(树莓派VideoCore/全志Mali)的真3D GPU；MCU上只有2D加速器。"},
+  {id:"NVIC",cat:"core",d:"中断控制器：向量表+ISR+优先级/嵌套，嵌入式响应外部事件的根本机制。"},
+  {id:"Clock",cat:"core",d:"时钟树：晶振→PLL倍频→外设分频/门控。无时钟不动作，关时钟省电。"},
+  {id:"Watchdog",cat:"core",d:"看门狗：硬件定时器，固件卡死即复位，可靠性最后保险。"},
+  {id:"Timer",cat:"core",d:"定时器：计时/PWM(调光电机)/输入捕获/编码器，万能时序外设。"},
+  {id:"MMIO",cat:"core",d:"存储器映射I/O：外设寄存器=内存地址，读写作内存即控硬件。"},
+  {id:"EmbeddedLinux",cat:"sw",d:"嵌入式Linux：树莓派等MPU跑的定制发行版(Buildroot/Yocto)，你熟的Linux原样用。"},
+  {id:"LVGL",cat:"sw",d:"LVGL：MCU/MPU通用开源GUI库，跑在CPU+DMA2D上，无GPU也能做界面。"},
+  {id:"DMA2D",cat:"peri",kind:"片上外设",d:"2D图形加速器(Chrom-ART/PXP)：像素填充/拷贝/混合，本质是像素版DMA。"},
+  {id:"IDE",cat:"tool",d:"集成开发环境：Keil/IAR/STM32CubeIDE/VS Code+PlatformIO/Arduino IDE，写代码+管工程的主界面。"},
+  {id:"Toolchain",cat:"tool",d:"交叉编译工具链：arm-none-eabi-gcc/xtensa-esp32-elf-gcc/riscv32-elf-gcc/SDCC(C51)/avr-gcc，按 ISA 各一套。"},
+  {id:"Flasher",cat:"tool",d:"烧录软件：CubeProgrammer/esptool/avrdude/J-Flash/dfu-util/OpenOCD，把固件弄进芯片。"},
+  {id:"Terminal",cat:"tool",d:"串口终端：PuTTY/Tera Term/MobaXterm/minicom，看日志与交互。"},
+  {id:"LogicSW",cat:"tool",d:"协议/总线分析软件：PulseView/Sigrok/Saleae/Wireshark，抓 I2C/SPI/UART 波形并解码。"},
+  {id:"EDA",cat:"tool",d:"PCB 设计软件：KiCad/EAGLE/Altium/EasyEDA，画原理图+布线做板子。"},
+  {id:"Sim",cat:"tool",d:"仿真软件：QEMU(嵌入式)/Proteus/LTspice(模拟)/Vivado-Quartus(FPGA)，上板前先验证。"},
+  {id:"VCS",cat:"tool",d:"工程基建：Git/CMake/Make/Ninja，版本与构建，和 PC 开发一致。"},
+  {id:"LinuxTools",cat:"sw",d:"嵌入式Linux构建链：Buildroot/Yocto/U-Boot/BusyBox，做 MPU/SBC 定制系统。"},
+  {id:"C",cat:"sw",d:"C 语言：嵌入式绝对主力(~80-90%固件)，贴近硬件、无运行时、可预测。"},
+  {id:"CPP",cat:"sw",d:"C++（受限子集）：Arduino/STM32/ESP32 大项目、TouchGFX，通常关异常/RTTI/堆。"},
+  {id:"ASM",cat:"sw",d:"汇编：startup.S、RTOS 上下文切换、临界时序、DSP 内联，按 ISA 不同。"},
+  {id:"Rust",cat:"sw",d:"Rust（no_std）：安全敏感固件，无 GC、内存安全，embedded-hal 生态成长中。"},
+  {id:"Verilog",cat:"sw",d:"Verilog/VHDL：FPGA 的硬件描述语言，非软件范式，由 Vivado/Quartus 综合。"},
+  {id:"Remote",cat:"app",d:"遥控器：8位 C51/AVR 或廉价 SoC，IR/2.4G/BLE + GPIO + 按键，裸机。"},
+  {id:"Charger",cat:"app",d:"充电器(智能快充)：小 MCU/PMIC 做 USB-PD 协商与 PWM；纯模拟款无 MCU。"},
+  {id:"Mouse",cat:"app",d:"鼠标：8/32位 MCU，USB(HID) 或 BLE，GPIO。"},
+  {id:"Keyboard",cat:"app",d:"键盘：MCU + USB(HID)/BLE，GPIO 矩阵扫描。"},
+  {id:"Headphone",cat:"app",d:"耳机/TWS：蓝牙 SoC + DSP，BLE/经典BT + I2S 音频 + 电池管理。"},
+  {id:"Watch",cat:"app",d:"电子手表：Cortex-M(高端)或 MPU，OLED + 传感器 + BLE/GPS + 触控，RTOS/轻Linux+LVGL。"},
+  {id:"Ebike",cat:"app",d:"电动车：多 MCU(电机/BMS/仪表)，CAN + 电机驱动 + ADC，RTOS 实时控制。"},
+  {id:"Toy",cat:"app",d:"电子玩具：C51/AVR/ESP32，GPIO + 蜂鸣器 + 简单屏，裸机/Arduino。"},
+  {id:"Appliance",cat:"app",d:"家电：C51/Cortex-M(+ESP32 联网)，电机 + 传感器 + 显示 + WiFi。"},
+  {id:"Light",cat:"app",d:"灯具(智能)：ESP8266/ESP32 或 IoT 芯片，PWM 调光 + WiFi/BLE。"},
+  {id:"Auto",cat:"app",d:"汽车电子：ECU/座舱/ADAS，多 MCU + CAN + MPU，ASIL 安全等级。"},
+  {id:"Industrial",cat:"app",d:"工业控制/PLC：MCU/MPU + CAN/工业总线 + RTOS，高可靠长寿命。"},
+  {id:"Medical",cat:"app",d:"医疗电子：血糖仪/血氧/助听/ECG，MCU + 高精度传感器，低功耗高精度。"},
+  {id:"SmartHome",cat:"app",d:"智能家居/IoT：ESP32 等，WiFi/Zigbee/Mesh + 传感 + 连云/OTA。"},
+  {id:"Router",cat:"app",d:"网络设备：路由器/AP，MPU + Eth + 嵌入式Linux，跑路由协议。"},
+  {id:"Drone",cat:"app",d:"无人机：飞控 MCU(STM32) + 传感器(IMU/GPS) + 图传，实时姿态控制。"},
+  {id:"Robot",cat:"app",d:"机器人/扫地机：MCU + 电机驱动 + 传感器(ToF/IMU)，SLAM/导航。"},
+  {id:"SmartMeter",cat:"app",d:"智能电表/能源：MCU + 计量 + Eth/PLC 通信，电网侧低功耗。"},
+  {id:"Security",cat:"app",d:"安防/摄像头：MCU/MPU + WiFi + 图像，本地/云 AI 识别。"}
+];
+const LINKS = [
+  ["MCU","STM32"],["MCU","ESP32"],["MCU","C51"],["MCU","AVR"],["MCU","PIC"],
+  ["SoC","ESP32"],["SoC","MPU"],["MCU","SoC"],["FPGA","SoC"],
+  ["STM32","Nucleo"],["ESP32","ESP32DK"],["AVR","ArduinoUNO"],["C51","C51Board"],
+  ["MPU","Pi"],["Pi","BananaPi"],["Pi","OrangePi"],["Pi","Beagle"],
+  ["Pi","Eth"],["Pi","USB"],["Pi","WiFi"],["Pi","BT"],["Pi","PCB"],["Pi","PWR"],
+  ["ESP32","WiFi"],["ESP32","BT"],["BT","Mesh"],["Mesh","Zigbee"],
+  ["ESP32DK","CH340"],["CH340","USB"],["CH340","UART"],
+  ["I2C","Sensor"],["I2C","OLED"],["SPI","OLED"],["SPI","Sensor"],
+  ["GPIO","Motor"],["LVL","UART"],["XTAL","MCU"],["PWR","MCU"],
+  ["Bare","MCU"],["RTOS","MCU"],["Ardu","AVR"],["Ardu","ESP32"],
+  ["IDF","ESP32"],["Py","ESP32"],["Py","Pi"],["STLink","STM32"],
+  ["JLink","MCU"],["Logic","UART"],["Logic","I2C"],["Logic","SPI"],["Scope","GPIO"],
+  ["MCU","DMA"],["STM32","DMA"],["ESP32","DMA"],["DMA","SPI"],["DMA","UART"],["DMA","Sensor"],
+  ["GPU","Pi"],["GPU","BananaPi"],["EmbeddedLinux","Pi"],["EmbeddedLinux","MPU"],["GPU","EmbeddedLinux"],
+  ["NVIC","MCU"],["NVIC","STM32"],["Clock","MCU"],["Clock","XTAL"],["Watchdog","MCU"],
+  ["Timer","MCU"],["Timer","Motor"],["MMIO","MCU"],["MMIO","GPIO"],
+  ["LVGL","MCU"],["LVGL","Pi"],["LVGL","OLED"],["DMA2D","STM32"],["DMA2D","OLED"],["DMA2D","DMA"],
+  ["IDE","Toolchain"],["IDE","MCU"],["Toolchain","STM32"],["Toolchain","ESP32"],["Toolchain","C51"],
+  ["Flasher","STLink"],["Flasher","JLink"],["Flasher","CH340"],["Flasher","STM32"],["Flasher","ESP32"],["Flasher","AVR"],
+  ["Terminal","CH340"],["Terminal","UART"],
+  ["LogicSW","Logic"],["LogicSW","Scope"],["LogicSW","I2C"],["LogicSW","SPI"],["LogicSW","UART"],
+  ["EDA","PCB"],["Sim","MCU"],
+  ["LinuxTools","EmbeddedLinux"],["LinuxTools","Pi"],
+  ["VCS","IDE"],["VCS","Toolchain"],
+  ["C","MCU"],["C","Toolchain"],["C","RTOS"],["C","Bare"],
+  ["CPP","Ardu"],["CPP","STM32"],["CPP","IDE"],
+  ["ASM","MCU"],["ASM","Toolchain"],
+  ["Rust","MCU"],["Rust","Toolchain"],["Rust","EmbeddedLinux"],
+  ["Verilog","FPGA"],["Verilog","Sim"],
+  ["Py","C"],
+  ["CAN","STM32"],["CAN","MCU"],
+  ["PCIe","MPU"],["PCIe","Pi"],["PCIe","FPGA"],
+  ["LoRa","MCU"],["LoRa","SPI"],
+  ["NFC","MCU"],["NFC","I2C"],
+  ["Remote","MCU"],["Remote","GPIO"],["Remote","BT"],
+  ["Charger","PWR"],["Charger","MCU"],
+  ["Mouse","USB"],["Mouse","MCU"],["Mouse","BT"],
+  ["Keyboard","USB"],["Keyboard","MCU"],
+  ["Headphone","BT"],["Headphone","MCU"],
+  ["Watch","MCU"],["Watch","OLED"],["Watch","BT"],["Watch","Sensor"],["Watch","LVGL"],
+  ["Ebike","MCU"],["Ebike","CAN"],["Ebike","Motor"],
+  ["Toy","MCU"],["Toy","GPIO"],
+  ["Appliance","MCU"],["Appliance","Motor"],["Appliance","WiFi"],
+  ["Light","ESP32"],["Light","GPIO"],["Light","WiFi"],
+  ["Auto","MCU"],["Auto","CAN"],["Auto","MPU"],["Auto","RTOS"],
+  ["Industrial","MCU"],["Industrial","CAN"],["Industrial","RTOS"],
+  ["Medical","MCU"],["Medical","Sensor"],
+  ["SmartHome","ESP32"],["SmartHome","WiFi"],["SmartHome","Zigbee"],
+  ["Router","MPU"],["Router","Eth"],["Router","EmbeddedLinux"],
+  ["Drone","MCU"],["Drone","Sensor"],["Drone","SPI"],
+  ["Robot","MCU"],["Robot","Motor"],["Robot","Sensor"],
+  ["SmartMeter","MCU"],["SmartMeter","Eth"],["SmartMeter","PWR"],
+  ["Security","MCU"],["Security","WiFi"],
+  ["CPLD","FPGA"],["CPLD","MCU"],["CPLD","LogicIC"],["LogicIC","MCU"],
+  ["DigLogic","MCU"],["DigLogic","FPGA"],["DigLogic","CPLD"],["DigLogic","LogicIC"]
+];
+
+/* ---------- 渲染：图例 + 力导布局 ---------- */
+const svg = document.getElementById("graph");
+const SVGNS = "http://www.w3.org/2000/svg";
+let W=1200,H=520;
+const pos = {};
+NODES.forEach((n,i)=>{ pos[n.id]={x:W/2+Math.cos(i)*200, y:H/2+Math.sin(i*1.7)*160, vx:0, vy:0}; });
+const byId = {}; NODES.forEach(n=>byId[n.id]=n);
+// 节点半宽（与渲染完全一致）& 边界余量：保证最宽胶囊节点完整可见，不破框
+const halfW={}; let MAXHW=0;
+NODES.forEach(n=>{ let tw=0; for(const ch of n.id){ tw+=(ch.charCodeAt(0)>127?12:6.8); } const w=Math.max(30,Math.round(tw+16)); halfW[n.id]=w/2; if(w/2>MAXHW)MAXHW=w/2; });
+const M=MAXHW+8;
+let mode="force"; let dimGroup=null; // 维度视图列序：左=底座(硬件基础) → 右=应用(应用产品)，体现从底层到上层
+const DIM_ORDER=["hw","core","peri","iface","board","sw","tool","app"];
+
+// 图例
+const legend = document.getElementById("legend");
+Object.values(CAT).forEach(c=>{
+  const s=document.createElement("span");
+  s.innerHTML=`<span class="dot" style="background:${c.color}"></span>${c.name}`;
+  legend.appendChild(s);
+});
+
+// 边
+const linkEls = LINKS.map(([s,t])=>{
+  const l=document.createElementNS(SVGNS,"line");
+  l.setAttribute("class","glink"); svg.appendChild(l); return {s,t,el:l};
+});
+// 节点
+const nodeEls = NODES.map(n=>{
+  const g=document.createElementNS(SVGNS,"g"); g.setAttribute("class","gnode");
+  // 标签宽度自适应：英文/数字按 6.8px/字，中文按 12px/字，加左右内边距
+  let tw=0; for(const ch of n.id){ tw += (ch.charCodeAt(0)>127?12:6.8); }
+  const wRect=Math.max(30, Math.round(tw+16)), hRect=22;
+  const c=document.createElementNS(SVGNS,"rect");
+  c.setAttribute("x", -wRect/2); c.setAttribute("y", -hRect/2);
+  c.setAttribute("width", wRect); c.setAttribute("height", hRect);
+  c.setAttribute("rx", hRect/2); c.setAttribute("ry", hRect/2);
+  c.setAttribute("fill", CAT[n.cat].color);
+  const t=document.createElementNS(SVGNS,"text");
+  t.setAttribute("text-anchor","middle"); t.setAttribute("dominant-baseline","central");
+  t.setAttribute("fill","#fff"); t.textContent=n.id;
+  g.appendChild(c); g.appendChild(t); svg.appendChild(g);
+  g.addEventListener("click",()=>showInfo(n));
+  return {n,g,c,t,w:wRect,h:hRect};
+});
+
+function showInfo(n){
+  const info=document.getElementById("info");
+  const rel = LINKS.filter(([s,t])=>s===n.id||t===n.id)
+    .map(([s,t])=> s===n.id?t:s);
+  const kindTag = n.kind? `<span class="tag" style="background:#34495e;margin-left:6px">${n.kind}</span>`:"";
+  info.innerHTML=`<span class="tag" style="background:${CAT[n.cat].color}">${CAT[n.cat].name}</span>${kindTag}
+    <h4>${n.id}</h4><div>${n.d}</div>
+    <div style="margin-top:6px;color:var(--muted);font-size:12px">关联：${rel.map(r=>`<b>${r}</b>`).join(" · ")||"—"}</div>`;
+}
+
+// 力导模拟
+let dragging=null;
+let forceIdle=false; // 力导稳定后休眠：消除无谓的缓慢漂移
+// 线段相交检测（用于交叉惩罚：两线段真实交叉时返回 true）
+function cross3(ox,oy,ax,ay,bx,by){ return (ax-ox)*(by-oy)-(ay-oy)*(bx-ox); }
+function segCross(ax,ay,bx,by,cx,cy,dx,dy){
+  const d1=cross3(cx,cy,dx,dy,ax,ay), d2=cross3(cx,cy,dx,dy,bx,by);
+  const d3=cross3(ax,ay,bx,by,cx,cy), d4=cross3(ax,ay,bx,by,dx,dy);
+  return ((d1>0&&d2<0)||(d1<0&&d2>0)) && ((d3>0&&d4<0)||(d3<0&&d4>0));
+}
+// 力导物理（单步）：斥力 + 边引力 + 向心力 + 阻尼位移 + 边界
+function forceStep(){
+  // 斥力
+  for(let i=0;i<NODES.length;i++)for(let j=i+1;j<NODES.length;j++){
+    const a=pos[NODES[i].id],b=pos[NODES[j].id];
+    let dx=a.x-b.x,dy=a.y-b.y, d2=dx*dx+dy*dy+0.01, d=Math.sqrt(d2);
+    const f=3400/d2; const fx=dx/d*f, fy=dy/d*f;
+    a.vx+=fx; a.vy+=fy; b.vx-=fx; b.vy-=fy;
+  }
+  // 引力（边）
+  LINKS.forEach(([s,t])=>{
+    const a=pos[s],b=pos[t]; let dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)+0.01;
+    const f=(d-120)*0.017; const fx=dx/d*f, fy=dy/d*f;
+    a.vx+=fx;a.vy+=fy;b.vx-=fx;b.vy-=fy;
+  });
+  // 向心力（各向异性）：横向弱 → 继续铺满宽幅；纵向略强 → 把节点拉回中部，避免上下贴边
+  NODES.forEach(n=>{const p=pos[n.id]; p.vx+=(W/2-p.x)*0.0008; p.vy+=(H/2-p.y)*0.003;});
+  // 竖向柔性墙排斥：节点接近上下边沿时温和往回推，不再被 clamp 钉死成硬边带
+  const BAND=120;
+  NODES.forEach(n=>{const p=pos[n.id];
+    if(p.y<M+BAND) p.vy+=(M+BAND-p.y)*0.06;
+    else if(p.y>H-M-BAND) p.vy-=(p.y-(H-M-BAND))*0.06;});
+  // 交叉惩罚：主动解开连线交叉——把「减少交叉」变成显式约束倾向
+  // 对每对不共享节点、且线段真实相交的边，把 4 个端点沿对方边中点方向互相推开
+  const E=LINKS.length;
+  for(let i=0;i<E;i++){
+    const a=pos[LINKS[i][0]], b=pos[LINKS[i][1]];
+    for(let j=i+1;j<E;j++){
+      const c=pos[LINKS[j][0]], d=pos[LINKS[j][1]];
+      if(LINKS[i][0]===LINKS[j][0]||LINKS[i][0]===LINKS[j][1]||
+         LINKS[i][1]===LINKS[j][0]||LINKS[i][1]===LINKS[j][1]) continue; // 共享节点的边不算交叉
+      if(segCross(a.x,a.y,b.x,b.y,c.x,c.y,d.x,d.y)){
+        const mx=(c.x+d.x)*0.5, my=(c.y+d.y)*0.5;   // 另一对边的中心
+        const nx=(a.x+b.x)*0.5, ny=(a.y+b.y)*0.5;
+        const k=0.00006; // 交叉惩罚力系数（温和，避免过度抖动）
+        a.vx+=(a.x-mx)*k; a.vy+=(a.y-my)*k;
+        b.vx+=(b.x-mx)*k; b.vy+=(b.y-my)*k;
+        c.vx+=(c.x-nx)*k; c.vy+=(c.y-ny)*k;
+        d.vx+=(d.x-nx)*k; d.vy+=(d.y-ny)*k;
+      }
+    }
+  }
+  // 更新
+  NODES.forEach(n=>{
+    const p=pos[n.id]; if(dragging===n.id)return;
+    p.vx*=0.85;p.vy*=0.85; p.x+=p.vx;p.y+=p.vy;
+    p.x=Math.max(M,Math.min(W-M,p.x)); p.y=Math.max(M,Math.min(H-M,p.y));
+  });
+  // 胶囊碰撞分离：重叠的节点沿「最小穿透轴」互相推开（位置约束，非速度）。
+  // 作用：节点加宽成胶囊后，主动避免文字框重叠；拖拽时联动邻居也让位。
+  for(let i=0;i<NODES.length;i++)for(let j=i+1;j<NODES.length;j++){
+    const a=pos[NODES[i].id], b=pos[NODES[j].id];
+    const dx=b.x-a.x, dy=b.y-a.y, ox=(halfW[NODES[i].id]+halfW[NODES[j].id])-Math.abs(dx), oy=22-Math.abs(dy);
+    if(ox>0&&oy>0){
+      if(ox<oy){ const s=(dx>=0?1:-1)*ox*0.5; if(NODES[i].id!==dragging)a.x-=s; if(NODES[j].id!==dragging)b.x+=s; }
+      else { const s=(dy>=0?1:-1)*oy*0.5; if(NODES[i].id!==dragging)a.y-=s; if(NODES[j].id!==dragging)b.y+=s; }
+    }
+  }
+}
+// 预结算：同步跑若干步，把布局先算到稳定态，避免「从散点飞拢」的加载观感
+function settleForce(iter){ for(let k=0;k<iter;k++) forceStep(); }
+
+function tick(){
+  if(mode==="force"){
+    if(!forceIdle){ forceStep();
+      // 稳定后休眠：当整体动能足够小（且无拖拽），停止步进 → 消除无谓的缓慢漂移
+      let ke=0; NODES.forEach(n=>{const p=pos[n.id]; ke+=p.vx*p.vx+p.vy*p.vy;});
+      if(ke<0.05 && !dragging) forceIdle=true;
+    }
+  }
+  else if(mode==="dim"){
+    // 维度视图：每节点被弹簧拉回「随时间轻微摆动的家位置」(hx+风摆, hy+风摆)，
+    // 呈现风吹树叶般的规律错落摆动（平滑正弦、相位错落、非白噪声、非行军），
+    // + 拖拽时边拉力联动 + 纵向边界限制。
+    const t = performance.now()/1000;   // 真实时间 → 平滑摆动，无白噪声
+    const wind = Math.sin(t*0.35) * 1.6;     // 极缓慢的全局「风」：所有节点共享、轻微同向，像一阵风偶尔掠过
+    const windY = Math.cos(t*0.27) * 1.2;
+    NODES.forEach(n=>{
+      const p=pos[n.id]; if(dragging===n.id)return;
+      if(p.hx==null) return;
+      // 局部叶摆（独立相位、错落）＋ 极弱全局风（整体律动但不整齐，非行军）
+      const ox = Math.sin(t*p.wf + p.phase) * 4 + wind;
+      const oy = Math.cos(t*p.wf*0.8 + p.phase*1.3) * 3 + windY;
+      p.vx += ((p.hx+ox) - p.x) * 0.03;   // 回家弹簧（拉向摆动的家 → 柔和跟随）
+      p.vy += ((p.hy+oy) - p.y) * 0.03;
+    });
+    // —— 拖拽联动：被拖节点通过边弹簧带动相连节点（仅拖拽时叠加） ——
+    if(dragging){
+      LINKS.forEach(([s,t])=>{
+        const a=pos[s],b=pos[t];
+        let dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)+0.01;
+        const f=(d-70)*0.03; const fx=dx/d*f, fy=dy/d*f;
+        if(s===dragging){ a.vx+=fx;a.vy+=fy; b.vx-=fx;b.vy-=fy; }
+        else if(t===dragging){ a.vx-=fx;a.vy-=fy; b.vx+=fx;b.vy+=fy; }
+      });
+    }
+    // —— 阻尼 + 位移 + 边界 ——
+    NODES.forEach(n=>{
+      const p=pos[n.id]; if(dragging===n.id)return;
+      p.vx *= 0.88; p.vy *= 0.88;    // 阻尼（欠阻尼 → 轻微回弹）
+      p.x += p.vx; p.y += p.vy;
+      // 纵向（及横向）边界限制：不让节点飞出画布
+      p.x=Math.max(20,Math.min(W-20,p.x)); p.y=Math.max(20,Math.min(H-20,p.y));
+    });
+  }
+  nodeEls.forEach(({n,g})=>{const p=pos[n.id]; g.setAttribute("transform",`translate(${p.x},${p.y})`);});
+  linkEls.forEach(({s,t,el})=>{el.setAttribute("x1",pos[s].x);el.setAttribute("y1",pos[s].y);
+    el.setAttribute("x2",pos[t].x);el.setAttribute("y2",pos[t].y);});
+  requestAnimationFrame(tick);
+}
+// 拖拽
+nodeEls.forEach(({n,g})=>{
+  g.addEventListener("mousedown",e=>{dragging=n.id; forceIdle=false;});
+});
+svg.addEventListener("mousemove",e=>{
+  if(!dragging)return;
+  const r=svg.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*H;
+  pos[dragging].x=x;pos[dragging].y=y;pos[dragging].vx=0;pos[dragging].vy=0;
+});
+window.addEventListener("mouseup",()=>dragging=null);
+
+/* ---------- 维度视图：按层次分列，保留连线 ---------- */
+function drawDimHeaders(cats, marginX, colW, y){
+  if(!dimGroup){ dimGroup=document.createElementNS(SVGNS,"g"); svg.appendChild(dimGroup); }
+  while(dimGroup.firstChild) dimGroup.removeChild(dimGroup.firstChild);
+  cats.forEach((c,ci)=>{
+    const cx=marginX+colW*(ci+0.5);
+    const t=document.createElementNS(SVGNS,"text");
+    t.setAttribute("x",cx); t.setAttribute("y",y);
+    t.setAttribute("text-anchor","middle");
+    t.setAttribute("font-size","13"); t.setAttribute("font-weight","700");
+    t.setAttribute("fill","#2c3e50");
+    const cnt=NODES.filter(x=>x.cat===c).length;
+    t.textContent=`${CAT[c].name} (${cnt})`;
+    dimGroup.appendChild(t);
+  });
+}
+function setDimLayout(){
+  const cats=DIM_ORDER.filter(c=>NODES.some(n=>n.cat===c));
+  const n=cats.length;
+  const topY=46, botY=20, marginX=70;
+  const colW=(W-marginX*2)/n;
+  const maxCount=Math.max.apply(null, cats.map(c=>NODES.filter(x=>x.cat===c).length));
+  const dimH=Math.max(520, maxCount*30+topY+botY);
+  H=dimH;
+  svg.setAttribute("viewBox",`0 0 ${W} ${dimH}`);
+  svg.style.height=dimH+"px";
+  cats.forEach((c,ci)=>{
+    const colNodes=NODES.filter(x=>x.cat===c);
+    const cx=marginX+colW*(ci+0.5);
+    const step=colNodes.length>0? (dimH-topY-botY)/colNodes.length : 0;
+    colNodes.forEach((nd,ki)=>{
+      const hx=cx, hy=topY+(ki+0.5)*step;
+      const p=pos[nd.id];
+      p.hx=hx; p.hy=hy;   // 记下「家」位置，弹簧回弹用
+      p.phase=Math.random()*Math.PI*2;       // 各节点独立相位 → 错落摆动（非行军）
+      p.wf=0.5+Math.random()*0.5;            // 摆动频率系数：统一基调 + 微差 → 像风吹树叶
+      p.vx=0; p.vy=0;      // 保留当前 x/y → 进入维度时从原位置弹性弹入列
+    });
+  });
+  drawDimHeaders(cats, marginX, colW, topY-30);
+  mode="dim";
+}
+function setForceLayout(){
+  H=520;
+  svg.setAttribute("viewBox",`0 0 ${W} 520`);
+  svg.style.height="520px";
+  if(dimGroup) while(dimGroup.firstChild) dimGroup.removeChild(dimGroup.firstChild);
+  settleForce(800);   // 切回力导前先同步算到稳定态（含交叉惩罚，充分解开交叉）
+  forceIdle=false;
+  mode="force";
+}
+const modeBtn=document.getElementById("modeBtn");
+const modeHint=document.getElementById("modeHint");
+modeBtn.addEventListener("click",()=>{
+  if(mode==="force"){
+    setDimLayout();
+    modeBtn.textContent="力导视图"; modeBtn.classList.add("active");
+    modeHint.textContent="当前：维度视图（按层次分列，连线保留；可拖拽，松手后弹性回弹）";
+  }else{
+    setForceLayout();
+    modeBtn.textContent="维度视图"; modeBtn.classList.remove("active");
+    modeHint.textContent="当前：力导布局（自由聚散）";
+  }
+});
+settleForce(800);   // 首屏预结算：力导视图直接以稳定态呈现，并充分解开连线交叉
+forceIdle=false;
+tick();
+
+/* ---------- 导航计数 ---------- */
+[["core","n1"],["board","n2"],["iface","n3"],["hw","n4"],["peri","n5"],["sw","n6"],["tool","n7"],["app","n8"]]
+  .forEach(([c,el])=>document.getElementById(el).textContent=NODES.filter(n=>n.cat===c).length);
+
+/* ---------- 搜索高亮 ---------- */
+document.getElementById("q").addEventListener("input",function(){
+  const v=this.value.trim().toLowerCase();
+  document.querySelectorAll("main *").forEach(()=>{});
+  const blocks=document.querySelectorAll("section");
+  blocks.forEach(s=>{
+    const txt=s.textContent.toLowerCase();
+    const hit=v===""||txt.includes(v);
+    s.style.display=hit?"":"none";
+  });
+  if(v){
+    nodeEls.forEach(({n,g,c,t})=>{
+      const hit=n.id.toLowerCase().includes(v)||n.d.toLowerCase().includes(v);
+      c.setAttribute("opacity",hit?1:0.15); t.setAttribute("opacity",hit?1:0.15);
+      g.style.display=hit?"":"none";
+    });
+    linkEls.forEach(l=>l.el.setAttribute("opacity",0.05));
+  }else{
+    nodeEls.forEach(({g,c,t})=>{c.setAttribute("opacity",1);t.setAttribute("opacity",1);g.style.display="";});
+    linkEls.forEach(l=>l.el.setAttribute("opacity",1));
+  }
+});
+
+/* ---------- 复制按钮 ---------- */
+document.querySelectorAll(".copy").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const code=btn.parentElement.querySelector("pre").innerText;
+    navigator.clipboard.writeText(code).then(()=>{
+      btn.textContent="已复制"; setTimeout(()=>btn.textContent="复制",1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

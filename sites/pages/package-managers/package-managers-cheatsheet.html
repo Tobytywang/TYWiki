@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>包管理器命令速查手册</title>
+<style>
+:root{
+  --bg:#ffffff; --bg2:#fafaf9; --bg3:#f5f5f4;
+  --line:#e7e5e4; --line2:#d6d3d1;
+  --tx:#1c1917; --tx2:#57534e; --tx3:#78716c;
+  --blue:#185fa5; --blue-bg:#e6f1fb; --blue-bg2:#f2f8fd;
+  --amber:#854f0b; --amber-bg:#faeeda;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.65}
+.sb{position:fixed;top:0;left:0;width:236px;height:100vh;overflow-y:auto;
+  background:var(--bg2);border-right:1px solid var(--line);padding:20px 0}
+.sb h1{font-size:15px;font-weight:500;margin:0 20px 4px}
+.sb .sub{font-size:12px;color:var(--tx3);margin:0 20px 16px}
+.sb a{display:block;padding:6px 20px;color:var(--tx2);text-decoration:none;font-size:13px;
+  border-left:2px solid transparent}
+.sb a:hover{background:var(--bg3);color:var(--tx)}
+.sb a.on{background:var(--blue-bg);color:var(--blue);border-left-color:var(--blue);font-weight:500}
+.sb .grp{font-size:11px;color:var(--tx3);margin:14px 20px 4px;letter-spacing:.04em}
+main{margin-left:236px;padding:0 0 80px}
+.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 32px;
+  display:flex;gap:14px;align-items:center}
+.top input{flex:1;max-width:420px;padding:8px 12px;font-size:13px;
+  border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--tx);outline:none}
+.top input:focus{border-color:var(--blue)}
+.top .cnt{font-size:12px;color:var(--tx3)}
+.wrap{padding:0 32px;max-width:1180px}
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+section:last-child{border-bottom:none}
+h2{font-size:19px;font-weight:500;margin:0 0 6px;scroll-margin-top:64px}
+h3{font-size:14px;font-weight:500;margin:26px 0 8px;color:var(--tx);
+  padding:5px 10px;background:var(--bg3);border-radius:6px;display:inline-block}
+h3:first-of-type{margin-top:14px}
+.lead{color:var(--tx2);font-size:13.5px;margin:0 0 4px}
+.cli{display:grid;grid-template-columns:330px 50px 1fr;gap:10px;align-items:baseline;
+  padding:6px 0;border-bottom:1px solid #f5f5f4}
+.cli code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);color:#0c0a09;
+  padding:3px 7px;border-radius:5px;display:inline-block;word-break:break-all}
+.cli .nt{font-size:13px;color:var(--tx2)}
+.cp{font-size:11px;padding:2px 6px;border:1px solid var(--line2);border-radius:5px;
+  background:var(--bg);color:var(--tx3);cursor:pointer;font-family:inherit}
+.cp:hover{border-color:var(--blue);color:var(--blue)}
+.cp.done{border-color:var(--blue);color:var(--blue)}
+.na{color:var(--tx3);font-style:italic;font-size:12.5px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+.tbl th{background:var(--bg3);text-align:left;padding:8px 10px;font-weight:500;
+  border-bottom:1px solid var(--line2);white-space:nowrap;position:sticky;top:0}
+.tbl td{padding:7px 10px;border-bottom:1px solid #f5f5f4;vertical-align:top}
+.tbl td:first-child{white-space:nowrap;color:var(--tx2);font-size:12px}
+.tbl td:not(:first-child){font-family:var(--mono)}
+.tbl tbody tr:hover{background:var(--blue-bg2)}
+.tbl .na{font-family:inherit}
+.box{background:var(--blue-bg2);border:1px solid #b5d4f4;border-radius:8px;padding:12px 16px;
+  font-size:13px;color:var(--tx2);margin:14px 0}
+.wn{background:var(--amber-bg);border:1px solid #fac775;border-radius:8px;padding:12px 16px;
+  font-size:13px;color:#633806;margin:14px 0}
+.box b,.wn b{color:var(--tx)}
+.box ul,.wn ul{margin:6px 0 0;padding-left:20px}
+.box li,.wn li{margin:3px 0}
+.wn .t{font-weight:500;color:#633806}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin:10px 0}
+.kv .k{font-family:var(--mono);font-size:12.5px;color:var(--tx)}
+.kv .v{color:var(--tx2)}
+.pf{font-family:var(--mono);font-size:12.5px;background:var(--bg3);padding:1px 5px;
+  border-radius:4px;color:#0c0a09}
+table.acct{border-collapse:collapse;font-size:13px}
+table.acct td,table.acct th{padding:6px 14px;border-bottom:1px solid var(--line);text-align:left}
+table.acct th{background:var(--bg3);font-weight:500}
+table.acct td.n{font-family:var(--mono);text-align:right}
+</style>
+</head>
+<body>
+
+<aside class="sb">
+  <h1>包管理器命令速查</h1>
+  <p class="sub">8 组工具 × 9 类动作</p>
+  <div class="grp">总纲</div>
+  <a href="#overview">总览与阅读须知</a>
+  <a href="#matrix">横向速查对照表</a>
+  <div class="grp">系统级（OS 层）</div>
+  <a href="#debian">一、Debian · dpkg/apt</a>
+  <a href="#rhel">二、RHEL · rpm/yum/dnf</a>
+  <a href="#arch">三、Arch · pacman/yay</a>
+  <a href="#suse">四、SUSE · rpm/zypper</a>
+  <a href="#alpine">五、Alpine · apk</a>
+  <a href="#brew">六、macOS · Homebrew</a>
+  <div class="grp">语言生态层</div>
+  <a href="#npm">七、JS/TS · npm/pnpm</a>
+  <a href="#pip">八、Python · pip/uv</a>
+  <div class="grp">收尾</div>
+  <a href="#pitfall">九、跨工具混用陷阱</a>
+  <a href="#acct">十、数量账与口径</a>
+</aside>
+
+<main>
+<div class="top">
+  <input id="q" type="search" placeholder="搜索命令或说明，如：反向查询 / autoremove / provides">
+  <span class="cnt" id="stat"></span>
+</div>
+<div class="wrap">
+
+<section id="overview">
+<h2>总览与阅读须知</h2>
+<p class="lead">本手册覆盖 <b>8 个工具组</b>、<b>9 类动作</b>。核心用途是跨工具迁移：你记得 Debian 怎么干，就能一眼查到 RHEL / Arch / SUSE 的等价命令。</p>
+
+<h3>先分清三层，否则会误判</h3>
+<div class="kv">
+  <span class="k">底层包工具</span><span class="v"><b>dpkg</b> / <b>rpm</b> —— 只负责把 .deb / .rpm 拆进系统，<b>不解决依赖</b>。装完缺依赖要另行补</span>
+  <span class="k">前端包管理器</span><span class="v"><b>apt</b> / <b>dnf</b> / <b>yum</b> / <b>zypper</b> / <b>pacman</b> / <b>apk</b> / <b>brew</b> —— 拉仓库元数据、解依赖、管事务。日常用的是这一层</span>
+  <span class="k">语言生态管理器</span><span class="v"><b>npm</b> / <b>pnpm</b> / <b>pip</b> / <b>uv</b> —— 装进项目目录或语言运行时，<b>不进系统目录、不进 dpkg/rpm 清单</b></span>
+</div>
+<div class="box">
+  <b>由此产生两个必须记住的口径差异：</b>
+  <ul>
+    <li><b>A05 反向查询</b>在语言级<b>整体不适用</b>。npm/pip 的包不进系统清单，所以没有"某个文件属于哪个包"这种查询。表中该格已标注，并给出替代手段。</li>
+    <li><b>A03 升级</b>同名不同义。<code>apt upgrade</code> = 升到仓库最新；<code>npm update</code> = 在 lockfile 约束内升。语言级另有 lockfile 概念（package-lock.json / uv.lock），系统级没有。</li>
+    <li><b>A01 安装</b>在语言级会<b>修改项目文件</b>（package.json / pyproject.toml + lockfile），系统级不会。这是两者最容易被混淆的地方。</li>
+  </ul>
+</div>
+
+<h3>动作清单与被剔除的部分</h3>
+<table class="acct">
+  <tr><th>编号</th><th>动作</th><th>编号</th><th>动作</th></tr>
+  <tr><td class="n">A01</td><td>安装</td><td class="n">A06</td><td>搜索仓库</td></tr>
+  <tr><td class="n">A02</td><td>卸载（含清配置 / 清孤儿）</td><td class="n">A07</td><td>清理</td></tr>
+  <tr><td class="n">A03</td><td>升级（刷新 / 单个 / 全量 / 大版本）</td><td class="n">A08</td><td>依赖分析</td></tr>
+  <tr><td class="n">A04</td><td>查询已装（列表 / 详情 / 文件清单）</td><td class="n">A09</td><td>源管理</td></tr>
+  <tr><td class="n">A05</td><td>反向查询（文件/命令归属哪个包）</td><td class="n">A10</td><td><s>回滚与版本锁定</s> —— 按需求剔除</td></tr>
+</table>
+<div class="wn">
+  <span class="t">关于 A10：</span>回滚与版本锁定是各家差异最大的一处，按要求本手册不展开。留个索引，哪天需要直接查这四个：<code>dnf history undo &lt;id&gt;</code>、<code>apt-mark hold P</code>、<code>zypper addlock P</code>、pacman 无原生支持需手动降级（<code>pacman -U /var/cache/pacman/pkg/P-old.pkg.tar.zst</code>）。
+</div>
+
+<h3>占位符约定</h3>
+<div class="kv">
+  <span class="k">P</span><span class="v">包名，如 nginx</span>
+  <span class="k">K</span><span class="v">搜索关键词</span>
+  <span class="k">F</span><span class="v">文件绝对路径，如 /usr/sbin/nginx</span>
+  <span class="k">C</span><span class="v">命令名，如 nginx</span>
+</div>
+</section>
+
+<section id="matrix">
+<h2>横向速查对照表</h2>
+<p class="lead">每格只放一条<b>最常用</b>的命令，用来横向迁移。细节展开在各工具自己的章节。</p>
+<table class="tbl">
+<thead><tr><th>动作</th><th>Debian</th><th>RHEL</th><th>Arch</th><th>SUSE</th><th>Alpine</th><th>macOS</th></tr></thead>
+<tbody>
+<tr><td>A01 安装</td><td>apt install P</td><td>dnf install P</td><td>pacman -S P</td><td>zypper in P</td><td>apk add P</td><td>brew install P</td></tr>
+<tr><td>A01 指定版本</td><td>apt install P=1.24</td><td>dnf install P-1.24</td><td>pacman -U 本地包</td><td>zypper in P-1.24</td><td>apk add P=1.24-r0</td><td>brew install P@1.24</td></tr>
+<tr><td>A01 装本地文件</td><td>apt install ./P.deb</td><td>dnf install ./P.rpm</td><td>pacman -U P.tar.zst</td><td>zypper in ./P.rpm</td><td class="na">—</td><td class="na">—</td></tr>
+<tr><td>A01 底层直装</td><td>dpkg -i P.deb</td><td>rpm -ivh P.rpm</td><td class="na">—</td><td>rpm -ivh P.rpm</td><td class="na">—</td><td class="na">—</td></tr>
+<tr><td>A02 卸载（留配置）</td><td>apt remove P</td><td>dnf remove P</td><td>pacman -R P</td><td>zypper rm P</td><td>apk del P</td><td>brew uninstall P</td></tr>
+<tr><td>A02 卸载（清配置）</td><td>apt purge P</td><td class="na">无原生</td><td>pacman -Rns P</td><td class="na">无原生</td><td class="na">无原生</td><td>brew uninstall --zap P</td></tr>
+<tr><td>A02 清孤儿</td><td>apt autoremove</td><td>dnf autoremove</td><td>pacman -Rns $(pacman -Qtdq)</td><td>zypper rm -u P</td><td class="na">无原生</td><td>brew autoremove</td></tr>
+<tr><td>A03 刷新索引</td><td>apt update</td><td>dnf check-update</td><td>pacman -Sy</td><td>zypper ref</td><td>apk update</td><td>brew update</td></tr>
+<tr><td>A03 全部升级</td><td>apt upgrade</td><td>dnf upgrade</td><td>pacman -Syu</td><td>zypper up</td><td>apk upgrade</td><td>brew upgrade</td></tr>
+<tr><td>A03 大版本升级</td><td>apt full-upgrade</td><td>dnf system-upgrade</td><td class="na">滚动更新，无此概念</td><td>zypper dup</td><td class="na">滚动，改仓库</td><td class="na">—</td></tr>
+<tr><td>A03 升单个</td><td>apt install --only-upgrade P</td><td>dnf upgrade P</td><td>pacman -S P</td><td>zypper up P</td><td>apk upgrade P</td><td>brew upgrade P</td></tr>
+<tr><td>A04 列出已装</td><td>apt list --installed</td><td>dnf list installed</td><td>pacman -Q</td><td>zypper se -i</td><td>apk info</td><td>brew list</td></tr>
+<tr><td>A04 单个详情</td><td>apt show P</td><td>dnf info P</td><td>pacman -Qi P</td><td>zypper info P</td><td>apk info P</td><td>brew info P</td></tr>
+<tr><td>A04 文件清单</td><td>dpkg -L P</td><td>rpm -ql P</td><td>pacman -Ql P</td><td>rpm -ql P</td><td>apk info -L P</td><td>brew list P</td></tr>
+<tr><td>A05 文件归属</td><td>dpkg -S F</td><td>rpm -qf F</td><td>pacman -Qo F</td><td>rpm -qf F</td><td>apk info --who-owns F</td><td class="na">不适用</td></tr>
+<tr><td>A05 命令来源</td><td>apt-file search C</td><td>dnf provides '*/C'</td><td>pacman -F C</td><td>zypper wp C</td><td>apk info --who-owns $(which C)</td><td class="na">不适用</td></tr>
+<tr><td>A06 搜索仓库</td><td>apt search K</td><td>dnf search K</td><td>pacman -Ss K</td><td>zypper se K</td><td>apk search K</td><td>brew search K</td></tr>
+<tr><td>A06 搜已装</td><td>dpkg -l | grep K</td><td>rpm -qa | grep K</td><td>pacman -Qs K</td><td>rpm -qa | grep K</td><td>apk info | grep K</td><td>brew list | grep K</td></tr>
+<tr><td>A07 清缓存</td><td>apt clean</td><td>dnf clean all</td><td>pacman -Sc</td><td>zypper cc</td><td>apk cache clean</td><td>brew cleanup</td></tr>
+<tr><td>A08 正向依赖</td><td>apt-cache depends P</td><td>dnf repoquery --requires P</td><td>pactree P</td><td>zypper info --requires P</td><td>apk info -R P</td><td>brew deps P</td></tr>
+<tr><td>A08 反向依赖</td><td>apt-cache rdepends P</td><td>dnf repoquery --whatrequires P</td><td>pactree -r P</td><td>zypper se --requires P</td><td>apk info -r P</td><td>brew uses P --installed</td></tr>
+<tr><td>A08 找孤儿</td><td>apt-mark showauto</td><td class="na">无原生</td><td>pacman -Qtdq</td><td>zypper packages --orphaned</td><td class="na">无原生</td><td class="na">—</td></tr>
+<tr><td>A09 列源</td><td>apt-cache policy</td><td>dnf repolist</td><td>pacman-conf --repo-list</td><td>zypper lr</td><td>cat /etc/apk/repositories</td><td>brew tap</td></tr>
+<tr><td>A09 加源</td><td>add-apt-repository ppa:X</td><td>dnf config-manager --add-repo URL</td><td>编辑 pacman.conf</td><td>zypper ar URL alias</td><td>编辑 repositories</td><td>brew tap U/R</td></tr>
+<tr><td>A09 临时用某源</td><td class="na">—</td><td>dnf --enablerepo=X</td><td class="na">—</td><td>zypper in --from X P</td><td>apk add --repository URL P</td><td class="na">—</td></tr>
+<tr><td>A09 源优先级</td><td>/etc/apt/preferences.d/</td><td>repo 文件 priority=N</td><td>pacman.conf 顺序</td><td>zypper mr -p 90 X</td><td>仓库文件顺序</td><td class="na">无</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="debian">
+<h2>一、Debian 系 · dpkg / apt</h2>
+<p class="lead">适用 Debian / Ubuntu / Mint / Kali。<b>dpkg</b> 是底层（不解决依赖），<b>apt</b> 是日常用的前端。apt 面向交互，<b>apt-get / apt-cache</b> 面向脚本（输出格式稳定、可解析）。</p>
+
+<h3>A01 安装</h3>
+<div class="cli"><code>apt install nginx</code><button class="cp">复制</button><span class="nt">安装并自动解决依赖</span></div>
+<div class="cli"><code>apt install nginx=1.24.0-2ubuntu1</code><button class="cp">复制</button><span class="nt">装指定版本，版本串先用 <span class="pf">apt-cache policy nginx</span> 查</span></div>
+<div class="cli"><code>apt install ./nginx_1.24.deb</code><button class="cp">复制</button><span class="nt">装本地 .deb，且自动补齐依赖（dpkg -i 做不到）</span></div>
+<div class="cli"><code>dpkg -i nginx_1.24.deb</code><button class="cp">复制</button><span class="nt">底层直装，缺依赖会报错中断，需随后 <span class="pf">apt -f install</span></span></div>
+<div class="cli"><code>apt -f install</code><button class="cp">复制</button><span class="nt">修复断掉的依赖关系，dpkg -i 之后必跑</span></div>
+
+<h3>A02 卸载</h3>
+<div class="cli"><code>apt remove nginx</code><button class="cp">复制</button><span class="nt">卸载包体，保留 /etc 下的配置</span></div>
+<div class="cli"><code>apt purge nginx</code><button class="cp">复制</button><span class="nt">卸载并删除配置文件，等价 <span class="pf">apt remove --purge nginx</span></span></div>
+<div class="cli"><code>dpkg -r nginx</code><button class="cp">复制</button><span class="nt">底层卸载，留配置</span></div>
+<div class="cli"><code>dpkg -P nginx</code><button class="cp">复制</button><span class="nt">底层卸载并清配置</span></div>
+<div class="cli"><code>apt autoremove</code><button class="cp">复制</button><span class="nt">删除作为依赖装进来、现在已无包需要的包</span></div>
+<div class="cli"><code>apt autoremove --purge</code><button class="cp">复制</button><span class="nt">同上，且一并清配置</span></div>
+
+<h3>A03 升级</h3>
+<div class="cli"><code>apt update</code><button class="cp">复制</button><span class="nt">只刷新仓库索引，不升级任何包</span></div>
+<div class="cli"><code>apt upgrade</code><button class="cp">复制</button><span class="nt">升级全部，但绝不删除已有包</span></div>
+<div class="cli"><code>apt full-upgrade</code><button class="cp">复制</button><span class="nt">升级全部，允许为解依赖而删除包，跨版本时用</span></div>
+<div class="cli"><code>apt install --only-upgrade nginx</code><button class="cp">复制</button><span class="nt">只升这一个包</span></div>
+<div class="cli"><code>apt update &amp;&amp; apt upgrade -y</code><button class="cp">复制</button><span class="nt">打补丁的标准两步</span></div>
+
+<h3>A04 查询已装</h3>
+<div class="cli"><code>apt list --installed</code><button class="cp">复制</button><span class="nt">列出全部已装包</span></div>
+<div class="cli"><code>apt list --installed | grep nginx</code><button class="cp">复制</button><span class="nt">过滤查找</span></div>
+<div class="cli"><code>apt show nginx</code><button class="cp">复制</button><span class="nt">包详情：版本、依赖、描述、来源仓库</span></div>
+<div class="cli"><code>dpkg -l</code><button class="cp">复制</button><span class="nt">列出全部及状态标记，<span class="pf">ii</span>=正常已装，<span class="pf">rc</span>=已卸载但留配置</span></div>
+<div class="cli"><code>dpkg -s nginx</code><button class="cp">复制</button><span class="nt">已装包的详细状态</span></div>
+<div class="cli"><code>dpkg -L nginx</code><button class="cp">复制</button><span class="nt">这个包装了哪些文件、落在哪些路径</span></div>
+
+<h3>A05 反向查询</h3>
+<div class="cli"><code>dpkg -S /usr/sbin/nginx</code><button class="cp">复制</button><span class="nt">这个文件路径属于哪个包</span></div>
+<div class="cli"><code>dpkg -S $(which nginx)</code><button class="cp">复制</button><span class="nt">这条命令属于哪个包</span></div>
+<div class="cli"><code>apt-file search nginx</code><button class="cp">复制</button><span class="nt">查<b>未安装</b>的包里谁提供这个路径，需先 <span class="pf">apt install apt-file &amp;&amp; apt-file update</span></span></div>
+
+<h3>A06 搜索</h3>
+<div class="cli"><code>apt search nginx</code><button class="cp">复制</button><span class="nt">按包名 + 描述搜索</span></div>
+<div class="cli"><code>apt-cache search nginx</code><button class="cp">复制</button><span class="nt">同上，脚本里用这个（输出格式稳定）</span></div>
+<div class="cli"><code>apt-cache policy nginx</code><button class="cp">复制</button><span class="nt">看候选版本、已装版本与来源仓库</span></div>
+
+<h3>A07 清理</h3>
+<div class="cli"><code>apt clean</code><button class="cp">复制</button><span class="nt">清空 /var/cache/apt/archives 下全部 .deb</span></div>
+<div class="cli"><code>apt autoclean</code><button class="cp">复制</button><span class="nt">只删仓库里已不存在的旧 .deb</span></div>
+<div class="cli"><code>apt autoremove</code><button class="cp">复制</button><span class="nt">删不再被需要的依赖</span></div>
+
+<h3>A08 依赖分析</h3>
+<div class="cli"><code>apt-cache depends nginx</code><button class="cp">复制</button><span class="nt">正向：它依赖什么</span></div>
+<div class="cli"><code>apt-cache rdepends nginx</code><button class="cp">复制</button><span class="nt">反向：谁依赖它</span></div>
+<div class="cli"><code>apt-cache rdepends --installed nginx</code><button class="cp">复制</button><span class="nt">只看已装的反向依赖，用来判断能不能安全删</span></div>
+<div class="cli"><code>apt-mark showmanual</code><button class="cp">复制</button><span class="nt">列出手动装的包，autoremove 不会动这些</span></div>
+<div class="cli"><code>apt-mark showauto</code><button class="cp">复制</button><span class="nt">列出作为依赖自动装进来的包</span></div>
+
+<h3>A09 源管理</h3>
+<div class="cli"><code>apt-cache policy</code><button class="cp">复制</button><span class="nt">列出全部源及各自优先级</span></div>
+<div class="cli"><code>/etc/apt/sources.list.d/*.list</code><button class="cp">复制</button><span class="nt">附加源目录，新源放这里，别改主文件</span></div>
+<div class="cli"><code>add-apt-repository ppa:nginx/stable</code><button class="cp">复制</button><span class="nt">Ubuntu 加 PPA，自动处理 GPG 与源条目</span></div>
+<div class="cli"><code>/etc/apt/preferences.d/</code><button class="cp">复制</button><span class="nt">放 pin 文件，控制版本与源的优先级</span></div>
+<div class="cli"><code>apt edit-sources</code><button class="cp">复制</button><span class="nt">编辑源（Ubuntu 22.04+ 的 deb822 格式），带语法校验</span></div>
+<div class="wn"><span class="t">apt-key 已废弃：</span>不要再 <code>apt-key add</code>。改用 sources.list 条目里的 <code>signed-by=/path/to/key.gpg</code> 指向具体密钥，避免一把密钥授信给所有源。</div>
+
+<div class="wn"><span class="t"> Debian / Ubuntu 特有坑：</span>
+<ul>
+<li>容器里必须写成一层：<code>RUN apt-get update &amp;&amp; apt-get install -y nginx &amp;&amp; rm -rf /var/lib/apt/lists/*</code>，否则索引留在镜像层里白占体积。</li>
+<li>脚本里用 <code>apt-get</code> 而不是 <code>apt</code>：apt 的输出格式会随版本变化，apt-get 保证稳定可解析。</li>
+<li>PPA 别加太多，多个 PPA 提供同名包时依赖冲突几乎无解。</li>
+</ul></div>
+</section>
+
+<section id="rhel">
+<h2>二、RHEL 系 · rpm / yum / dnf</h2>
+<p class="lead">适用 RHEL / CentOS / Rocky / Alma / Fedora / openEuler。<b>rpm</b> 是底层；<b>RHEL 7 及以前用 yum</b>，<b>RHEL 8+ 用 dnf</b>（RHEL 8 起 yum 只是 dnf 的软链接，行为一致）。RHEL 系最大的优势是有完整的事务历史。</p>
+
+<h3>A01 安装</h3>
+<div class="cli"><code>dnf install nginx</code><button class="cp">复制</button><span class="nt">安装并自动解决依赖</span></div>
+<div class="cli"><code>dnf install ./nginx-1.24.rpm</code><button class="cp">复制</button><span class="nt">装本地 .rpm 且自动补依赖（rpm -i 做不到）</span></div>
+<div class="cli"><code>dnf install nginx-1.24.0</code><button class="cp">复制</button><span class="nt">装指定版本</span></div>
+<div class="cli"><code>rpm -ivh nginx-1.24.rpm</code><button class="cp">复制</button><span class="nt">底层直装，不解决依赖</span></div>
+<div class="cli"><code>yum install nginx</code><button class="cp">复制</button><span class="nt">RHEL 7 / CentOS 7 上的写法，参数基本一致</span></div>
+<div class="cli"><code>dnf groupinstall "Development Tools"</code><button class="cp">复制</button><span class="nt">装包组（RHEL 系特有），<span class="pf">dnf grouplist</span> 看有哪些组</span></div>
+
+<h3>A02 卸载</h3>
+<div class="cli"><code>dnf remove nginx</code><button class="cp">复制</button><span class="nt">卸载，改动过的配置会留成 .rpmsave</span></div>
+<div class="cli"><code>dnf autoremove</code><button class="cp">复制</button><span class="nt">删无用的依赖包</span></div>
+<div class="cli"><code>rpm -e nginx</code><button class="cp">复制</button><span class="nt">底层卸载，若被其他包依赖会直接拒绝</span></div>
+
+<h3>A03 升级</h3>
+<div class="cli"><code>dnf check-update</code><button class="cp">复制</button><span class="nt">只检查有哪些可升级，不装</span></div>
+<div class="cli"><code>dnf upgrade</code><button class="cp">复制</button><span class="nt">升级全部</span></div>
+<div class="cli"><code>dnf upgrade nginx</code><button class="cp">复制</button><span class="nt">只升这一个包</span></div>
+<div class="cli"><code>dnf upgrade-minimal</code><button class="cp">复制</button><span class="nt">只升安全更新，不升功能版本（RHEL 8+）</span></div>
+<div class="cli"><code>dnf makecache</code><button class="cp">复制</button><span class="nt">刷新元数据缓存</span></div>
+<div class="cli"><code>dnf -y update</code><button class="cp">复制</button><span class="nt">老写法，update 是 upgrade 的别名</span></div>
+
+<h3>A04 查询已装</h3>
+<div class="cli"><code>dnf list installed</code><button class="cp">复制</button><span class="nt">列出全部已装</span></div>
+<div class="cli"><code>dnf info nginx</code><button class="cp">复制</button><span class="nt">包详情</span></div>
+<div class="cli"><code>rpm -qa</code><button class="cp">复制</button><span class="nt">列出全部已装（底层）</span></div>
+<div class="cli"><code>rpm -qa | grep nginx</code><button class="cp">复制</button><span class="nt">过滤查找，还可带 <span class="pf">--last</span> 按安装时间排序</span></div>
+<div class="cli"><code>rpm -qi nginx</code><button class="cp">复制</button><span class="nt">已装包详情</span></div>
+<div class="cli"><code>rpm -ql nginx</code><button class="cp">复制</button><span class="nt">文件清单</span></div>
+
+<h3>A05 反向查询</h3>
+<div class="cli"><code>rpm -qf /usr/sbin/nginx</code><button class="cp">复制</button><span class="nt">这个文件路径属于哪个包</span></div>
+<div class="cli"><code>rpm -qf $(which nginx)</code><button class="cp">复制</button><span class="nt">这条命令属于哪个包</span></div>
+<div class="cli"><code>dnf provides /usr/sbin/nginx</code><button class="cp">复制</button><span class="nt">查<b>未安装</b>的包里谁提供这个路径</span></div>
+<div class="cli"><code>dnf provides '*/nginx'</code><button class="cp">复制</button><span class="nt">按命令名搜，比拼全路径好用得多</span></div>
+
+<h3>A06 搜索</h3>
+<div class="cli"><code>dnf search nginx</code><button class="cp">复制</button><span class="nt">按名字 + 摘要搜索</span></div>
+<div class="cli"><code>dnf list available nginx</code><button class="cp">复制</button><span class="nt">看可安装版本</span></div>
+<div class="cli"><code>dnf list --showduplicates nginx</code><button class="cp">复制</button><span class="nt">列出仓库里所有可用版本，装旧版本前必查</span></div>
+
+<h3>A07 清理</h3>
+<div class="cli"><code>dnf clean all</code><button class="cp">复制</button><span class="nt">清空全部缓存（包 + 元数据）</span></div>
+<div class="cli"><code>dnf clean packages</code><button class="cp">复制</button><span class="nt">只清 rpm 缓存</span></div>
+<div class="cli"><code>dnf autoremove</code><button class="cp">复制</button><span class="nt">删无用依赖</span></div>
+
+<h3>A08 依赖分析</h3>
+<div class="cli"><code>dnf repoquery --requires nginx</code><button class="cp">复制</button><span class="nt">正向：它依赖什么</span></div>
+<div class="cli"><code>dnf repoquery --whatrequires nginx</code><button class="cp">复制</button><span class="nt">反向：谁依赖它</span></div>
+<div class="cli"><code>dnf repoquery --requires --recursive nginx</code><button class="cp">复制</button><span class="nt">递归展开完整依赖树</span></div>
+<div class="cli"><code>dnf repoquery --whatprovides 'libnginx.so'</code><button class="cp">复制</button><span class="nt">查谁提供某个能力/文件</span></div>
+<div class="cli"><code>rpm -qR nginx</code><button class="cp">复制</button><span class="nt">底层正向依赖</span></div>
+<div class="cli"><code>rpm -q --whatrequires nginx</code><button class="cp">复制</button><span class="nt">底层反向依赖</span></div>
+<div class="cli"><code>dnf history list</code><button class="cp">复制</button><span class="nt">事务历史。真正执行回滚的是 <span class="pf">history undo</span>，属 A10，本手册不展开</span></div>
+
+<h3>A09 源管理</h3>
+<div class="cli"><code>dnf repolist</code><button class="cp">复制</button><span class="nt">列出启用的源</span></div>
+<div class="cli"><code>dnf repolist all</code><button class="cp">复制</button><span class="nt">含已禁用的</span></div>
+<div class="cli"><code>dnf config-manager --add-repo https://example.com/x.repo</code><button class="cp">复制</button><span class="nt">加源</span></div>
+<div class="cli"><code>dnf config-manager --set-enabled epel</code><button class="cp">复制</button><span class="nt">启用源，<span class="pf">--set-disabled</span> 禁用</span></div>
+<div class="cli"><code>dnf --enablerepo=epel install nginx</code><button class="cp">复制</button><span class="nt">临时启用某个源，不落盘</span></div>
+<div class="cli"><code>dnf --disablerepo=* --enablerepo=base install nginx</code><button class="cp">复制</button><span class="nt">只让一个源生效，排包名冲突时很有用</span></div>
+<div class="cli"><code>/etc/yum.repos.d/*.repo</code><button class="cp">复制</button><span class="nt">源配置文件目录，priority=N 控优先级（需插件）</span></div>
+
+<div class="wn"><span class="t">RHEL 系特有坑：</span>
+<ul>
+<li>RHEL 8 起 <code>yum</code> 是 <code>dnf</code> 的软链接，行为一致；但 RHEL 7 的 yum 是独立实现，有些 dnf 命令（如 <code>repoquery</code>）默认没装，需 <code>yum-utils</code>。</li>
+<li>容器里写一层：<code>RUN dnf install -y nginx &amp;&amp; dnf clean all &amp;&amp; rm -rf /var/cache/dnf</code>。</li>
+<li>UBI minimal / 极简镜像里没有 dnf，只有 <code>microdnf</code>，参数子集。</li>
+<li>改了 /etc 下配置再升级，rpm 会生成 .rpmnew / .rpmsave，<code>rpm -Va</code> 或 <code>find /etc -name '*.rpm*'</code> 找出来合并。</li>
+</ul></div>
+</section>
+
+<section id="arch">
+<h2>三、Arch 系 · pacman / yay</h2>
+<p class="lead">适用 Arch / Manjaro / EndeavourOS / CachyOS。<b>pacman</b> 是官方包管理器；<b>yay / paru</b> 是 AUR 助手（AUR 是社区仓库，包非官方维护）。Arch 是滚动更新，没有"发行版版本号"概念。</p>
+
+<h3>A01 安装</h3>
+<div class="cli"><code>pacman -S nginx</code><button class="cp">复制</button><span class="nt">从官方仓库安装</span></div>
+<div class="cli"><code>pacman -U nginx-1.24.pkg.tar.zst</code><button class="cp">复制</button><span class="nt">装本地包（也是降级的手段）</span></div>
+<div class="cli"><code>yay -S nginx</code><button class="cp">复制</button><span class="nt">同时搜官方仓库和 AUR，一条命令搞定</span></div>
+<div class="cli"><code>makepkg -si</code><button class="cp">复制</button><span class="nt">在当前目录按 PKGBUILD 构建并安装，AUR 的底层</span></div>
+
+<h3>A02 卸载</h3>
+<div class="cli"><code>pacman -R nginx</code><button class="cp">复制</button><span class="nt">只删包，保留依赖和配置</span></div>
+<div class="cli"><code>pacman -Rs nginx</code><button class="cp">复制</button><span class="nt">连带删掉不再被需要的依赖</span></div>
+<div class="cli"><code>pacman -Rns nginx</code><button class="cp">复制</button><span class="nt">再 +n 删配置备份（.pacsave），干净卸载的标准写法</span></div>
+<div class="cli"><code>pacman -Rns $(pacman -Qtdq)</code><button class="cp">复制</button><span class="nt">一次性清空所有孤儿包</span></div>
+
+<h3>A03 升级</h3>
+<div class="cli"><code>pacman -Syu</code><button class="cp">复制</button><span class="nt">刷新 + 全量升级。<b>Arch 上的标准操作，必须整体用</b></span></div>
+<div class="cli"><code>pacman -Sy</code><button class="cp">复制</button><span class="nt">只刷新数据库，不升级。单独用会埋雷，见下方红框</span></div>
+<div class="cli"><code>pacman -S nginx</code><button class="cp">复制</button><span class="nt">对已装的包装一次即为升级</span></div>
+<div class="cli"><code>yay -Syu</code><button class="cp">复制</button><span class="nt">官方包 + AUR 包一起升级</span></div>
+
+<h3>A04 查询已装</h3>
+<div class="cli"><code>pacman -Q</code><button class="cp">复制</button><span class="nt">列出全部已装</span></div>
+<div class="cli"><code>pacman -Qe</code><button class="cp">复制</button><span class="nt">只列<b>显式</b>安装的，可用来重建系统清单</span></div>
+<div class="cli"><code>pacman -Qn</code><button class="cp">复制</button><span class="nt">只列来自官方仓库的（排除 AUR 与本地包）</span></div>
+<div class="cli"><code>pacman -Qi nginx</code><button class="cp">复制</button><span class="nt">详情，含 Depends On 与 Required By 两行</span></div>
+<div class="cli"><code>pacman -Ql nginx</code><button class="cp">复制</button><span class="nt">文件清单</span></div>
+
+<h3>A05 反向查询</h3>
+<div class="cli"><code>pacman -Qo /usr/bin/nginx</code><button class="cp">复制</button><span class="nt">这个文件路径属于哪个<b>已装</b>包</span></div>
+<div class="cli"><code>pacman -Fy</code><button class="cp">复制</button><span class="nt">刷新文件数据库，用 -F 之前必须先跑一次</span></div>
+<div class="cli"><code>pacman -F nginx</code><button class="cp">复制</button><span class="nt">查哪个包提供这条命令（含未装的），Arch 的招牌功能</span></div>
+
+<h3>A06 搜索</h3>
+<div class="cli"><code>pacman -Ss nginx</code><button class="cp">复制</button><span class="nt">搜仓库</span></div>
+<div class="cli"><code>pacman -Qs nginx</code><button class="cp">复制</button><span class="nt">搜已装的</span></div>
+
+<h3>A07 清理</h3>
+<div class="cli"><code>pacman -Sc</code><button class="cp">复制</button><span class="nt">删缓存中已卸载的旧版本</span></div>
+<div class="cli"><code>pacman -Scc</code><button class="cp">复制</button><span class="nt">清空全部缓存，缓存目录会被清空</span></div>
+<div class="cli"><code>paccache -r</code><button class="cp">复制</button><span class="nt">保留最近 3 个版本、删更旧的（pacman-contrib 提供）</span></div>
+<div class="cli"><code>pacman -Rns $(pacman -Qtdq)</code><button class="cp">复制</button><span class="nt">清孤儿</span></div>
+
+<h3>A08 依赖分析</h3>
+<div class="cli"><code>pacman -Qi nginx</code><button class="cp">复制</button><span class="nt">输出里的 Depends On（依赖谁）/ Required By（被谁依赖）</span></div>
+<div class="cli"><code>pactree nginx</code><button class="cp">复制</button><span class="nt">正向依赖树</span></div>
+<div class="cli"><code>pactree -r nginx</code><button class="cp">复制</button><span class="nt">反向依赖树，判断能不能删之前必看</span></div>
+<div class="cli"><code>pacman -Qtdq</code><button class="cp">复制</button><span class="nt">列出孤儿包（无人依赖的自动包）</span></div>
+<div class="cli"><code>pacman -Qqd</code><button class="cp">复制</button><span class="nt">列出作为依赖自动装进来的包</span></div>
+
+<h3>A09 源管理</h3>
+<div class="cli"><code>pacman-conf --repo-list</code><button class="cp">复制</button><span class="nt">列出启用的仓库</span></div>
+<div class="cli"><code>/etc/pacman.conf</code><button class="cp">复制</button><span class="nt">主配置，[core]/[extra]/[multilib] 的<b>书写顺序即优先级</b></span></div>
+<div class="cli"><code>/etc/pacman.d/mirrorlist</code><button class="cp">复制</button><span class="nt">镜像站列表，<b>顺序即优先级</b>，把快的放最上面</span></div>
+<div class="cli"><code>pacman -Sl extra</code><button class="cp">复制</button><span class="nt">列出指定仓库的全部包</span></div>
+
+<div class="wn"><span class="t">Arch 系特有坑（最重要的一条）：</span>
+<ul>
+<li><b>绝对不要 <code>pacman -Sy nginx</code></b>。只刷新数据库却不升级全系统就装单个包，会造成半成品升级（partial upgrade），Arch 官方明令禁止，是滚更系统炸掉的头号原因。必须 <code>pacman -Syu</code>。</li>
+<li>大版本更新前先看 archlinux.org 首页公告，有些更新需要人工干预（如变动 /etc 配置）。</li>
+<li>AUR 包是社区维护，升级前看一眼 AUR 页面评论，红标包别装。</li>
+<li>pacman 没有 autoremove，清孤儿必须用 -Rns + -Qtdq 组合。</li>
+</ul></div>
+</section>
+
+<section id="suse">
+<h2>四、SUSE 系 · rpm / zypper</h2>
+<p class="lead">适用 SLES / openSUSE Leap（固定版本）/ openSUSE Tumbleweed（滚动）。底层 <b>rpm</b> 与 RHEL 系<b>完全共用</b>，前端是 <b>zypper</b>。SUSE 的关键差异点是 <code>dup</code> 与 <code>pattern</code>。</p>
+
+<h3>A01 安装</h3>
+<div class="cli"><code>zypper install nginx</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper in nginx</span></span></div>
+<div class="cli"><code>zypper in -f nginx</code><button class="cp">复制</button><span class="nt">强制重装（修复文件损坏时常用）</span></div>
+<div class="cli"><code>zypper in nginx-1.20</code><button class="cp">复制</button><span class="nt">装指定版本</span></div>
+<div class="cli"><code>zypper in --from repo-alias nginx</code><button class="cp">复制</button><span class="nt">指定从某个源装，多源同名包时必用</span></div>
+<div class="cli"><code>rpm -ivh nginx-1.24.rpm</code><button class="cp">复制</button><span class="nt">底层直装，不解决依赖</span></div>
+
+<h3>A02 卸载</h3>
+<div class="cli"><code>zypper remove nginx</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper rm</span>，卸载包体</span></div>
+<div class="cli"><code>zypper rm -u nginx</code><button class="cp">复制</button><span class="nt">连带删不再需要的依赖（-u = --clean-deps），等价别家的 autoremove</span></div>
+<div class="cli"><code>rpm -e nginx</code><button class="cp">复制</button><span class="nt">底层卸载</span></div>
+
+<h3>A03 升级</h3>
+<div class="cli"><code>zypper refresh</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper ref</span>，只刷新元数据</span></div>
+<div class="cli"><code>zypper update</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper up</span>，升级全部但<b>不换供应商、不降版本、不删包</b></span></div>
+<div class="cli"><code>zypper dist-upgrade</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper dup</span>，完整发行版升级，允许换供应商与删包。Tumbleweed 用户用它升级</span></div>
+<div class="cli"><code>zypper up nginx</code><button class="cp">复制</button><span class="nt">只升这一个包</span></div>
+<div class="cli"><code>zypper patch</code><button class="cp">复制</button><span class="nt">只打补丁，不升功能版本，生产环境常用</span></div>
+
+<h3>A04 查询已装</h3>
+<div class="cli"><code>zypper search -i</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper se -i</span>，列出已装</span></div>
+<div class="cli"><code>zypper info nginx</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper if</span>，包详情</span></div>
+<div class="cli"><code>zypper packages --installed-only</code><button class="cp">复制</button><span class="nt">列出已装及各自来源仓库</span></div>
+<div class="cli"><code>rpm -qa | grep nginx</code><button class="cp">复制</button><span class="nt">底层查询</span></div>
+<div class="cli"><code>rpm -ql nginx</code><button class="cp">复制</button><span class="nt">文件清单</span></div>
+
+<h3>A05 反向查询</h3>
+<div class="cli"><code>rpm -qf /usr/sbin/nginx</code><button class="cp">复制</button><span class="nt">文件归属（已装的）</span></div>
+<div class="cli"><code>zypper what-provides /usr/sbin/nginx</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper wp</span>，含未装的包</span></div>
+
+<h3>A06 搜索</h3>
+<div class="cli"><code>zypper search nginx</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper se</span></span></div>
+<div class="cli"><code>zypper se -s nginx</code><button class="cp">复制</button><span class="nt">列出全部可用版本</span></div>
+<div class="cli"><code>zypper se -t pattern</code><button class="cp">复制</button><span class="nt">搜 pattern —— SUSE 特有的"包集合"概念，一条装一整套</span></div>
+
+<h3>A07 清理</h3>
+<div class="cli"><code>zypper clean</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper cc</span>，清缓存</span></div>
+<div class="cli"><code>zypper clean -a</code><button class="cp">复制</button><span class="nt">连元数据一起清</span></div>
+<div class="cli"><code>zypper packages --orphaned</code><button class="cp">复制</button><span class="nt">列出孤儿包，代替 autoremove 的发现手段</span></div>
+<div class="cli"><code>zypper rm -u nginx</code><button class="cp">复制</button><span class="nt">删包时连带清依赖</span></div>
+
+<h3>A08 依赖分析</h3>
+<div class="cli"><code>zypper info --requires nginx</code><button class="cp">复制</button><span class="nt">正向：它依赖什么</span></div>
+<div class="cli"><code>zypper se --requires nginx</code><button class="cp">复制</button><span class="nt">反向：谁依赖它</span></div>
+<div class="cli"><code>rpm -qR nginx</code><button class="cp">复制</button><span class="nt">底层正向依赖</span></div>
+<div class="cli"><code>rpm -q --whatrequires nginx</code><button class="cp">复制</button><span class="nt">底层反向依赖</span></div>
+
+<h3>A09 源管理</h3>
+<div class="cli"><code>zypper repos</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper lr</span>，列出源</span></div>
+<div class="cli"><code>zypper repos -d</code><button class="cp">复制</button><span class="nt">含详情，能看到每个源的优先级数字</span></div>
+<div class="cli"><code>zypper addrepo URL alias</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper ar</span>，加源</span></div>
+<div class="cli"><code>zypper removerepo alias</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper rr</span>，删源</span></div>
+<div class="cli"><code>zypper modifyrepo -e alias</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper mr -e</span>，启用；<span class="pf">mr -d</span> 禁用</span></div>
+<div class="cli"><code>zypper modifyrepo -p 90 alias</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">zypper mr -p</span>，设优先级，<b>数字越小优先级越高</b></span></div>
+<div class="cli"><code>/etc/zypp/repos.d/*.repo</code><button class="cp">复制</button><span class="nt">源目录</span></div>
+
+<div class="wn"><span class="t">SUSE 系特有坑：</span>
+<ul>
+<li><b>Tumbleweed 必须用 <code>zypper dup</code> 升级</b>，用 <code>zypper up</code> 会卡住该换供应商的包，长期下来系统不一致。Leap 跨大版本升级也用 dup，且要先改源 URL。</li>
+<li>zypper 没有 <code>autoremove</code>，清理靠 <code>packages --orphaned</code> 发现 + <code>rm -u</code> 执行组合。</li>
+<li><code>zypper up</code> 与 <code>zypper dup</code> 的区别是 SUSE 排障最高频的混淆点：up 保守、dup 激进。</li>
+</ul></div>
+</section>
+
+<section id="alpine">
+<h2>五、Alpine · apk</h2>
+<p class="lead">musl libc + busybox，包体积极小，是容器镜像首选。<b>apk 没有底层/前端之分</b>，一个工具干全部。用法与 apt/dnf 明显不同：卸载不自动清依赖、没有 autoremove。</p>
+
+<h3>A01 安装</h3>
+<div class="cli"><code>apk add nginx</code><button class="cp">复制</button><span class="nt">安装</span></div>
+<div class="cli"><code>apk add --no-cache nginx</code><button class="cp">复制</button><span class="nt"><b>容器里的标准写法</b>：不缓存索引，省一层、省镜像体积</span></div>
+<div class="cli"><code>apk add nginx=1.24.0-r0</code><button class="cp">复制</button><span class="nt">装指定版本，Alpine 版本号带 -rN 后缀</span></div>
+<div class="cli"><code>apk add --repository https://dl-cdn.alpinelinux.org/alpine/edge/testing nginx</code><button class="cp">复制</button><span class="nt">临时从指定源装，不落盘</span></div>
+<div class="cli"><code>apk fix</code><button class="cp">复制</button><span class="nt">修复或重装已损坏/缺失的包</span></div>
+
+<h3>A02 卸载</h3>
+<div class="cli"><code>apk del nginx</code><button class="cp">复制</button><span class="nt">卸载包体。<b>不会自动清依赖</b>，这是 apk 与别家最大的差别</span></div>
+<div class="cli"><code>apk del nginx &amp;&amp; apk info -r nginx</code><button class="cp">复制</button><span class="nt">删完查残余依赖，需自行判断再删</span></div>
+
+<h3>A03 升级</h3>
+<div class="cli"><code>apk update</code><button class="cp">复制</button><span class="nt">刷新索引</span></div>
+<div class="cli"><code>apk upgrade</code><button class="cp">复制</button><span class="nt">升级全部到当前仓库版本</span></div>
+<div class="cli"><code>apk upgrade nginx</code><button class="cp">复制</button><span class="nt">只升一个</span></div>
+<div class="cli"><code>apk upgrade --available</code><button class="cp">复制</button><span class="nt">把全部包升到最新可用版本，含跨仓库切换</span></div>
+
+<h3>A04 查询已装</h3>
+<div class="cli"><code>apk info</code><button class="cp">复制</button><span class="nt">列出全部已装</span></div>
+<div class="cli"><code>apk info -e nginx</code><button class="cp">复制</button><span class="nt">检查是否装了，只看名字不展开，适合脚本判断</span></div>
+<div class="cli"><code>apk info nginx</code><button class="cp">复制</button><span class="nt">包详情</span></div>
+<div class="cli"><code>apk info -a nginx</code><button class="cp">复制</button><span class="nt">全部信息：依赖、文件、描述、体积</span></div>
+<div class="cli"><code>apk info -L nginx</code><button class="cp">复制</button><span class="nt">文件清单</span></div>
+
+<h3>A05 反向查询</h3>
+<div class="cli"><code>apk info --who-owns /usr/sbin/nginx</code><button class="cp">复制</button><span class="nt">这个文件路径属于哪个包</span></div>
+<div class="cli"><code>apk info --who-owns $(which nginx)</code><button class="cp">复制</button><span class="nt">这条命令属于哪个包</span></div>
+
+<h3>A06 搜索</h3>
+<div class="cli"><code>apk search nginx</code><button class="cp">复制</button><span class="nt">搜索</span></div>
+<div class="cli"><code>apk search -v nginx</code><button class="cp">复制</button><span class="nt">带版本显示</span></div>
+<div class="cli"><code>apk search -e nginx</code><button class="cp">复制</button><span class="nt">精确匹配包名，不做子串匹配</span></div>
+
+<h3>A07 清理</h3>
+<div class="cli"><code>apk cache clean</code><button class="cp">复制</button><span class="nt">清缓存</span></div>
+<div class="cli"><code>apk cache -v clean</code><button class="cp">复制</button><span class="nt">清缓存并显示详情</span></div>
+
+<h3>A08 依赖分析</h3>
+<div class="cli"><code>apk info -R nginx</code><button class="cp">复制</button><span class="nt">正向（大写 R）：它依赖什么</span></div>
+<div class="cli"><code>apk info -r nginx</code><button class="cp">复制</button><span class="nt">反向（小写 r）：谁依赖它。<b>大小写区分方向，极易记反</b></span></div>
+<div class="cli"><code>apk info --size nginx</code><button class="cp">复制</button><span class="nt">看包安装体积，瘦身镜像时用</span></div>
+
+<h3>A09 源管理</h3>
+<div class="cli"><code>cat /etc/apk/repositories</code><button class="cp">复制</button><span class="nt">查看/编辑源，main / community / testing 的<b>书写顺序即优先级</b></span></div>
+<div class="cli"><code>apk add --repository https://dl-cdn.alpinelinux.org/alpine/edge/testing nginx</code><button class="cp">复制</button><span class="nt">临时指定源</span></div>
+
+<div class="wn"><span class="t">Alpine 特有坑：</span>
+<ul>
+<li>Dockerfile 中<b>必须</b> <code>apk add --no-cache</code>，否则 /var/cache/apk 会留在镜像层里，镜像平白变大几 MB。</li>
+<li>Alpine 用 <b>musl libc</b>，为 glibc 编译的二进制（很多官方 release 包）直接跑不了，报 "not found" 却明明文件存在 —— 这是 Alpine 排障第一高频坑。</li>
+<li>edge / testing 仓库的包不稳定，生产环境不要开。</li>
+<li>apk 卸载不递归清依赖、也没有 autoremove，容器场景下通常直接重建镜像而不是卸载。</li>
+</ul></div>
+</section>
+
+<section id="brew">
+<h2>六、macOS · Homebrew</h2>
+<p class="lead"><b>formula</b> = 命令行软件，<b>cask</b> = GUI 应用。brew 不进系统清单，装到 /opt/homebrew（Apple Silicon）或 /usr/local（Intel）。注意：<code>brew update</code> 与 <code>brew upgrade</code> 是两件不同的事。</p>
+
+<h3>A01 安装</h3>
+<div class="cli"><code>brew install nginx</code><button class="cp">复制</button><span class="nt">装 formula（命令行软件）</span></div>
+<div class="cli"><code>brew install --cask google-chrome</code><button class="cp">复制</button><span class="nt">装 cask（GUI 应用）</span></div>
+<div class="cli"><code>brew install nginx@1.24</code><button class="cp">复制</button><span class="nt">装指定版本，版本化 formula 用 @ 后缀</span></div>
+
+<h3>A02 卸载</h3>
+<div class="cli"><code>brew uninstall nginx</code><button class="cp">复制</button><span class="nt">卸载 formula</span></div>
+<div class="cli"><code>brew uninstall --cask google-chrome</code><button class="cp">复制</button><span class="nt">卸载 cask</span></div>
+<div class="cli"><code>brew uninstall --zap google-chrome</code><button class="cp">复制</button><span class="nt">连 ~/Library 里的配置、缓存、偏好一起删，cask 专用</span></div>
+<div class="cli"><code>brew autoremove</code><button class="cp">复制</button><span class="nt">删无用依赖（brew 4.x 起才有）</span></div>
+
+<h3>A03 升级</h3>
+<div class="cli"><code>brew update</code><button class="cp">复制</button><span class="nt"><b>只更新 brew 自身和配方索引，不升级软件</b>。最容易与 upgrade 混淆</span></div>
+<div class="cli"><code>brew outdated</code><button class="cp">复制</button><span class="nt">看哪些可升，需先 update 才准</span></div>
+<div class="cli"><code>brew upgrade</code><button class="cp">复制</button><span class="nt">升级全部软件</span></div>
+<div class="cli"><code>brew upgrade nginx</code><button class="cp">复制</button><span class="nt">只升一个</span></div>
+
+<h3>A04 查询已装</h3>
+<div class="cli"><code>brew list</code><button class="cp">复制</button><span class="nt">列出全部</span></div>
+<div class="cli"><code>brew list --formula</code><button class="cp">复制</button><span class="nt">只列命令行软件</span></div>
+<div class="cli"><code>brew list --cask</code><button class="cp">复制</button><span class="nt">只列 GUI 应用</span></div>
+<div class="cli"><code>brew info nginx</code><button class="cp">复制</button><span class="nt">详情，含依赖、安装路径、来源</span></div>
+<div class="cli"><code>brew list nginx</code><button class="cp">复制</button><span class="nt">看这个包装了哪些文件</span></div>
+
+<h3>A05 反向查询</h3>
+<div class="cli"><code>brew list nginx</code><button class="cp">复制</button><span class="nt"><b>不适用</b>：brew 不进系统清单，没有"文件属于哪个包"。替代手段就是正向 <span class="pf">brew list P</span> 列出该包的文件</span></div>
+
+<h3>A06 搜索</h3>
+<div class="cli"><code>brew search nginx</code><button class="cp">复制</button><span class="nt">搜索</span></div>
+<div class="cli"><code>brew search --cask chrome</code><button class="cp">复制</button><span class="nt">只搜 GUI 应用</span></div>
+
+<h3>A07 清理</h3>
+<div class="cli"><code>brew cleanup</code><button class="cp">复制</button><span class="nt">清旧版本与缓存</span></div>
+<div class="cli"><code>brew cleanup --prune=all</code><button class="cp">复制</button><span class="nt">清全部历史版本，只留当前</span></div>
+<div class="cli"><code>brew cleanup -n</code><button class="cp">复制</button><span class="nt">干跑，先看会删什么再决定</span></div>
+<div class="cli"><code>brew autoremove</code><button class="cp">复制</button><span class="nt">删无用依赖</span></div>
+
+<h3>A08 依赖分析</h3>
+<div class="cli"><code>brew deps nginx</code><button class="cp">复制</button><span class="nt">正向：它依赖什么</span></div>
+<div class="cli"><code>brew deps --tree nginx</code><button class="cp">复制</button><span class="nt">正向依赖树</span></div>
+<div class="cli"><code>brew uses nginx --installed</code><button class="cp">复制</button><span class="nt">反向：已装的包里谁用它（不加 --installed 会搜全部配方，很慢）</span></div>
+<div class="cli"><code>brew missing</code><button class="cp">复制</button><span class="nt">列出依赖缺失的包</span></div>
+
+<h3>A09 源管理</h3>
+<div class="cli"><code>brew tap</code><button class="cp">复制</button><span class="nt">列出已添加的第三方仓库</span></div>
+<div class="cli"><code>brew tap homebrew/cask-fonts</code><button class="cp">复制</button><span class="nt">添加第三方仓库</span></div>
+<div class="cli"><code>brew untap homebrew/cask-fonts</code><button class="cp">复制</button><span class="nt">移除</span></div>
+<div class="cli"><code>brew tap-info homebrew/cask-fonts</code><button class="cp">复制</button><span class="nt">仓库详情</span></div>
+<div class="cli"><code>brew --repo</code><button class="cp">复制</button><span class="nt">看 brew 仓库位置</span></div>
+
+<div class="wn"><span class="t">Homebrew 特有坑：</span>
+<ul>
+<li><b>路径不同</b>：Apple Silicon 是 /opt/homebrew，Intel 是 /usr/local。PATH 没配对是最高频问题，表现为"装了但命令找不到"。</li>
+<li><code>brew update</code> ≠ <code>brew upgrade</code>。只 update 不会升级任何软件。</li>
+<li>不要试图用 brew 替换 macOS 自带组件（curl、python、git），会和系统更新打架。要新版本就装成 <code>brew install curl</code> 并显式改 PATH，别覆盖系统路径。</li>
+</ul></div>
+</section>
+
+<section id="npm">
+<h2>七、JS/TS · npm / pnpm</h2>
+<p class="lead"><b>npm</b> 是 Node 官方默认；<b>pnpm</b> 用硬链接共享 store，省磁盘且更快。三者都<b>会修改项目文件</b>（package.json + lockfile），这是与系统级包管理器最本质的区别。</p>
+<div class="box"><b>A05 反向查询在本组不适用</b>：npm/pnpm 的包不进系统目录、不进 dpkg/rpm 清单，因此没有"某个文件属于哪个包"的查询。替代手段是 <code>npm ls P</code> —— 查它在依赖树里的位置，即"它是被谁引入的"。</div>
+
+<h3>A01 安装</h3>
+<div class="cli"><code>npm install lodash</code><button class="cp">复制</button><span class="nt">装进 node_modules，并写入 package.json + package-lock.json</span></div>
+<div class="cli"><code>npm i lodash@4.17.21</code><button class="cp">复制</button><span class="nt">指定版本</span></div>
+<div class="cli"><code>npm i -D jest</code><button class="cp">复制</button><span class="nt">装为开发依赖（devDependencies）</span></div>
+<div class="cli"><code>npm i -g typescript</code><button class="cp">复制</button><span class="nt">全局装，装到 npm 自己的 prefix，<b>不是 /usr</b></span></div>
+<div class="cli"><code>npm ci</code><button class="cp">复制</button><span class="nt">严格按 lockfile 装，先删 node_modules，<b>绝不改 lockfile</b>。CI 必须用这个</span></div>
+<div class="cli"><code>pnpm add lodash</code><button class="cp">复制</button><span class="nt">pnpm 的局部安装（-D / -g 同理）</span></div>
+<div class="cli"><code>pnpm install</code><button class="cp">复制</button><span class="nt">按 pnpm-lock.yaml 装</span></div>
+
+<h3>A02 卸载</h3>
+<div class="cli"><code>npm uninstall lodash</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">npm un</span> / <span class="pf">npm rm</span>，同时更新 package.json 与 lockfile</span></div>
+<div class="cli"><code>npm uninstall -g typescript</code><button class="cp">复制</button><span class="nt">卸载全局包</span></div>
+<div class="cli"><code>pnpm remove lodash</code><button class="cp">复制</button><span class="nt">缩写 <span class="pf">pnpm rm</span></span></div>
+
+<h3>A03 升级</h3>
+<div class="cli"><code>npm outdated</code><button class="cp">复制</button><span class="nt">看哪些包有新版本</span></div>
+<div class="cli"><code>npm update lodash</code><button class="cp">复制</button><span class="nt">在 package.json 声明的语义范围内升级，<b>不会跨大版本</b></span></div>
+<div class="cli"><code>npx npm-check-updates -u</code><button class="cp">复制</button><span class="nt">把 package.json 里的版本范围直接改到最新，然后再 <span class="pf">npm install</span></span></div>
+<div class="cli"><code>pnpm update lodash</code><button class="cp">复制</button><span class="nt">范围升级</span></div>
+<div class="cli"><code>pnpm up --latest</code><button class="cp">复制</button><span class="nt">无视范围，直接升到最新（含大版本）</span></div>
+
+<h3>A04 查询已装</h3>
+<div class="cli"><code>npm ls</code><button class="cp">复制</button><span class="nt">依赖树</span></div>
+<div class="cli"><code>npm ls -g --depth=0</code><button class="cp">复制</button><span class="nt"><b>"我全局装了什么"的唯一答案</b>，排障必备</span></div>
+<div class="cli"><code>npm view lodash</code><button class="cp">复制</button><span class="nt">看仓库里的包信息（最新、依赖、发布信息），不针对已装的</span></div>
+<div class="cli"><code>npm view lodash versions</code><button class="cp">复制</button><span class="nt">列出全部历史版本</span></div>
+<div class="cli"><code>pnpm list -g --depth=0</code><button class="cp">复制</button><span class="nt">pnpm 的全局清单</span></div>
+
+<h3>A05 反向查询</h3>
+<div class="cli"><code>npm ls lodash</code><button class="cp">复制</button><span class="nt"><b>不适用文件归属查询</b>，替代为：看它在依赖树中处于哪一层、被谁引入</span></div>
+
+<h3>A06 搜索</h3>
+<div class="cli"><code>npm search lodash</code><button class="cp">复制</button><span class="nt">搜索，实际多数人直接上 npmjs.com 搜</span></div>
+<div class="cli"><code>npm view lodash version</code><button class="cp">复制</button><span class="nt">看最新版本号</span></div>
+
+<h3>A07 清理</h3>
+<div class="cli"><code>npm cache clean --force</code><button class="cp">复制</button><span class="nt">清缓存，必须带 --force</span></div>
+<div class="cli"><code>npm prune</code><button class="cp">复制</button><span class="nt">删掉 node_modules 里 package.json 没有的包</span></div>
+<div class="cli"><code>pnpm store prune</code><button class="cp">复制</button><span class="nt">清 store 中不再被引用的包</span></div>
+<div class="cli"><code>pnpm store path</code><button class="cp">复制</button><span class="nt">看 store 位置（通常在 ~/.local/share/pnpm/store）</span></div>
+
+<h3>A08 依赖分析</h3>
+<div class="cli"><code>npm why lodash</code><button class="cp">复制</button><span class="nt"><b>为什么装了它</b>：直接给出引入链，回答"A 为什么在 node_modules 里"</span></div>
+<div class="cli"><code>npm ls lodash</code><button class="cp">复制</button><span class="nt">树形展示它在哪些包下面</span></div>
+<div class="cli"><code>npm ls --all</code><button class="cp">复制</button><span class="nt">完整依赖树</span></div>
+<div class="cli"><code>pnpm why lodash</code><button class="cp">复制</button><span class="nt">pnpm 的同名命令</span></div>
+
+<h3>A09 源管理</h3>
+<div class="cli"><code>npm config get registry</code><button class="cp">复制</button><span class="nt">看当前 registry</span></div>
+<div class="cli"><code>npm config set registry https://registry.npmmirror.com</code><button class="cp">复制</button><span class="nt">换源（国内常用镜像）</span></div>
+<div class="cli"><code>npm config list</code><button class="cp">复制</button><span class="nt">列出全部配置及来源文件路径</span></div>
+<div class="cli"><code>npm config set prefix ~/.npm-global</code><button class="cp">复制</button><span class="nt">改全局安装位置，<b>用来彻底避免 sudo npm</b></span></div>
+<div class="cli"><code>pnpm config set registry https://registry.npmmirror.com</code><button class="cp">复制</button><span class="nt">pnpm 换源</span></div>
+<div class="box">项目级 <code>.npmrc</code> 覆盖用户级 <code>~/.npmrc</code>，用户级覆盖内置默认值。项目里带 .npmrc 可以强制团队用同一个 registry。</div>
+
+<div class="wn"><span class="t">JS/TS 生态特有坑：</span>
+<ul>
+<li><b>不要 <code>sudo npm i -g</code></b>。会污染 /usr/local 且留下 root 属主文件，后续普通用户装包必失败。正解是改 prefix（见 A09）或用 nvm 管 Node 版本。</li>
+<li><code>npm ci</code> vs <code>npm install</code>：CI 里必须用 ci，否则 lockfile 会被静默改写，"本地能跑线上不能跑"大多源于此。</li>
+<li>全局装的包 <code>dpkg -l</code> 和 <code>rpm -qa</code> <b>都查不到</b>，排查时要用 <code>npm ls -g --depth=0</code>。</li>
+<li>pnpm 的 node_modules 是符号链接结构，有些老工具（直接假设扁平 node_modules）会出错。</li>
+<li>lockfile 必须进 Git，node_modules 绝不进 Git。</li>
+</ul></div>
+</section>
+
+<section id="pip">
+<h2>八、Python · pip / uv / pipx</h2>
+<p class="lead"><b>pip</b> 是官方包安装器；<b>uv</b> 是 Rust 写的新一代（快 10–100 倍，兼具 pip 兼容接口与项目管理）；<b>pipx</b> 专用于装命令行工具，自动隔离 venv。</p>
+<div class="box"><b>A05 反向查询在本组不适用</b>：pip 的包不进系统清单。替代手段是 <code>pip show -f P</code> 正向列出该包装了哪些文件。</div>
+
+<h3>A01 安装</h3>
+<div class="cli"><code>pip install requests</code><button class="cp">复制</button><span class="nt">装到当前环境</span></div>
+<div class="cli"><code>pip install requests==2.31.0</code><button class="cp">复制</button><span class="nt">指定版本</span></div>
+<div class="cli"><code>pip install -r requirements.txt</code><button class="cp">复制</button><span class="nt">按清单装</span></div>
+<div class="cli"><code>uv pip install requests</code><button class="cp">复制</button><span class="nt">uv 的 <b>pip 兼容接口</b>，命令与 pip 基本一致</span></div>
+<div class="cli"><code>uv add requests</code><button class="cp">复制</button><span class="nt">uv 的 <b>项目管理模式</b>：写入 pyproject.toml + uv.lock</span></div>
+<div class="cli"><code>uv sync</code><button class="cp">复制</button><span class="nt">按 uv.lock 同步环境，等价 <span class="pf">npm ci</span></span></div>
+<div class="cli"><code>uv pip compile requirements.in -o requirements.txt</code><button class="cp">复制</button><span class="nt">从松散清单生成锁定清单（含传递依赖）</span></div>
+<div class="cli"><code>pipx install black</code><button class="cp">复制</button><span class="nt">装成独立隔离的命令行工具，<b>不污染任何环境</b></span></div>
+
+<h3>A02 卸载</h3>
+<div class="cli"><code>pip uninstall requests</code><button class="cp">复制</button><span class="nt">卸载</span></div>
+<div class="cli"><code>uv pip uninstall requests</code><button class="cp">复制</button><span class="nt">uv 的 pip 接口卸载</span></div>
+<div class="cli"><code>uv remove requests</code><button class="cp">复制</button><span class="nt">从 pyproject.toml 移除并同步环境</span></div>
+<div class="cli"><code>pipx uninstall black</code><button class="cp">复制</button><span class="nt">卸载 pipx 装的工具</span></div>
+
+<h3>A03 升级</h3>
+<div class="cli"><code>pip list --outdated</code><button class="cp">复制</button><span class="nt">看哪些可升</span></div>
+<div class="cli"><code>pip install -U requests</code><button class="cp">复制</button><span class="nt">升级单个</span></div>
+<div class="cli"><code>uv pip install -U requests</code><button class="cp">复制</button><span class="nt">uv 接口升级</span></div>
+<div class="cli"><code>uv lock -U</code><button class="cp">复制</button><span class="nt">更新 uv.lock 到最新兼容版本</span></div>
+
+<h3>A04 查询已装</h3>
+<div class="cli"><code>pip list</code><button class="cp">复制</button><span class="nt">列出当前环境</span></div>
+<div class="cli"><code>pip freeze</code><button class="cp">复制</button><span class="nt">输出可直接重定向成 requirements.txt 的格式</span></div>
+<div class="cli"><code>pip show requests</code><button class="cp">复制</button><span class="nt">详情，含 Requires / Required-by 两行</span></div>
+<div class="cli"><code>pip show -f requests</code><button class="cp">复制</button><span class="nt">额外列出该包装了哪些文件</span></div>
+<div class="cli"><code>uv pip list</code><button class="cp">复制</button><span class="nt">uv 接口的列表</span></div>
+<div class="cli"><code>uv tree</code><button class="cp">复制</button><span class="nt">依赖树</span></div>
+<div class="cli"><code>pipx list</code><button class="cp">复制</button><span class="nt">列出 pipx 装的全部工具</span></div>
+
+<h3>A05 反向查询</h3>
+<div class="cli"><code>pip show -f requests</code><button class="cp">复制</button><span class="nt"><b>不适用文件归属查询</b>，替代为正向列出该包的文件</span></div>
+
+<h3>A06 搜索</h3>
+<div class="cli"><code>pip index versions requests</code><button class="cp">复制</button><span class="nt">看全部可用版本</span></div>
+<div class="box"><code>pip search</code> <b>已被 PyPI 下线</b>，现在调用会报错。找包请用 pypi.org 网页，或先用 <code>pip index versions</code> 确认包名是否存在。</div>
+
+<h3>A07 清理</h3>
+<div class="cli"><code>pip cache purge</code><button class="cp">复制</button><span class="nt">清缓存</span></div>
+<div class="cli"><code>pip cache dir</code><button class="cp">复制</button><span class="nt">看缓存位置</span></div>
+<div class="cli"><code>uv cache clean</code><button class="cp">复制</button><span class="nt">清 uv 缓存</span></div>
+<div class="cli"><code>uv cache dir</code><button class="cp">复制</button><span class="nt">看 uv 缓存位置</span></div>
+
+<h3>A08 依赖分析</h3>
+<div class="cli"><code>pip show requests</code><button class="cp">复制</button><span class="nt">输出里的 Requires（依赖谁）/ Required-by（被谁依赖）</span></div>
+<div class="cli"><code>pipdeptree</code><button class="cp">复制</button><span class="nt">依赖树，需先 <span class="pf">pip install pipdeptree</span></span></div>
+<div class="cli"><code>pipdeptree -r -p requests</code><button class="cp">复制</button><span class="nt">反向：谁依赖 requests，判断能不能删之前必看</span></div>
+<div class="cli"><code>pip check</code><button class="cp">复制</button><span class="nt">检查依赖冲突与缺失，<b>发现问题依赖的首选命令</b></span></div>
+<div class="cli"><code>uv tree</code><button class="cp">复制</button><span class="nt">uv 的依赖树</span></div>
+
+<h3>A09 源管理</h3>
+<div class="cli"><code>pip config list</code><button class="cp">复制</button><span class="nt">看当前配置</span></div>
+<div class="cli"><code>pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple</code><button class="cp">复制</button><span class="nt">换源</span></div>
+<div class="cli"><code>pip config unset global.index-url</code><button class="cp">复制</button><span class="nt">还原</span></div>
+<div class="cli"><code>uv pip install --index-url https://pypi.tuna.tsinghua.edu.cn/simple requests</code><button class="cp">复制</button><span class="nt">uv 临时换源</span></div>
+<div class="cli"><code>UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple uv pip install requests</code><button class="cp">复制</button><span class="nt">uv 用环境变量换源（uv 不读 pip.conf）</span></div>
+<div class="box">pip 配置文件位置：Linux <code>~/.config/pip/pip.conf</code>；macOS <code>~/Library/Application Support/pip/pip.conf</code>；全局 <code>/etc/pip.conf</code>。</div>
+
+<div class="wn"><span class="t">Python 生态特有坑（最重要的一条）：</span>
+<ul>
+<li><b>不要 <code>sudo pip install</code></b>。它会覆盖 apt/dnf 管理的 python-* 包，而 <b>dnf/yum 本身是 Python 写的</b> —— 把 urllib3/requests 之类覆盖掉，包管理器直接崩。这是把系统搞坏的经典路径。</li>
+<li><b>PEP 668</b>：Debian 12 / Ubuntu 23.04+ 已经会直接拒绝装到系统 Python，报 <code>externally-managed-environment</code>。三条正路：venv / pipx / 明知故犯的 <code>--break-system-packages</code>（不推荐）。</li>
+<li>uv 有<b>两套接口不要混用</b>：项目里有 pyproject.toml 就用 <code>uv add/remove/sync</code> 管项目；纯临时环境用 <code>uv pip install</code>。混用会让 lockfile 与实际环境不一致。</li>
+<li>pip 的包 <code>dpkg -l</code> / <code>rpm -qa</code> 查不到，排查时用 <code>pip list</code> 或在 venv 内查。</li>
+<li>venv 目录（.venv）不进 Git；requirements.txt / uv.lock 必须进。</li>
+</ul></div>
+</section>
+
+<section id="pitfall">
+<h2>九、跨工具混用陷阱</h2>
+<p class="lead">前面是"每个工具怎么用"，这一节是"多个工具混在一起时怎么出事"。按出事频率排序。</p>
+
+<h3>1. 同一个"装了什么"，要分三处查</h3>
+<div class="box">系统包在 <code>dpkg -l</code>，npm 全局包在 <code>npm ls -g --depth=0</code>，Python 包在 <code>pip list</code>。<b>三份清单互不相通</b>。排查"这个命令哪来的"时，按 <code>which C</code> → <code>dpkg -S C</code> 查不到 → 再查 npm/pip 的顺序走，别在第一步就下结论。</div>
+
+<h3>2. 语言包装进系统目录 = 迟早出事</h3>
+<div class="wn"><span class="t">两条铁律：</span>
+<ul>
+<li>不 <code>sudo npm i -g</code> —— 改 prefix 或用 nvm。</li>
+<li>不 <code>sudo pip install</code> —— 用 venv / pipx / uv tool。</li>
+</ul>
+两者的共同后果：污染系统目录、权限属主混乱、与系统包管理器管理的同名文件互相覆盖。</div>
+
+<h3>3. 容器镜像里，清理必须和安装同一层</h3>
+<div class="box">
+<code>RUN apt-get update &amp;&amp; apt-get install -y X &amp;&amp; rm -rf /var/lib/apt/lists/*</code><br>
+<code>RUN dnf install -y X &amp;&amp; dnf clean all &amp;&amp; rm -rf /var/cache/dnf</code><br>
+<code>RUN apk add --no-cache X</code>
+<div style="margin-top:8px">拆成多条 RUN 的话，索引或缓存在前一层已被固化，后面再删对镜像体积没有任何作用。</div>
+</div>
+
+<h3>4. 滚动更新系统的部分升级禁令</h3>
+<div class="wn"><span class="t">Arch：<code>pacman -Sy P</code> 是禁忌</span>，必须 <code>pacman -Syu</code>。<br><span class="t">Tumbleweed：<code>zypper up</code> 不是完整升级</span>，必须 <code>zypper dup</code>。<br>两者的共同点是"只刷新不升级就单独装包"，会让系统处于版本不一致的中间态。</div>
+
+<h3>5. 语言级的 install 会改项目文件，系统级不会</h3>
+<div class="box"><code>apt install</code> 只影响系统状态；<code>npm install</code> / <code>uv add</code> 会改写 package.json / pyproject.toml 与 lockfile。所以在共享仓库里跑语言级 install，等于改了团队共有的文件 —— CI 里要用 <code>npm ci</code> / <code>uv sync</code> 这种<b>不改写</b>的命令。</div>
+
+<h3>6. 同名包不冲突，但都要单独维护</h3>
+<div class="box">apt 装的 nginx 与 brew 装的 nginx 路径隔离、互不冲突。但<b>补丁责任翻倍</b>：两个都要各自升级。SSD/服务器场景下，能用系统包就用系统包，别为了图新版本引第三方源。</div>
+</section>
+
+<section id="acct">
+<h2>十、数量账与口径</h2>
+<table class="acct">
+<tr><th>项目</th><th>数量</th><th>口径说明</th></tr>
+<tr><td>工具组</td><td class="n">8</td><td>系统级 6（Debian / RHEL / Arch / SUSE / Alpine / Homebrew）+ 语言级 2（JS / Python）</td></tr>
+<tr><td>动作类</td><td class="n">9</td><td>A01 安装 … A09 源管理。A10 回滚与锁定按需求剔除</td></tr>
+<tr><td>矩阵格</td><td class="n">26×6 = 156</td><td>对照表 26 行 × 6 个系统级工具（语言级不进对照表，单独成章）</td></tr>
+<tr><td>矩阵空格</td><td class="n">21</td><td>标"—"/"无原生"/"不适用"者，即该工具确实没有此能力，不是漏写。有效格 156−21 = 135</td></tr>
+<tr><td>系统级格子</td><td class="n">6×9 = 54</td><td>每组 9 个动作全部有对应命令</td></tr>
+<tr><td>语言级格子</td><td class="n">2×9 = 18</td><td>其中 A05 反向查询 2 格判定"不适用"，有效格 16</td></tr>
+<tr><td>命令条数</td><td class="n" id="cmdcnt">294</td><td>8 个章节里逐条列出的命令，不含矩阵与正文行内引用</td></tr>
+</table>
+<table class="acct" style="margin-top:14px">
+<tr><th>章节</th><th>条数</th><th>章节</th><th>条数</th></tr>
+<tr><td>一、Debian</td><td class="n">41</td><td>五、Alpine</td><td class="n">28</td></tr>
+<tr><td>二、RHEL</td><td class="n">45</td><td>六、Homebrew</td><td class="n">32</td></tr>
+<tr><td>三、Arch</td><td class="n">35</td><td>七、JS/TS</td><td class="n">36</td></tr>
+<tr><td>四、SUSE</td><td class="n">38</td><td>八、Python</td><td class="n">39</td></tr>
+<tr><td>小计（系统级 6 组）</td><td class="n">219</td><td>小计（语言级 2 组）</td><td class="n">75</td></tr>
+<tr><td colspan="3"><b>合计（219 + 75）</b></td><td class="n"><b>294</b></td></tr>
+</table>
+<div class="box">
+<b>计数口径（便于你核对）：</b>
+<ul>
+<li>同一动作的不同变体分开计数。例如 <code>apt remove</code> 与 <code>apt purge</code> 算 2 条，因为它们语义不同（是否清配置），不是同义重复。</li>
+<li>底层工具与前端工具的同名动作分开计数。例如 <code>dpkg -L</code> 与 <code>apt show</code> 算 2 条，因为排障时用的不是一个。</li>
+<li>缩写不重复计数。<code>zypper in</code> 是 <code>zypper install</code> 的缩写，只算 1 条，放在说明里。</li>
+<li>裸路径条目（如 <code>/etc/apt/sources.list.d/*.list</code>）计入命令条数，因为它们是操作对象。</li>
+</ul>
+</div>
+<div class="wn"><span class="t">本手册明确不覆盖：</span>A10 回滚与版本锁定、A11 干跑模拟、A12 仅下载不安装、A13 签名与完整性校验。共 4 类动作（其中 A10 是你本次明确剔除的）。如需补充，单独加一节即可。</div>
+</section>
+
+</div>
+</main>
+
+<script>
+var q=document.getElementById('q'),stat=document.getElementById('stat');
+var clis=document.querySelectorAll('.cli'),mrows=document.querySelectorAll('#matrix tbody tr'),secs=document.querySelectorAll('section');
+stat.textContent='共 '+clis.length+' 条命令 · 搜索即时过滤';
+
+q.addEventListener('input',function(){
+  var kw=q.value.trim().toLowerCase(),hit=0;
+  if(!kw){
+    clis.forEach(function(e){e.style.display=''});
+    mrows.forEach(function(e){e.style.display=''});
+    secs.forEach(function(e){e.style.display=''});
+    stat.textContent='共 '+clis.length+' 条命令 · 搜索即时过滤';
+    return;
+  }
+  clis.forEach(function(e){
+    var ok=e.textContent.toLowerCase().indexOf(kw)>-1;
+    e.style.display=ok?'':'none'; if(ok)hit++;
+  });
+  mrows.forEach(function(e){
+    var ok=e.textContent.toLowerCase().indexOf(kw)>-1;
+    e.style.display=ok?'':'none';
+  });
+  secs.forEach(function(s){
+    var vis=[].filter.call(s.querySelectorAll('.cli,#matrix tbody tr'),function(e){return e.style.display!=='none'});
+    s.style.display=vis.length?'':'none';
+  });
+  stat.textContent=hit+' / '+clis.length+' 条命令命中';
+});
+
+document.querySelectorAll('.cp').forEach(function(b){
+  b.addEventListener('click',function(){
+    var c=b.previousElementSibling.textContent;
+    var done=function(){b.textContent='已复制';b.classList.add('done');
+      setTimeout(function(){b.textContent='复制';b.classList.remove('done')},1200)};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(c).then(done,function(){fall(c,done)});
+    }else{fall(c,done)}
+  });
+});
+function fall(c,cb){
+  var t=document.createElement('textarea');t.value=c;t.style.position='fixed';t.style.opacity='0';
+  document.body.appendChild(t);t.select();
+  try{document.execCommand('copy')}catch(e){}
+  document.body.removeChild(t);cb();
+}
+
+var links=document.querySelectorAll('.sb a');
+window.addEventListener('scroll',function(){
+  var y=window.scrollY+90,cur=links[0];
+  secs.forEach(function(s){if(s.offsetTop<=y)cur=document.querySelector('.sb a[href="#'+s.id+'"]')||cur});
+  links.forEach(function(a){a.classList.remove('on')});
+  if(cur)cur.classList.add('on');
+},{passive:true});
+</script>
+</body>
+</html>

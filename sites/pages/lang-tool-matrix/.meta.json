@@ -1,0 +1,9 @@
+{
+  "title": "语言 × 职能工具正交表",
+  "description": "16 种主流语言在 8 类开发职能 + 运行时依赖 + Windows/macOS/Linux/FreeRTOS 四大目标平台上的对照；147 个工具按官方内置/官方生态/第三方三档标注；支持语言聚焦、运行时筛选、平台支持筛选、搜索、列高亮与复制。",
+  "symbol": "工具链",
+  "created": "2026-12-21T14:06:52.5938751+08:00",
+  "updated": "2026-12-27T14:49:31.822051+08:00",
+  "source": "D:/Workspace/Rust",
+  "sourceHash": "2d6d20f4c4061f90ca20dc566b2852b2acb30c6e44eeace166871b3d50c122bf"
+}

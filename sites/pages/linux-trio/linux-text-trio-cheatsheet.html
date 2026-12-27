@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linux 文本三剑客 · 语法速查手册（grep / sed / awk）</title>
+<style>
+:root{
+  --bg:#ffffff;
+  --bg-soft:#f7f8fa;
+  --bg-code:#f6f8fa;
+  --border:#e3e6ea;
+  --border-soft:#edf0f3;
+  --text:#1f2328;
+  --text-2:#5a6270;
+  --text-3:#8b939e;
+  --accent:#2563eb;
+  --accent-soft:#eef4ff;
+  --green:#12864b;
+  --purple:#7c3aed;
+  --orange:#c2410c;
+  --red:#c02626;
+  --yellow-bg:#fffbeb;
+  --yellow-bd:#fcd34d;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,"Courier New",monospace;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:20px;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(255,255,255,.88);
+  backdrop-filter:saturate(180%) blur(12px);
+  border-bottom:1px solid var(--border);
+}
+.topbar-inner{
+  max-width:1400px;margin:0 auto;padding:12px 24px;
+  display:flex;align-items:center;gap:16px;
+}
+.brand{display:flex;align-items:baseline;gap:10px;flex-shrink:0;}
+.brand b{font-size:16px;letter-spacing:.2px;}
+.brand span{font-size:12px;color:var(--text-3);}
+.searchwrap{position:relative;flex:1;max-width:420px;margin-left:auto;}
+.searchwrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text-3);fill:none;stroke-width:2;}
+#search{
+  width:100%;padding:8px 34px 8px 33px;
+  border:1px solid var(--border);border-radius:7px;
+  background:var(--bg-soft);color:var(--text);
+  font-size:13.5px;font-family:inherit;outline:none;
+  transition:.15s;
+}
+#search:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+#search::placeholder{color:var(--text-3);}
+#clearSearch{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  border:0;background:transparent;color:var(--text-3);cursor:pointer;
+  font-size:16px;line-height:1;padding:2px 4px;display:none;border-radius:4px;
+}
+#clearSearch:hover{background:var(--border-soft);color:var(--text);}
+.hintkbd{
+  font-size:11px;color:var(--text-3);border:1px solid var(--border);
+  border-bottom-width:2px;border-radius:4px;padding:1px 5px;font-family:var(--mono);
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);pointer-events:none;
+}
+.search-count{font-size:12px;color:var(--text-3);white-space:nowrap;}
+
+/* ---------- 布局 ---------- */
+.layout{max-width:1400px;margin:0 auto;padding:0 24px;display:flex;gap:32px;align-items:flex-start;}
+.sidebar{
+  width:230px;flex-shrink:0;position:sticky;top:69px;
+  max-height:calc(100vh - 90px);overflow-y:auto;padding:24px 0 60px;
+}
+.sidebar::-webkit-scrollbar{width:5px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.side-title{font-size:11px;font-weight:700;color:var(--text-3);letter-spacing:.9px;text-transform:uppercase;margin:0 0 10px 12px;}
+.side-link{
+  display:block;padding:6px 12px;margin:1px 0;
+  color:var(--text-2);text-decoration:none;font-size:13.5px;
+  border-radius:6px;border-left:2px solid transparent;transition:.12s;
+}
+.side-link:hover{background:var(--bg-soft);color:var(--text);}
+.side-link.active{background:var(--accent-soft);color:var(--accent);font-weight:600;border-left-color:var(--accent);}
+.side-link .num{font-family:var(--mono);font-size:11px;color:var(--text-3);margin-right:7px;}
+.side-link.active .num{color:var(--accent);}
+.main{flex:1;min-width:0;padding:24px 0 120px;}
+
+/* ---------- 标题 ---------- */
+h1{
+  font-size:29px;line-height:1.3;margin:0 0 8px;letter-spacing:-.4px;
+}
+.lead{color:var(--text-2);font-size:15px;margin:0 0 6px;max-width:800px;}
+.meta-line{font-size:12.5px;color:var(--text-3);margin:0 0 28px;}
+h2{
+  font-size:21px;margin:0 0 6px;padding-top:8px;letter-spacing:-.2px;
+  scroll-margin-top:80px;
+}
+h2 .secno{
+  font-family:var(--mono);font-size:14px;color:var(--accent);
+  background:var(--accent-soft);padding:2px 8px;border-radius:5px;margin-right:10px;font-weight:700;
+}
+h3{
+  font-size:16px;margin:30px 0 10px;padding-left:11px;
+  border-left:3px solid var(--accent);line-height:1.4;
+}
+h4{font-size:14px;margin:20px 0 8px;color:var(--text-2);}
+p{margin:0 0 12px;}
+section{margin-bottom:52px;}
+section > h2{padding-bottom:9px;border-bottom:1px solid var(--border);margin-bottom:18px;}
+
+/* ---------- 表格 ---------- */
+.tw{overflow-x:auto;margin:14px 0 18px;border:1px solid var(--border);border-radius:8px;}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:480px;}
+th{
+  background:var(--bg-soft);text-align:left;padding:9px 13px;
+  font-weight:600;color:var(--text);border-bottom:1px solid var(--border);white-space:nowrap;
+}
+td{padding:8px 13px;border-bottom:1px solid var(--border-soft);vertical-align:top;}
+tbody tr:last-child td{border-bottom:0;}
+tbody tr:hover{background:#fafbfc;}
+code{
+  font-family:var(--mono);font-size:12.5px;
+  background:var(--bg-soft);border:1px solid var(--border-soft);
+  padding:1px 5px;border-radius:4px;color:var(--orange);
+  white-space:nowrap;
+}
+td code, th code{font-size:12px;}
+
+/* ---------- 代码块 ---------- */
+.cb{
+  position:relative;margin:12px 0 16px;
+  background:var(--bg-code);border:1px solid var(--border);border-radius:8px;
+}
+.cb-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 10px 6px 14px;border-bottom:1px solid var(--border-soft);
+  background:#fbfcfd;border-radius:8px 8px 0 0;
+}
+.cb-desc{font-size:12.5px;color:var(--text-2);}
+.copybtn{
+  border:1px solid var(--border);background:#fff;color:var(--text-2);
+  font-size:11.5px;font-family:inherit;padding:3px 10px;border-radius:5px;
+  cursor:pointer;transition:.12s;white-space:nowrap;
+}
+.copybtn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+.copybtn.done{border-color:var(--green);color:var(--green);background:#eaf6ef;}
+pre{
+  margin:0;padding:12px 14px;overflow-x:auto;
+  font-family:var(--mono);font-size:12.8px;line-height:1.65;color:var(--text);
+}
+pre::-webkit-scrollbar{height:7px;}
+pre::-webkit-scrollbar-thumb{background:#d5dae0;border-radius:4px;}
+/* 语法着色 */
+.t-cmd{color:var(--accent);font-weight:600;}
+.t-opt{color:var(--purple);}
+.t-str{color:var(--green);}
+.t-pipe{color:var(--red);font-weight:600;}
+.t-cmt{color:var(--text-3);font-style:italic;}
+.t-var{color:var(--orange);font-weight:600;}
+.t-num{color:var(--orange);}
+
+/* ---------- 提示块 ---------- */
+.note{
+  border-left:3px solid var(--accent);background:var(--accent-soft);
+  padding:11px 15px;border-radius:0 7px 7px 0;margin:14px 0;font-size:13.5px;
+}
+.note.warn{border-left-color:var(--yellow-bd);background:var(--yellow-bg);}
+.note.danger{border-left-color:var(--red);background:#fdf2f2;}
+.note b{color:var(--text);}
+.note.warn b{color:#92400e;}
+.note.danger b{color:var(--red);}
+.note p:last-child{margin-bottom:0;}
+
+/* ---------- 流程条 ---------- */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0 18px;}
+.flow-step{
+  flex:1;min-width:150px;background:var(--bg-soft);border:1px solid var(--border);
+  border-radius:7px;padding:11px 13px;
+}
+.flow-step .fs-h{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;}
+.flow-step .fs-b{font-size:12.8px;color:var(--text-2);line-height:1.55;}
+.flow-arrow{display:flex;align-items:center;color:var(--text-3);font-size:16px;flex-shrink:0;}
+
+/* ---------- 搜索状态 ---------- */
+.hidden{display:none !important;}
+mark{background:#fde68a;color:inherit;padding:0 1px;border-radius:2px;}
+.noresult{
+  text-align:center;padding:60px 20px;color:var(--text-3);
+  border:1px dashed var(--border);border-radius:10px;margin:20px 0;
+}
+.noresult b{color:var(--text-2);font-size:16px;display:block;margin-bottom:6px;}
+
+/* ---------- 回到顶部 ---------- */
+#totop{
+  position:fixed;right:24px;bottom:28px;width:38px;height:38px;
+  border-radius:50%;border:1px solid var(--border);background:#fff;
+  color:var(--text-2);cursor:pointer;display:none;
+  box-shadow:0 2px 10px rgba(16,24,40,.08);font-size:16px;line-height:1;
+  z-index:60;
+}
+#totop:hover{color:var(--accent);border-color:var(--accent);}
+
+/* ---------- 打印 ---------- */
+@media print{
+  .topbar,.sidebar,#totop{display:none;}
+  .layout{display:block;padding:0;}
+  .cb{break-inside:avoid;}
+}
+@media (max-width:900px){
+  .sidebar{display:none;}
+  .layout{padding:0 16px;}
+  .topbar-inner{padding:10px 16px;}
+  .brand span{display:none;}
+  h1{font-size:24px;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <b>文本三剑客速查</b>
+      <span>grep · sed · awk</span>
+    </div>
+    <div class="searchwrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="search" type="text" placeholder="搜索命令、选项、场景…（如 -i / 分组统计 / 原地编辑）" autocomplete="off">
+      <span class="hintkbd" id="hintkbd">/</span>
+      <button id="clearSearch" title="清空">&times;</button>
+    </div>
+    <div class="search-count" id="searchCount"></div>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- ============ 侧边导航 ============ -->
+  <aside class="sidebar">
+    <p class="side-title">目录</p>
+    <nav id="nav">
+      <a class="side-link" href="#s1"><span class="num">01</span>三者定位与选型</a>
+      <a class="side-link" href="#s2"><span class="num">02</span>公共基础：正则</a>
+      <a class="side-link" href="#s3"><span class="num">03</span>grep 全解</a>
+      <a class="side-link" href="#s4"><span class="num">04</span>sed 全解</a>
+      <a class="side-link" href="#s5"><span class="num">05</span>awk 全解</a>
+      <a class="side-link" href="#s6"><span class="num">06</span>组合实战案例</a>
+      <a class="side-link" href="#s7"><span class="num">07</span>平台差异与常见坑</a>
+      <a class="side-link" href="#s8"><span class="num">08</span>速查卡片</a>
+    </nav>
+  </aside>
+
+  <!-- ============ 正文 ============ -->
+  <main class="main">
+    <h1>Linux 文本三剑客 · 语法速查手册</h1>
+    <p class="lead">
+      <b>grep 负责「找」</b>、<b>sed 负责「改」</b>、<b>awk 负责「算」</b>。
+      三者都以「行」为单位处理文本、都支持正则表达式、都能无缝接入管道，是 Shell 文本处理的核心组合。
+    </p>
+    <p class="meta-line">按 <span class="hintkbd" style="position:static;display:inline-block;transform:none;">/</span> 聚焦搜索 · 每条命令右上角可一键复制 · 支持浏览器打印为 PDF</p>
+
+    <!-- ==================== 01 ==================== -->
+    <section id="s1">
+      <h2><span class="secno">01</span>三者定位与选型</h2>
+
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:80px">工具</th><th style="width:120px">核心能力</th><th>一句话定位</th><th style="width:190px">典型场景</th></tr></thead>
+        <tbody>
+          <tr><td><b>grep</b></td><td>过滤 / 检索</td><td>从输入里<b>挑出</b>匹配的行，原样输出，不改动内容</td><td>日志检索、错误定位、文件里找关键字</td></tr>
+          <tr><td><b>sed</b></td><td>流式编辑</td><td>对每一行<b>施加编辑动作</b>后输出，擅长替换与行级裁剪</td><td>批量替换、删除空行/注释、截取片段、原地改配置</td></tr>
+          <tr><td><b>awk</b></td><td>字段处理 / 统计</td><td>把每行<b>切成列</b>，能计算、能分组、能格式化报表</td><td>日志统计报表、求和求均值、列提取、多文件关联</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>怎么选：一句判断链</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">决策顺序（从上到下，命中即停）</span><button class="copybtn">复制</button></div>
+<pre>只要「看看有没有 / 在哪」              → grep
+只要「把 A 换成 B / 删掉某些行」        → sed
+需要「按列取值、求和、分组、算比例」    → awk
+需要「先找再算」                        → grep | awk
+需要「先算再改」                        → awk | sed
+需要「先找再改」                        → grep 定位 → sed -i 修改</pre>
+      </div>
+
+      <div class="note">
+        <p><b>经验法则：</b>能 grep 就别 sed，能 sed 就别 awk。工具越重，可读性越差、维护成本越高。
+        但一旦涉及<b>按列计算或分组统计</b>，awk 基本没有替代品 —— 这时候不要硬用 sed 拼正则。</p>
+      </div>
+
+      <h3>三者的共同语言：管道与退出码</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">grep 的退出码常在脚本里被误用</span><button class="copybtn">复制</button></div>
+<pre>grep -q "pattern" file && echo "存在" || echo "不存在"
+# grep 退出码：  0 = 找到匹配    1 = 没找到    2 = 出错（文件不存在等）
+# 注意：1 不是错误！判断时不要简单用 $? != 0 当成异常</pre>
+      </div>
+    </section>
+
+    <!-- ==================== 02 ==================== -->
+    <section id="s2">
+      <h2><span class="secno">02</span>公共基础：正则表达式</h2>
+      <p>三剑客的威力一大半来自正则。先记住一件事：<b>grep / sed 默认用 BRE（基础正则），awk 用 ERE（扩展正则）</b>，语法细节不一样。</p>
+
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:150px">含义</th><th style="width:130px">BRE（grep/sed 默认）</th><th style="width:130px">ERE（grep -E / awk）</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>行首 / 行尾</td><td><code>^</code> / <code>$</code></td><td><code>^</code> / <code>$</code></td><td>awk 里 <code>^</code> 匹配整个字符串开头，不是每行</td></tr>
+          <tr><td>任意单字符</td><td><code>.</code></td><td><code>.</code></td><td>不匹配换行符</td></tr>
+          <tr><td>前一个重复 0+ 次</td><td><code>*</code></td><td><code>*</code></td><td>—</td></tr>
+          <tr><td>前一个重复 1+ 次</td><td><code>\+</code></td><td><code>+</code></td><td><b>BRE 要转义</b></td></tr>
+          <tr><td>前一个 0 或 1 次</td><td><code>\?</code></td><td><code>?</code></td><td><b>BRE 要转义</b></td></tr>
+          <tr><td>重复 n 到 m 次</td><td><code>\{n,m\}</code></td><td><code>{n,m}</code></td><td><b>BRE 要转义</b></td></tr>
+          <tr><td>或</td><td><code>a\|b</code></td><td><code>a|b</code></td><td><b>BRE 要转义</b></td></tr>
+          <tr><td>分组</td><td><code>\(...\)</code></td><td><code>(...)</code></td><td>分组后可用 <code>\1</code> 反引用</td></tr>
+          <tr><td>字符集</td><td><code>[a-z]</code> / <code>[^0-9]</code></td><td>同左</td><td>两者一致</td></tr>
+          <tr><td>词边界</td><td><code>\&lt;word\&gt;</code> 或 <code>\b</code>(GNU)</td><td><code>\b</code></td><td>awk 支持 <code>\&lt;</code> <code>\&gt;</code> <code>\b</code></td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="note warn">
+        <p><b>最容易踩的一坑：</b>在 BRE 里 <code>+</code> <code>?</code> <code>|</code> <code>{</code> <code>(</code> 都是<b>普通字符</b>，必须写成 <code>\+</code> <code>\?</code> <code>\|</code> <code>\{</code> <code>\(</code> 才有特殊含义。
+        嫌麻烦就一律加 <code>-E</code>（sed 用 <code>-E</code> 或 GNU 的 <code>-r</code>），统一走 ERE。</p>
+      </div>
+
+      <h3>POSIX 字符类（写进方括号里）</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">比 [a-zA-Z0-9] 更可读，且不受 locale 影响</span><button class="copybtn">复制</button></div>
+<pre>[[:alpha:]]   字母            [[:digit:]]    数字 0-9
+[[:alnum:]]   字母+数字        [[:xdigit:]]   十六进制字符
+[[:upper:]]   大写字母         [[:lower:]]    小写字母
+[[:space:]]   空白符(空格/Tab/换行等)
+[[:blank:]]   空格与 Tab
+[[:punct:]]   标点符号         [[:cntrl:]]    控制字符
+[[:print:]]   可打印字符       [[:graph:]]    可打印字符(不含空格)
+
+# 示例：找出含连续 3 位数字的行
+grep -n "[[:digit:]]\{3\}" file</pre>
+      </div>
+
+      <h3>常用简写（GNU 扩展，awk/grep -P 支持）</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">\d \w \s 系列</span><button class="copybtn">复制</button></div>
+<pre>\d  数字 [0-9]        \D  非数字
+\w  单词字符 [A-Za-z0-9_]   \W  非单词字符
+\s  空白符             \S  非空白符
+\b  词边界             \B  非词边界
+\n  换行   \t  制表符   \r  回车
+
+# 注意：\d \w \s 在 POSIX ERE 里不保证可用，awk 的大多数实现支持，
+# grep 需配合 -P（PCRE）才稳妥。</pre>
+      </div>
+    </section>
+
+    <!-- ==================== 03 ==================== -->
+    <section id="s3">
+      <h2><span class="secno">03</span>grep 全解</h2>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">基本语法</span><button class="copybtn">复制</button></div>
+<pre>grep [选项] PATTERN [文件...]
+grep [选项] -e PATTERN -e PATTERN [文件...]     # 多个模式
+命令 | grep [选项] PATTERN                      # 管道用法
+
+# 三兄弟（前两个已标记废弃，但仍广泛可用，建议改用 -E / -F）
+grep    # 默认 BRE
+egrep   # = grep -E
+fgrep   # = grep -F（按字面字符串匹配，正则失效，速度更快）</pre>
+      </div>
+
+      <h3>匹配模式选项</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:130px">选项</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><code>-i</code></td><td>忽略大小写</td></tr>
+          <tr><td><code>-v</code></td><td><b>反转</b>：输出<b>不</b>匹配的行</td></tr>
+          <tr><td><code>-E</code></td><td>扩展正则 ERE（<code>+</code> <code>?</code> <code>|</code> 不用转义）</td></tr>
+          <tr><td><code>-F</code></td><td>按<b>字面字符串</b>匹配，正则元字符失效；找含 <code>.</code> <code>*</code> 的文本时最省心</td></tr>
+          <tr><td><code>-P</code></td><td>Perl 正则 PCRE，支持 <code>\d</code> 前瞻后顾等（GNU 专属，BSD/macOS 无）</td></tr>
+          <tr><td><code>-w</code></td><td>全词匹配（等同于 <code>\&lt;pattern\&gt;</code>）</td></tr>
+          <tr><td><code>-x</code></td><td>整行完全匹配</td></tr>
+          <tr><td><code>-e PAT</code></td><td>指定模式，可多次使用实现多模式匹配</td></tr>
+          <tr><td><code>-f FILE</code></td><td>从文件逐行读取多个模式</td></tr>
+          <tr><td><code>--include=GLOB</code></td><td>只搜索匹配的文件名，如 <code>--include=*.log</code></td></tr>
+          <tr><td><code>--exclude=GLOB</code></td><td>排除文件名，如 <code>--exclude=*.gz</code></td></tr>
+          <tr><td><code>--exclude-dir=DIR</code></td><td>排除目录，如 <code>--exclude-dir=.git</code></td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>输出控制选项</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:130px">选项</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><code>-n</code></td><td>显示行号</td></tr>
+          <tr><td><code>-o</code></td><td><b>只输出匹配到的那部分</b>，而非整行 —— 提取字段时极其有用</td></tr>
+          <tr><td><code>-c</code></td><td>只输出<b>匹配的行数</b>（不是匹配次数！）</td></tr>
+          <tr><td><code>-l</code> / <code>-L</code></td><td>只列出<b>含</b>匹配的文件名 / <b>不含</b>匹配的文件名</td></tr>
+          <tr><td><code>-r</code> / <code>-R</code></td><td>递归目录（<code>-R</code> 会跟随符号链接）</td></tr>
+          <tr><td><code>-h</code></td><td>多文件时不显示文件名前缀</td></tr>
+          <tr><td><code>-A n</code></td><td>额外显示匹配行<b>之后</b> n 行（after）</td></tr>
+          <tr><td><code>-B n</code></td><td>额外显示匹配行<b>之前</b> n 行（before）</td></tr>
+          <tr><td><code>-C n</code></td><td>前后各 n 行（context）—— 看报错上下文首选</td></tr>
+          <tr><td><code>-m n</code></td><td>每个文件最多匹配 n 条后停止（提速）</td></tr>
+          <tr><td><code>-q</code></td><td>静默模式，不输出任何内容，只用退出码表达「找没找到」</td></tr>
+          <tr><td><code>-s</code></td><td>不显示「文件不存在」类错误信息</td></tr>
+          <tr><td><code>--color=auto</code></td><td>高亮匹配部分（很多发行版已设为默认别名）</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>常用示例</h3>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">递归搜索 + 上下文</span><button class="copybtn">复制</button></div>
+<pre>grep -rn "ERROR" /var/log/nginx/                      # 递归并显示行号
+grep -rn "timeout" . --include=*.conf                 # 只搜 .conf 文件
+grep -rn "TODO" . --exclude-dir={.git,node_modules}   # 排除目录（bash 大括号展开）
+grep -C 3 "panic" app.log                             # 报错前后各 3 行
+grep -A 10 "BEGIN CERT" cert.pem                      # 提取证书块</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-desc" style="padding:10px 14px 0;font-size:12.5px;color:var(--text-2)">多条件：与 / 或 / 非</div>
+        <div class="cb-head" style="border-top:0"><span></span><button class="copybtn">复制</button></div>
+<pre>grep -E "error|fail|fatal" app.log                    # 或（三选一）
+grep -e "error" -e "fail" -e "fatal" app.log          # 同上，另一种写法
+grep "error" app.log | grep "disk"                    # 与（同时含两个词）
+grep "error" app.log | grep -v "timeout"              # 非（排除干扰项）
+grep -E "^(ERROR|WARN)" app.log                       # 行首是 ERROR 或 WARN</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">-o 提取字段（配合 -P 更顺手）</span><button class="copybtn">复制</button></div>
+<pre>grep -oE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" access.log   # 抽所有 IP
+grep -oE "\"[A-Z]+ [^ ]+ HTTP/[0-9.]+" access.log       # 抽请求行
+echo "port=8080" | grep -oE "[0-9]+"                      # → 8080
+grep -oP "latency=\K[0-9.]+" app.log                      # \K = 丢弃左侧已匹配内容（PCRE）</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">整词 / 整行 / 计数 / 静默判断</span><button class="copybtn">复制</button></div>
+<pre>grep -w "up" status.txt          # 只匹配 up，不匹配 startup / upload
+grep -x "OK" result.txt          # 整行必须恰好是 OK
+grep -c "ERROR" app.log          # 有多少【行】含 ERROR
+grep -o "ERROR" app.log | wc -l  # 有多少【次】ERROR（注意与 -c 的区别）
+grep -q "root" /etc/passwd && echo "存在 root 用户"</pre>
+      </div>
+
+      <div class="note">
+        <p><b>提速技巧：</b>在纯 ASCII 大文件上搜索，加 <code>LANG=C</code> 能显著加快（跳过 UTF-8 多字节校验）：
+        <code>LANG=C grep -rn "pattern" /data/</code>。另外，固定字符串请用 <code>-F</code>，正则引擎开销直接省掉。</p>
+      </div>
+    </section>
+
+    <!-- ==================== 04 ==================== -->
+    <section id="s4">
+      <h2><span class="secno">04</span>sed 全解</h2>
+
+      <h3>工作机制：模式空间与保持空间</h3>
+      <p>理解这两块缓冲区，sed 的所有命令就都能串起来了。默认流程是：<b>读一行进模式空间 → 执行脚本 → 打印模式空间 → 清空</b>，然后处理下一行。</p>
+
+      <div class="flow">
+        <div class="flow-step"><div class="fs-h">1 · READ</div><div class="fs-b">读入一行（去掉换行符），放入<b>模式空间</b></div></div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step"><div class="fs-h">2 · EXEC</div><div class="fs-b">按地址匹配，依次执行脚本中的命令（<code>s</code> <code>p</code> <code>d</code> <code>N</code> …）</div></div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step"><div class="fs-h">3 · PRINT</div><div class="fs-b">打印模式空间内容（加了 <code>-n</code> 则不打印）</div></div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step"><div class="fs-h">4 · NEXT</div><div class="fs-b">清空模式空间，回到 1 处理下一行</div></div>
+      </div>
+
+      <div class="note">
+        <p><b>两个空间的区别：</b><b>模式空间</b>（pattern space）是当前正在处理的行，命令默认作用于它；
+        <b>保持空间</b>（hold space）是一个额外的暂存区，默认不打印、行间不清空，用 <code>h/H</code> <code>g/G</code> <code>x</code> 存取。
+        需要「跨行」处理的技巧（逆序、奇偶行交换、多行合并）基本都得靠它。</p>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">基本语法</span><button class="copybtn">复制</button></div>
+<pre>sed [选项] 'script' 文件
+sed [选项] -e 'script1' -e 'script2' 文件      # 多个脚本片段
+sed [选项] -f script.sed 文件                  # 从文件读取脚本
+命令 | sed 'script'
+
+# script 的一般形式：
+[地址1[,地址2]]命令[参数]
+# 例： sed -n '10,20p' file      对第 10~20 行执行 p（打印）
+#      sed '/^#/d' file          对所有匹配 ^# 的行执行 d（删除）</pre>
+      </div>
+
+      <h3>常用选项</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:130px">选项</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><code>-n</code></td><td>取消自动打印，只输出<b>显式 p / P</b> 的内容。做「提取」时几乎必带</td></tr>
+          <tr><td><code>-i[SUFFIX]</code></td><td>原地修改文件。<b>强烈建议带备份后缀</b>，如 <code>-i.bak</code></td></tr>
+          <tr><td><code>-e</code></td><td>追加一段脚本，可多次使用</td></tr>
+          <tr><td><code>-f FILE</code></td><td>从文件读取脚本，复杂逻辑的可维护性更好</td></tr>
+          <tr><td><code>-E</code> / <code>-r</code></td><td>启用 ERE（<code>-E</code> 是 POSIX 标准写法，<code>-r</code> 是 GNU 旧写法，等价）</td></tr>
+          <tr><td><code>-s</code></td><td>多文件输入时，把每个文件视为独立流（行号各自从 1 开始）</td></tr>
+          <tr><td><code>-z</code></td><td>用 NUL 分隔「行」，配合 <code>find -print0</code> 处理含空格/换行的文件名</td></tr>
+          <tr><td><code>-l N</code> / <code>--posix</code></td><td>行长度设定 / 关闭 GNU 扩展</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>地址（定址）写法</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:170px">写法</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td><code>N</code></td><td>第 N 行</td></tr>
+          <tr><td><code>$</code></td><td>最后一行</td></tr>
+          <tr><td><code>/regex/</code></td><td>匹配正则的行</td></tr>
+          <tr><td><code>/regex/I</code></td><td>匹配正则的行，忽略大小写（GNU）</td></tr>
+          <tr><td><code>N,M</code></td><td>第 N 行到第 M 行</td></tr>
+          <tr><td><code>N,/regex/</code></td><td>第 N 行到「下一个匹配 regex 的行」</td></tr>
+          <tr><td><code>/re1/,/re2/</code></td><td>从匹配 re1 的行到匹配 re2 的行（含两端）</td></tr>
+          <tr><td><code>N~M</code></td><td>从第 N 行起每隔 M 行（GNU）：<code>1~2</code>=奇数行，<code>0~2</code>=偶数行</td></tr>
+          <tr><td><code>addr!</code></td><td>取反，对<b>不满足</b>地址的行执行</td></tr>
+          <tr><td><code>0,/regex/</code></td><td>GNU 特有，允许区间从第 1 行就开始匹配</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>常用命令</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:150px">命令</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><code>s/re/rep/flags</code></td><td><b>替换</b>，最常用。<code>rep</code> 中 <code>&amp;</code> 代表整体匹配，<code>\1</code> 代表第 1 个分组</td></tr>
+          <tr><td><code>p</code></td><td>打印模式空间（常与 <code>-n</code> 搭档）</td></tr>
+          <tr><td><code>P</code></td><td>只打印模式空间中<b>第一个换行之前</b>的部分</td></tr>
+          <tr><td><code>d</code></td><td>删除模式空间，<b>立即开始下一轮</b>（后面的命令不再执行）</td></tr>
+          <tr><td><code>D</code></td><td>删除模式空间中第一个换行之前的部分，重新执行脚本</td></tr>
+          <tr><td><code>a\text</code></td><td>在匹配行<b>之后</b>追加文本</td></tr>
+          <tr><td><code>i\text</code></td><td>在匹配行<b>之前</b>插入文本</td></tr>
+          <tr><td><code>c\text</code></td><td>把匹配行<b>整行替换</b>成 text</td></tr>
+          <tr><td><code>y/abc/xyz/</code></td><td>逐字符映射（a→x, b→y, c→z），类似 <code>tr</code></td></tr>
+          <tr><td><code>n</code></td><td>读入下一行覆盖模式空间</td></tr>
+          <tr><td><code>N</code></td><td>把下一行<b>追加</b>到模式空间（用 \n 连接）—— 多行处理的关键</td></tr>
+          <tr><td><code>h</code> / <code>H</code></td><td>把模式空间<b>覆盖</b> / <b>追加</b>到保持空间</td></tr>
+          <tr><td><code>g</code> / <code>G</code></td><td>把保持空间<b>覆盖</b> / <b>追加</b>到模式空间</td></tr>
+          <tr><td><code>x</code></td><td>交换模式空间与保持空间</td></tr>
+          <tr><td><code>=</code></td><td>打印当前行号</td></tr>
+          <tr><td><code>l</code></td><td>以「可见」形式打印，<code>\t</code> 等特殊字符会显示出来，调试利器</td></tr>
+          <tr><td><code>q</code> / <code>Q</code></td><td>退出 sed（<code>q</code> 会先打印当前模式空间，<code>Q</code> 不打印）</td></tr>
+          <tr><td><code>r FILE</code></td><td>读入文件内容并输出</td></tr>
+          <tr><td><code>w FILE</code></td><td>把模式空间写入文件</td></tr>
+          <tr><td><code>:label</code> <code>b</code> <code>t</code></td><td>标签 / 无条件跳转 / 条件跳转（替换成功时跳）</td></tr>
+          <tr><td><code>F</code> / <code>z</code></td><td>打印当前文件名(GNU) / 清空模式空间(GNU)</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>s 命令详解</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">替换标记 flags 与分隔符</span><button class="copybtn">复制</button></div>
+<pre>s/regexp/replacement/flags
+
+# flags：
+g    替换该行中所有匹配（默认只替换第 1 个）
+N    只替换第 N 个匹配（如 s/a/b/2 替换第 2 个 a）
+p    若发生替换则打印该行（配合 -n 使用）
+i/I  匹配时忽略大小写
+m/M  多行模式
+e    把替换结果当作 shell 命令执行（GNU，谨慎使用）
+w F  把替换后的行写入文件 F
+
+# 分隔符可以换成任意字符，处理路径时极其实用：
+sed 's|/usr/local|/opt|g' file         # 用 | 避免 / 转义地狱
+sed 's#/a/b#/c/d#g' file               # 用 # 也行</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">反引用与大小写转换</span><button class="copybtn">复制</button></div>
+<pre>&amp;           整个匹配内容
+\1 \2 …     第 1、2 … 个分组捕获的内容
+
+# 交换两列（日期 2026-10-22 → 22/10/2026）
+sed -E 's/([0-9]{4})-([0-9]{2})-([0-9]{2})/\3\/\2\/\1/' file
+
+# 给关键字加中括号
+sed -E 's/(ERROR|WARN)/[\1]/g' app.log
+
+# GNU 大小写转换
+\U  后续全部转大写    \L  后续全部转小写
+\u  下一个字符大写    \l  下一个字符小写
+\E  结束转换
+sed -E 's/(user)_([a-z]+)/\U\1\E_\u\2/' file    # USER_Alice</pre>
+      </div>
+
+      <h3>常用示例</h3>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">提取：行号 / 区间 / 首尾</span><button class="copybtn">复制</button></div>
+<pre>sed -n '10p' file                 # 只打印第 10 行
+sed -n '10,20p' file              # 第 10~20 行（比 head+tail 干净）
+sed -n '$p' file                  # 最后一行
+sed -n '1p;$p' file               # 第一行和最后一行
+sed -n '/ERROR/p' file            # 只打印含 ERROR 的行（等价于 grep ERROR）
+sed -n '/START/,/END/p' file      # 两个标记之间的内容（含标记行）
+sed -n '/START/,/END/{/START/!{/END/!p}}' file   # 区间但不含标记行本身
+sed '5q' file                     # 只看前 5 行（大文件比 head 慢，但够用）
+sed -n '1~2p' file                # 奇数行
+sed -n '0~2p' file                # 偶数行</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">删除：空行 / 注释 / 行首空白</span><button class="copybtn">复制</button></div>
+<pre>sed '/^$/d' file                  # 删除空行
+sed '/^[[:space:]]*$/d' file      # 删除空行及仅含空白的行
+sed '/^#/d' file                  # 删除 # 开头的注释行
+sed '/^#/d;/^$/d' file            # 同时删注释和空行
+sed 's/^[[:space:]]*//' file      # 删除行首空白
+sed 's/[[:space:]]*$//' file      # 删除行尾空白（trailing whitespace）
+sed 's/^[[:space:]]*//;s/[[:space:]]*$//' file    # 两端都去掉</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">插入：行前 / 行后 / 指定位置</span><button class="copybtn">复制</button></div>
+<pre>sed '3i\--- 插入的内容 ---' file          # 第 3 行前插入
+sed '3a\--- 追加的内容 ---' file          # 第 3 行后追加
+sed '/pattern/a\new line' file           # 匹配行后追加
+sed '$a\最后一行后追加' file               # 文件末尾追加
+sed '1i\#!/bin/bash' file                # 首行插入 shebang
+
+# 多行插入用 \ 续行（GNU 也支持直接换行）
+sed '/pattern/a\line1\
+line2' file
+
+# 整行替换
+sed '/pattern/c\这一行被替换掉了' file
+sed -i 's/^SELINUX=.*/SELINUX=disabled/' /etc/selinux/config</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">原地编辑（重点）</span><button class="copybtn">复制</button></div>
+<pre>sed -i.bak 's/old/new/g' file       # 改文件，同时备份为 file.bak（推荐）
+sed -i 's/old/new/g' file           # 直接改，不备份（GNU；BSD/macOS 需 -i ''）
+
+# 批量替换整个项目，先备份再改：
+grep -rl "old_string" --include=*.py . | xargs sed -i.bak 's/old_string/new_string/g'
+
+# 事后删除所有 .bak：
+find . -name "*.bak" -delete</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">进阶：多行处理（N / 保持空间）</span><button class="copybtn">复制</button></div>
+<pre># 把所有行合并成一行（空格分隔）
+sed ':a;N;$!ba;s/\n/ /g' file
+
+# 每两行合并为一行
+sed 'N;s/\n/ /' file
+
+# 逆序打印文件（sed 版 tac）
+sed '1!G;h;$!d' file
+
+# 删除重复的连续空行（多个空行压成一个）
+sed '/^$/{N;/^\n$/D}' file
+
+# 只在最后一行做替换
+sed '$s/foo/bar/' file
+
+# 打印匹配行的行号和内容
+sed -n '/ERROR/{=;p}' file</pre>
+      </div>
+    </section>
+
+    <!-- ==================== 05 ==================== -->
+    <section id="s5">
+      <h2><span class="secno">05</span>awk 全解</h2>
+
+      <h3>程序结构</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">awk 是一套完整的「模式-动作」语言</span><button class="copybtn">复制</button></div>
+<pre>awk [选项] 'BEGIN{ 开始前执行一次 }
+             pattern1 { 匹配则执行 }
+             pattern2 { 匹配则执行 }
+             END{ 全部处理完后执行一次 }' 文件
+
+# pattern 省略 → 对所有行执行
+# action  省略 → 默认动作是 { print $0 }（打印整行）
+# 两个都省略 → 什么都不做
+
+# 最简形式
+awk '{print $1}' file                    # 打印每行的第 1 列
+awk 'NR==5' file                         # 只打印第 5 行（省略 action）
+awk 'BEGIN{print "start"} {print} END{print "end"}' file</pre>
+      </div>
+
+      <div class="flow">
+        <div class="flow-step"><div class="fs-h">BEGIN</div><div class="fs-b">读任何输入<b>之前</b>执行一次。用于初始化变量、设置 FS/OFS、打印表头</div></div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step"><div class="fs-h">主循环</div><div class="fs-b">逐行（记录）读入，依次匹配每个 pattern，命中则执行对应 action</div></div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step"><div class="fs-h">END</div><div class="fs-b">所有输入读完后执行一次。用于输出汇总统计结果</div></div>
+      </div>
+
+      <h3>字段、记录与内置变量</h3>
+      <p>awk 把每行叫一条<b>记录（record）</b>，把按分隔符切开的每份叫<b>字段（field）</b>。<code>$0</code> 是整条记录，<code>$1</code>…<code>$NF</code> 是各字段。</p>
+
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:130px">变量</th><th style="width:200px">含义</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>$0</code></td><td>当前整行内容</td><td>修改它会重建 <code>$1</code>…<code>$NF</code></td></tr>
+          <tr><td><code>$1</code>…<code>$NF</code></td><td>第 1 到最后一个字段</td><td>awk 里 <code>$</code> 是取字段运算符，不是变量前缀</td></tr>
+          <tr><td><code>NF</code></td><td>当前行的字段数</td><td><code>$NF</code> = 最后一列；<code>$(NF-1)</code> = 倒数第二列</td></tr>
+          <tr><td><code>NR</code></td><td>已读的总行数（多文件累加）</td><td><code>NR==1</code> 只在<b>第一个文件</b>的首行成立</td></tr>
+          <tr><td><code>FNR</code></td><td>当前文件内的行号</td><td>每个文件都从 1 开始；<code>NR==FNR</code> 常用于判断「正在读第一个文件」</td></tr>
+          <tr><td><code>FS</code></td><td>输入字段分隔符</td><td>默认任意空白；<code>-F:</code> 等价于 <code>FS=":"</code></td></tr>
+          <tr><td><code>OFS</code></td><td>输出字段分隔符</td><td>默认空格；<code>print $1,$2</code> 时生效</td></tr>
+          <tr><td><code>RS</code></td><td>输入记录分隔符</td><td>默认换行；置空 = 段落模式</td></tr>
+          <tr><td><code>ORS</code></td><td>输出记录分隔符</td><td>默认换行</td></tr>
+          <tr><td><code>FILENAME</code></td><td>当前文件名</td><td>—</td></tr>
+          <tr><td><code>ARGC/ARGV</code></td><td>命令行参数个数 / 数组</td><td>—</td></tr>
+          <tr><td><code>ENVIRON</code></td><td>环境变量字典</td><td><code>ENVIRON["PATH"]</code></td></tr>
+          <tr><td><code>SUBSEP</code></td><td>多维数组下标分隔符</td><td>默认 <code>\034</code></td></tr>
+          <tr><td><code>RSTART/RLENGTH</code></td><td><code>match()</code> 的匹配位置 / 长度</td><td>未匹配时 0 / -1</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">分隔符的 N 种写法</span><button class="copybtn">复制</button></div>
+<pre>awk -F: '{print $1}' /etc/passwd               # 单个字符
+awk -F'[,;]' '{print $1}' file                 # 多个分隔符（正则）
+awk -F'\t' '{print $1}' file                   # Tab
+awk 'BEGIN{FS=":"; OFS="\t"} {print $1,$3}' /etc/passwd   # 同时改输出分隔符
+awk -v FS='|' '{print $2}' file                # 用 -v 赋值
+
+# 固定宽度字段（无分隔符的日志）
+awk 'BEGIN{FIELDWIDTHS="10 8 6"} {print $1, $2}' file    # gawk 专属
+
+# 段落模式（RS="" 表示空行分段，$0 是整段，可用 \n 再切）
+awk 'BEGIN{RS=""; FS="\n"} {print "第" NR "段首行: " $1}' file</pre>
+      </div>
+
+      <h3>模式（pattern）的 6 种写法</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:190px">写法</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td><code>/regex/</code></td><td>整行（或指定字段）匹配正则</td></tr>
+          <tr><td><code>表达式</code></td><td>结果为真（非零 / 非空）则执行，如 <code>$3 &gt; 100</code></td></tr>
+          <tr><td><code>$1 ~ /re/</code></td><td>字段<b>匹配</b>正则；<code>!~</code> 是不匹配</td></tr>
+          <tr><td><code>/re1/,/re2/</code></td><td>范围：从匹配 re1 的行到匹配 re2 的行</td></tr>
+          <tr><td><code>BEGIN</code> / <code>END</code></td><td>处理前 / 处理后</td></tr>
+          <tr><td><code>NR==1</code>、<code>NF&gt;5</code> 等</td><td>用内置变量做条件</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>printf 格式化输出</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:150px">格式符</th><th>含义</th><th style="width:230px">示例</th></tr></thead>
+        <tbody>
+          <tr><td><code>%s</code></td><td>字符串</td><td><code>printf "%s\n", $1</code></td></tr>
+          <tr><td><code>%d</code> / <code>%i</code></td><td>十进制整数</td><td><code>printf "%d\n", NR</code></td></tr>
+          <tr><td><code>%f</code></td><td>浮点数</td><td><code>printf "%.2f\n", avg</code></td></tr>
+          <tr><td><code>%e</code> / <code>%g</code></td><td>科学计数 / 自动</td><td>—</td></tr>
+          <tr><td><code>%x</code> / <code>%o</code></td><td>十六进制 / 八进制</td><td>—</td></tr>
+          <tr><td><code>%c</code></td><td>字符</td><td>—</td></tr>
+          <tr><td><code>%%</code></td><td>字面的 %</td><td>—</td></tr>
+          <tr><td><code>%10s</code></td><td>右对齐，宽 10</td><td><code>printf "%10s\n", "abc"</code></td></tr>
+          <tr><td><code>%-10s</code></td><td>左对齐，宽 10</td><td><code>printf "%-10s|\n", "abc"</code></td></tr>
+          <tr><td><code>%010d</code></td><td>补零，宽 10</td><td><code>printf "%05d\n", 42</code></td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">print 与 printf 的区别（常见混淆点）</span><button class="copybtn">复制</button></div>
+<pre>print $1, $3          # 字段间用 OFS（默认空格）分隔，自动换行
+print $1 $3           # 无逗号 → 直接拼接，中间无分隔！
+printf "%s-%s\n", $1, $3    # 完全自定义格式，不自动换行，必须显式写 \n</pre>
+      </div>
+
+      <h3>内置函数</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:110px">类别</th><th>函数</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>字符串</b></td>
+            <td>
+              <code>length([s])</code> 长度 ·
+              <code>substr(s,i[,n])</code> 取子串（<b>下标从 1 开始</b>）·
+              <code>index(s,t)</code> 查找位置 ·
+              <code>split(s,a[,fs])</code> 切分成数组 ·
+              <code>sub(r,rep[,t])</code> 替换首次 ·
+              <code>gsub(r,rep[,t])</code> 替换全部 ·
+              <code>tolower(s)</code> / <code>toupper(s)</code> ·
+              <code>match(s,r)</code> 返回位置并设 RSTART/RLENGTH ·
+              <code>sprintf(fmt,…)</code> 返回格式化字符串 ·
+              <code>gensub(r,rep,how[,t])</code> gawk 专属，可返回不改动原串
+            </td>
+          </tr>
+          <tr>
+            <td><b>数学</b></td>
+            <td>
+              <code>int(x)</code> · <code>sqrt(x)</code> · <code>exp(x)</code> · <code>log(x)</code> ·
+              <code>sin/cos/atan2</code> · <code>rand()</code> [0,1) · <code>srand([x])</code> 设随机种子
+            </td>
+          </tr>
+          <tr>
+            <td><b>I/O</b></td>
+            <td>
+              <code>print &gt; "file"</code> · <code>print | "cmd"</code> ·
+              <code>getline</code> 读下一行 · <code>getline var &lt; "file"</code> ·
+              <code>getline cmd | var</code> 读命令输出 ·
+              <code>close(f)</code> 关闭文件/管道 · <code>system(cmd)</code>
+            </td>
+          </tr>
+          <tr>
+            <td><b>时间</b><br>(gawk)</td>
+            <td>
+              <code>systime()</code> 时间戳 ·
+              <code>strftime("%Y-%m-%d %H:%M:%S"[, ts])</code> ·
+              <code>mktime("YYYY MM DD HH MM SS")</code>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>关联数组</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">awk 的数组下标可以是任意字符串 —— 这是分组统计的基础</span><button class="copybtn">复制</button></div>
+<pre>{ count[$1]++ }                       # 以第 1 列为键计数
+END{ for (k in count) print k, count[k] }     # 遍历（顺序不保证！）
+
+# 判断键是否存在
+if ("key" in arr) { ... }
+delete arr["key"]                     # 删单个键
+delete arr                            # 清空整个数组（gawk/mawk 支持）
+
+# 多维数组（实际是用 SUBSEP 拼成一维）
+arr["a","b"] = 1        # 等价于 arr["a" SUBSEP "b"] = 1
+for (k in arr) { split(k, parts, SUBSEP); print parts[1], parts[2] }
+
+# 排序（gawk 专属）
+n = asort(arr)                        # 按值排序，下标重置为 1..n
+n = asorti(arr, idx)                  # 按下标排序，结果放 idx 数组</pre>
+      </div>
+
+      <div class="note warn">
+        <p><b>遍历顺序陷阱：</b><code>for (k in arr)</code> 的输出顺序是<b>未定义的</b>，每次运行可能都不一样。
+        需要稳定顺序就必须借外力：<code>for (k in arr) print arr[k], k | "sort -rn"</code>，
+        或在 gawk 里用 <code>PROCINFO["sorted_in"]</code> 指定排序方式。</p>
+      </div>
+
+      <h3>控制流</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">语法与 C 高度相似，额外多了 next / nextfile</span><button class="copybtn">复制</button></div>
+<pre>if (条件) { … } else if (…) { … } else { … }
+while (条件) { … }
+do { … } while (条件)
+for (i=1; i<=NF; i++) { … }        # C 风格
+for (k in arr) { … }               # 遍历数组
+break / continue
+
+next                               # 跳过本行后续所有规则，直接进入下一行（= 过滤器）
+exit                               # 跳到 END（END 里的 exit 才真正退出）
+nextfile                           # 跳过当前文件剩余内容（gawk 专属）</pre>
+      </div>
+
+      <h3>常用示例</h3>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">列提取与过滤</span><button class="copybtn">复制</button></div>
+<pre>awk '{print $1}' file                        # 第 1 列
+awk '{print $NF}' file                       # 最后一列
+awk '{print $(NF-1)}' file                   # 倒数第 2 列（括号不能省）
+awk 'NF>3' file                              # 只输出字段数 > 3 的行
+awk '$3 > 100 {print $1, $3}' file           # 数值条件过滤
+awk '$1 ~ /^192\.168/ {print}' file          # 第 1 列匹配正则
+awk '$1 !~ /^#/ && NF' file                  # 非注释且非空行
+awk 'NR>1 {print $0}' file                   # 跳过首行（去掉 CSV 表头）
+awk 'NR>=10 && NR<=20' file                  # 第 10~20 行</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">统计：计数 / 求和 / 均值 / 最值</span><button class="copybtn">复制</button></div>
+<pre>awk '{s += $1} END {print s}' file                       # 求和
+awk '{s += $1} END {printf "%.2f\n", s/NR}' file         # 平均值
+awk 'NR==1{max=$1} $1>max{max=$1} END{print max}' file   # 最大值
+awk 'NR==1{min=$1} $1<min{min=$1} END{print min}' file    # 最小值
+awk 'BEGIN{n=0} /ERROR/{n++} END{print n}' app.log       # 计数
+awk '{a[$1]++} END{for(k in a) print a[k], k}' file | sort -rn | head -10   # Top10</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">文本变换</span><button class="copybtn">复制</button></div>
+<pre>awk '{print toupper($0)}' file                    # 全转大写
+awk '{print substr($1, 1, 3)}' file               # 取前 3 个字符（从 1 开始）
+awk '{gsub(/[0-9]+/, "N", $0); print}' file       # 数字统一替换为 N
+awk -F: '{print $NF}' /etc/passwd                 # 取最后一列（登录 shell）
+awk '!seen[$0]++' file                            # 去重（保留首次出现，且保持原序）
+awk 'NR==FNR{a[$1]=$2; next} $1 in a{print $0, a[$1]}' f1 f2   # 两文件按列关联（awk 版 join）</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">传变量与嵌入 shell</span><button class="copybtn">复制</button></div>
+<pre>awk -v threshold=100 '$3 > threshold {print}' file        # -v 传值（推荐）
+
+NAME="nginx"
+awk -v name="$NAME" '$0 ~ name {print}' app.log           # 传 shell 变量
+
+# 直接引用环境变量
+awk '{print ENVIRON["HOSTNAME"], $0}' file
+
+# 在 awk 里执行 shell 命令
+awk '{cmd="date -d @" $1 " \"+%F %T\""; cmd | getline t; close(cmd); print t, $2}' file</pre>
+      </div>
+    </section>
+
+    <!-- ==================== 06 ==================== -->
+    <section id="s6">
+      <h2><span class="secno">06</span>组合实战案例</h2>
+      <p>以下以最常见的 Nginx/Apache 访问日志为例，格式：<code>IP - - [时间] "方法 URL 协议" 状态码 字节数 响应时间</code></p>
+
+      <h3>访问日志分析</h3>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">访问量 Top 10 IP</span><button class="copybtn">复制</button></div>
+<pre>awk '{cnt[$1]++} END{for(ip in cnt) print cnt[ip], ip}' access.log \
+  | sort -rn | head -10
+
+# 带对齐的漂亮输出
+awk '{cnt[$1]++} END{for(ip in cnt) printf "%8d  %s\n", cnt[ip], ip}' access.log \
+  | sort -rn | head -10</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">HTTP 状态码分布</span><button class="copybtn">复制</button></div>
+<pre>awk '{code[$9]++} END{for(c in code) printf "%s: %d (%.1f%%)\n", c, code[c], code[c]/NR*100}' access.log | sort
+
+# 只看 5xx
+awk '$9 >= 500 && $9 < 600 {print $0}' access.log</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">平均 / 最大响应时间（假设第 11 列是耗时）</span><button class="copybtn">复制</button></div>
+<pre>awk '{sum+=$11; if($11>max) max=$11} END{printf "avg=%.3fs max=%.3fs n=%d\n", sum/NR, max, NR}' access.log
+
+# 按 URL 分组求平均耗时，输出最慢的 10 个
+awk '{t[$7]+=$11; c[$7]++} END{for(u in t) printf "%.3f %6d %s\n", t[u]/c[u], c[u], u}' access.log \
+  | sort -rn | head -10</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">按时间段过滤（sed 提取区间 + awk 统计）</span><button class="copybtn">复制</button></div>
+<pre># 先定位时间区间，再统计
+sed -n '/22\/Oct\/2026:10:0/,/22\/Oct\/2026:11:0/p' access.log \
+  | awk '{cnt[$1]++} END{for(ip in cnt) print cnt[ip], ip}' | sort -rn | head
+
+# 按小时聚合请求量
+awk '{print substr($4, 14, 2)}' access.log | sort | uniq -c</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">找出「错误码 + 高频」的可疑 IP</span><button class="copybtn">复制</button></div>
+<pre>awk '$9 >= 400 {bad[$1]++} END{for(ip in bad) if(bad[ip] > 50) print bad[ip], ip}' access.log \
+  | sort -rn</pre>
+      </div>
+
+      <h3>系统运维场景</h3>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">磁盘与内存</span><button class="copybtn">复制</button></div>
+<pre>df -h | awk 'NR>1 && $5+0 > 80 {print "警告: " $6 " 已用 " $5}'      # 使用率 > 80%
+df -h | awk 'NR>1 {gsub(/%/,"",$5); if($5>90) print $6, $5"%"}'      # 去掉 % 再比较
+free -m | awk 'NR==2{printf "内存使用率: %.1f%%\n", $3/$2*100}'</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">进程相关</span><button class="copybtn">复制</button></div>
+<pre>ps aux | awk '$3 > 50 || $4 > 50 {print $2, $3"%", $4"%", $11}'     # CPU 或内存 > 50%
+ps aux | grep -v grep | awk '/nginx/ {sum+=$6} END{print "nginx 总内存: " sum/1024 "MB"}'
+ps -eo pid,ppid,cmd --no-headers | awk '$2==1 {print}'            # 父进程为 1 的进程</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">文件与文本处理</span><button class="copybtn">复制</button></div>
+<pre># 两个文件的差集（在 f1 但不在 f2 的行）
+awk 'NR==FNR{a[$0]; next} !($0 in a)' f2 f1
+
+# 两个文件的交集
+awk 'NR==FNR{a[$0]; next} $0 in a' f1 f2
+
+# 计算 CSV 某列总和（跳过表头）
+awk -F, 'NR>1 {sum+=$3} END{print sum}' data.csv
+
+# 统计每个用户的进程数
+ps -eo user --no-headers | sort | uniq -c | sort -rn
+
+# 批量重命名：把 .txt 改成 .md（sed 生成命令再执行）
+ls *.txt | sed 's/^\(.*\)\.txt$/mv "&" "\1.md"/' | bash</pre>
+      </div>
+
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">多行日志 / 堆栈合并</span><button class="copybtn">复制</button></div>
+<pre># 把以空格开头（续行）的堆栈行，合并到上一行
+sed ':a;N;/^\(.*\)\n /{s/\n */ /;ba};P;D' app.log
+
+# 提取 Java 异常块：从 ERROR 到下一个空行
+awk '/ERROR/,/^$/' app.log
+
+# 提取时间戳在某区间内的行
+awk '$1 >= "2026-10-22 10:00:00" && $1 <= "2026-10-22 11:00:00"' app.log</pre>
+      </div>
+    </section>
+
+    <!-- ==================== 07 ==================== -->
+    <section id="s7">
+      <h2><span class="secno">07</span>平台差异与常见坑</h2>
+
+      <h3>GNU（Linux）vs BSD（macOS）差异</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:190px">场景</th><th style="width:230px">GNU / Linux</th><th>BSD / macOS</th></tr></thead>
+        <tbody>
+          <tr><td>sed 原地编辑</td><td><code>sed -i 's/a/b/' f</code></td><td>必须 <code>sed -i '' 's/a/b/' f</code></td></tr>
+          <tr><td>sed 扩展正则</td><td><code>-r</code> 或 <code>-E</code></td><td>只有 <code>-E</code></td></tr>
+          <tr><td>sed 步长地址</td><td>支持 <code>1~2</code></td><td>不支持</td></tr>
+          <tr><td>sed 替换里的 <code>\n</code> <code>\t</code></td><td>支持</td><td>不支持（需真换行或 <code>$(printf '\t')</code>）</td></tr>
+          <tr><td>grep -P（PCRE）</td><td>支持</td><td>不支持，改用 <code>grep -E</code> 或安装 <code>ggrep</code></td></tr>
+          <tr><td>awk 高级函数</td><td>gawk 丰富（gensub/asort/strftime）</td><td>awk 功能较弱，建议 <code>brew install gawk</code></td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="note danger">
+        <p><b>最危险的操作：<code>sed -i</code> 无备份。</b>一旦正则写错，原文件不可恢复。两条硬规矩：</p>
+        <p>① 首次批量修改一律带备份后缀 <code>-i.bak</code>，确认无误后再删备份；<br>
+        ② 批量替换前先用 <code>grep -rn "模式" .</code> 看一遍会被命中哪些行，再动手。</p>
+      </div>
+
+      <h3>引号与变量（高频踩坑）</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">单引号 vs 双引号</span><button class="copybtn">复制</button></div>
+<pre># ✅ 正确：脚本用单引号，$ 是 awk 的字段符，不会被 shell 展开
+awk '{print $1}' file
+
+# ❌ 错误：双引号下 $1 会被 shell 替换成脚本参数（通常为空）
+awk "{print $1}" file
+
+# 需要在脚本里用 shell 变量时，两种正规做法：
+awk -v name="$USER" '{print name, $1}' file          # 推荐：-v 传参
+awk '{print "'"$USER"'", $1}' file                   # 拼接（引号嵌套，易错）
+
+# sed 同理
+sed -i.bak "s/HOST/$HOSTNAME/g" file                 # 需要变量时用双引号
+sed -i.bak 's/HOST/server1/g' file                   # 纯字面量用单引号</pre>
+      </div>
+
+      <h3>其他常见坑</h3>
+      <div class="tw">
+      <table>
+        <thead><tr><th style="width:220px">坑</th><th>说明与对策</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>grep -c</code> 数的是「行」不是「次」</td>
+            <td>一行里出现 3 次关键字，<code>-c</code> 只算 1。要数次数用 <code>grep -o "关键字" file | wc -l</code></td>
+          </tr>
+          <tr>
+            <td>awk 字符串 vs 数字比较</td>
+            <td><code>$1 &gt; 100</code>：若 <code>$1</code> 来自输入则是「字符串数字」，会按数值比；但 <code>$1 &gt; "100"</code> 强制字符串比较。不确定时用 <code>$1+0 &gt; 100</code> 显式转数值</td>
+          </tr>
+          <tr>
+            <td>awk 的 <code>$</code> 没有拼接优先级</td>
+            <td><code>$NF-1</code> 是「<code>$NF</code> 减 1」，取倒数第二列必须写 <code>$(NF-1)</code></td>
+          </tr>
+          <tr>
+            <td>sed 的 <code>&amp;</code> 被吞掉</td>
+            <td>替换部分里 <code>&amp;</code> 表示「整个匹配」。要输出字面的 <code>&amp;</code> 得写成 <code>\&amp;</code></td>
+          </tr>
+          <tr>
+            <td>Windows 换行符 <code>\r</code></td>
+            <td>从 Windows 传来的文件行尾带 <code>\r</code>，导致 <code>$</code> 匹配不上、awk 最后一列多出 <code>\r</code>。先 <code>sed -i 's/\r$//' file</code></td>
+          </tr>
+          <tr>
+            <td>grep 把二进制文件也扫了</td>
+            <td>加 <code>-I</code> 跳过二进制文件；或 <code>-a</code> 强制当文本处理</td>
+          </tr>
+          <tr>
+            <td>管道里 <code>grep</code> 后 <code>$?</code> 拿错了</td>
+            <td><code>cmd | grep x</code> 的 <code>$?</code> 是 grep 的退出码。要拿 cmd 的用 <code>PIPESTATUS[0]</code>（bash）</td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="note">
+        <p><b>性能提示：</b>大文件处理时，能用 <code>grep</code> 做粗筛就先粗筛，再交给 awk 精算，
+        管道前段过滤掉的数据能显著减少后段 awk 的工作量：<code>grep "ERROR" big.log | awk '{...}'</code> 通常比
+        <code>awk '/ERROR/{...}' big.log</code> 更快。</p>
+      </div>
+    </section>
+
+    <!-- ==================== 08 ==================== -->
+    <section id="s8">
+      <h2><span class="secno">08</span>速查卡片</h2>
+      <p>下面这些是最常用的片段，点右上角直接复制。</p>
+
+      <h3>grep</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">检索与过滤</span><button class="copybtn">复制</button></div>
+<pre>grep -rn "pattern" dir/                  # 递归搜索 + 行号
+grep -C 3 "pattern" file                 # 前后各 3 行上下文
+grep -E "a|b" file                       # 多模式或匹配
+grep -v "^#" file | grep -v "^$"          # 去注释 + 去空行
+grep -oP "key=\K[^ ]+" file              # 只提取 key= 后面的值
+grep -rl "pattern" . --include=*.py      # 列出含该内容的文件名
+grep -c "pattern" file                   # 匹配的行数
+grep -w "word" file                      # 全词匹配
+grep -F "a.b*c" file                     # 按字面匹配（不解析正则）</pre>
+      </div>
+
+      <h3>sed</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">替换与编辑</span><button class="copybtn">复制</button></div>
+<pre>sed -i.bak 's/old/new/g' file            # 原地替换（带备份）
+sed -i.bak 's|/a/b|/c/d|g' file          # 换分隔符，避免转义路径
+sed -n '10,20p' file                     # 取第 10~20 行
+sed -n '/START/,/END/p' file             # 取两标记之间
+sed '/^$/d' file                         # 删空行
+sed '/^#/d;/^$/d' file                   # 删注释和空行
+sed 's/^[[:space:]]*//;s/[[:space:]]*$//' file   # 去首尾空白
+sed -n '1~2p' file                       # 取奇数行
+sed ':a;N;$!ba;s/\n/ /g' file            # 所有行合并为一行
+sed '1!G;h;$!d' file                     # 逆序打印（tac）
+sed '$s/foo/bar/' file                   # 只在最后一行替换</pre>
+      </div>
+
+      <h3>awk</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">统计与报表</span><button class="copybtn">复制</button></div>
+<pre>awk '{print $1}' file                                    # 取第 1 列
+awk '{print $NF}' file                                   # 取最后一列
+awk -F: '{print $1, $3}' /etc/passwd                     # 指定分隔符
+awk 'NR>1' file.csv                                      # 去表头
+awk '{s+=$1} END{print s}' file                          # 求和
+awk '{s+=$1} END{printf "%.2f\n", s/NR}' file           # 平均值
+awk 'NR==1{m=$1} $1>m{m=$1} END{print m}' file           # 最大值
+awk '!seen[$0]++' file                                   # 去重保持原序
+awk '{c[$1]++} END{for(k in c) print c[k],k}' f | sort -rn | head   # TopN
+awk 'NR==FNR{a[$1];next} !($0 in a)' f2 f1               # 求差集
+awk -F, 'NR>1 && $3>100 {print $1}' data.csv             # CSV 过滤</pre>
+      </div>
+
+      <h3>组合拳</h3>
+      <div class="cb">
+        <div class="cb-head"><span class="cb-desc">管道串联</span><button class="copybtn">复制</button></div>
+<pre># 统计日志里各错误类型的数量，按频次倒序
+grep -oP "ERROR\[\K[^\]]+" app.log | sort | uniq -c | sort -rn
+
+# 找出访问量最高的 URL 及其平均响应时间
+awk '{t[$7]+=$NF; c[$7]++} END{for(u in t) printf "%.3f %6d %s\n", t[u]/c[u], c[u], u}' access.log | sort -rn | head
+
+# 批量替换：先确认命中范围，再带备份执行
+grep -rn "old_text" --include=*.conf .
+grep -rl "old_text" --include=*.conf . | xargs sed -i.bak 's/old_text/new_text/g'
+
+# 实时监控新增的错误日志
+tail -f app.log | grep --line-buffered -i "error" | awk '{print strftime("%H:%M:%S"), $0}'</pre>
+      </div>
+
+      <div class="note">
+        <p><b>最后一条建议：</b>正则写完先别急着 <code>-i</code>，先用 <code>sed 's/…/…/p'</code> 或
+        <code>grep -n</code> 干跑一遍看命中范围；确认无误再改。这条习惯能省掉绝大多数「改坏配置文件」的事故。</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<button id="totop" title="回到顶部">&uarr;</button>
+
+<script>
+(function(){
+  // ---------- 代码块：语法着色 + 复制 ----------
+  function esc(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function highlight(text){
+    var out = esc(text);
+    // 注释：行首（可含空白）的 # 到行尾
+    out = out.replace(/(^|\n)(\s*#[^\n]*)/g, function(m,p1,p2){return p1+'<span class="t-cmt">'+p2+'</span>';});
+    // 字符串：单引号 / 双引号
+    out = out.replace(/'[^'\n]*'/g, function(m){return '<span class="t-str">'+m+'</span>';});
+    out = out.replace(/"[^"\n]*"/g, function(m){return '<span class="t-str">'+m+'</span>';});
+    // 管道 / 重定向
+    out = out.replace(/(\|\||\|)/g, '<span class="t-pipe">$1</span>');
+    // 选项
+    out = out.replace(/(^|\s)(--?[a-zA-Z][\w-]*)/g, function(m,p1,p2){return p1+'<span class="t-opt">'+p2+'</span>';});
+    // 行首命令
+    out = out.replace(/(^|\n)(\s*)(grep|egrep|fgrep|sed|awk|gawk|sort|uniq|head|tail|wc|xargs|find|cut|tr|echo|df|free|ps|tail|cat|bash)\b/g,
+      function(m,p1,p2,p3){return p1+p2+'<span class="t-cmd">'+p3+'</span>';});
+    return out;
+  }
+
+  var blocks = document.querySelectorAll('pre');
+  for (var i=0;i<blocks.length;i++){
+    var pre = blocks[i];
+    pre.innerHTML = highlight(pre.textContent);
+    var cb = pre.parentNode;
+    if (cb.className !== 'cb') continue;
+    var btn = cb.querySelector('.copybtn');
+    if (!btn) continue;
+    (function(pre, btn){
+      btn.addEventListener('click', function(){
+        var txt = pre.textContent;
+        var done = function(){
+          btn.textContent = '已复制';
+          btn.className = 'copybtn done';
+          setTimeout(function(){ btn.textContent='复制'; btn.className='copybtn'; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(txt).then(done, function(){ fallback(txt, done); });
+        } else {
+          fallback(txt, done);
+        }
+      });
+    })(pre, btn);
+  }
+  function fallback(txt, cb){
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); cb(); } catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  // ---------- 搜索 ----------
+  var input   = document.getElementById('search');
+  var clearBtn= document.getElementById('clearSearch');
+  var hint    = document.getElementById('hintkbd');
+  var countEl = document.getElementById('searchCount');
+  var sections= document.querySelectorAll('section');
+  var navLinks= document.querySelectorAll('.side-link');
+  var main    = document.querySelector('.main');
+
+  // 待检索单元：章节内的每个标题与每个内容块
+  var units = [];
+  sections.forEach(function(sec){
+    var kids = sec.children;
+    for (var i=0;i<kids.length;i++){
+      var el = kids[i];
+      if (el.tagName === 'H2') continue;         // H2 是章节头，常驻
+      units.push({el: el, sec: sec, text: el.textContent.toLowerCase()});
+    }
+  });
+
+  var noRes = document.createElement('div');
+  noRes.className = 'noresult hidden';
+  noRes.innerHTML = '<b>没有匹配结果</b>换个关键词试试，例如「-i」「分组统计」「原地编辑」';
+  main.appendChild(noRes);
+
+  function clearMarks(){
+    document.querySelectorAll('mark').forEach(function(m){
+      m.parentNode.replaceChild(document.createTextNode(m.textContent), m);
+    });
+  }
+  function markText(el, q){
+    // 仅在文本节点中高亮，避免破坏标签结构
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function(n){
+      var idx = n.nodeValue.toLowerCase().indexOf(q);
+      if (idx < 0) return;
+      var frag = document.createDocumentFragment();
+      var s = n.nodeValue, pos = 0;
+      while (true){
+        idx = s.toLowerCase().indexOf(q, pos);
+        if (idx < 0){ frag.appendChild(document.createTextNode(s.slice(pos))); break; }
+        frag.appendChild(document.createTextNode(s.slice(pos, idx)));
+        var mk = document.createElement('mark');
+        mk.textContent = s.substr(idx, q.length);
+        frag.appendChild(mk);
+        pos = idx + q.length;
+      }
+      n.parentNode.replaceChild(frag, n);
+    });
+  }
+
+  function doSearch(q){
+    clearMarks();
+    q = q.trim().toLowerCase();
+    if (!q){
+      units.forEach(function(u){ u.el.classList.remove('hidden'); });
+      sections.forEach(function(s){ s.classList.remove('hidden'); });
+      noRes.classList.add('hidden');
+      countEl.textContent = '';
+      clearBtn.style.display = 'none';
+      hint.style.display = '';
+      return;
+    }
+    clearBtn.style.display = '';
+    hint.style.display = 'none';
+    var hit = 0, hitSecs = {};
+    units.forEach(function(u){
+      if (u.text.indexOf(q) >= 0){
+        u.el.classList.remove('hidden');
+        hitSecs[u.sec.id] = true;
+        hit++;
+        // 只在标题与表格/说明文本里高亮，跳过 pre（着色已存在）
+        if (u.el.tagName !== 'PRE' && u.el.tagName !== 'DIV') markText(u.el, q);
+        else if (u.el.tagName === 'DIV' && !u.el.querySelector('pre')) markText(u.el, q);
+      } else {
+        u.el.classList.add('hidden');
+      }
+    });
+    Object.keys(hitSecs).forEach(function(id){
+      document.getElementById(id).classList.remove('hidden');
+    });
+    sections.forEach(function(s){
+      if (!hitSecs[s.id]) s.classList.add('hidden');
+    });
+    noRes.classList.toggle('hidden', hit > 0);
+    countEl.textContent = hit ? ('命中 ' + hit + ' 处') : '';
+  }
+
+  var timer = null;
+  input.addEventListener('input', function(){
+    clearTimeout(timer);
+    timer = setTimeout(function(){ doSearch(input.value); }, 120);
+  });
+  clearBtn.addEventListener('click', function(){
+    input.value = '';
+    doSearch('');
+    input.focus();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === '/' && document.activeElement !== input){
+      e.preventDefault();
+      input.focus();
+      input.select();
+    } else if (e.key === 'Escape' && document.activeElement === input){
+      input.value = '';
+      doSearch('');
+      input.blur();
+    }
+  });
+
+  // ---------- 滚动高亮当前章节 ----------
+  var secArray = [].slice.call(sections);
+  function updateActive(){
+    var y = window.scrollY + 120, current = null;
+    secArray.forEach(function(s){
+      if (s.offsetTop <= y) current = s;
+    });
+    navLinks.forEach(function(a){
+      a.classList.toggle('active', current && a.getAttribute('href') === '#' + current.id);
+    });
+  }
+  window.addEventListener('scroll', updateActive, {passive:true});
+  updateActive();
+
+  // ---------- 回到顶部 ----------
+  var totop = document.getElementById('totop');
+  window.addEventListener('scroll', function(){
+    totop.style.display = window.scrollY > 500 ? 'block' : 'none';
+  }, {passive:true});
+  totop.addEventListener('click', function(){
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-﻿# publish.ps1 - 将工作区成品单向发布到 TYWiki 仓库 docs/pages/，并刷新静态主页
+﻿# publish.ps1 - 将工作区成品单向发布到 TYWiki 仓库 sites/pages/，并刷新静态主页
 # 用法见 -Help / -h
 param(
   [string]$Path = "",
@@ -29,7 +29,7 @@ function Show-Help {
   Write-Host @"
 用法: publish.ps1 -Path <源路径> [-Name <发布名>] [-Title <标题>] [-Description <描述>] [-Symbol <简称>] [-Repo <仓库>] [-Source <工作区>] [-Port <端口>] [-Config <配置>] [-Check] [-Open] [-Help|-h]
 
-将工作区成品单向发布到 TYWiki 仓库 <仓库>/<docsDir>/<pagesDir>/<名称>/，
+将工作区成品单向发布到 TYWiki 仓库 <仓库>/sites/<pagesDir>/<名称>/，
 写 .meta.json 与 manifest.json 来源账，并刷新静态主页索引。
 仓库是只读成品快照，不修改源工作区，也不自动 git commit。
 不需要管理员/sudo；端口依次探测 80、8080、8086，占用或无绑定权限时自动降级。
@@ -41,7 +41,7 @@ function Show-Help {
   -Title         可选。主页卡片标题，默认同发布名。
   -Description   可选。主页卡片描述文字。
   -Symbol        可选。卡片大号简称，全局唯一；不填则沿用旧值或由主页推断。
-  -Repo          可选。TYWiki 仓库根目录；默认环境变量 TYWIKI_REPO > config.json > skill 上级目录推导。
+  -Repo          可选。TYWiki 仓库根目录；默认环境变量 TYWIKI_REPO > config.json > skill 上级目录推导（需含 .git 或 sites）。
   -Source        可选。源工作区路径，写入来源账用于 -Check 比对；默认同 -Path。
   -Port          可选。强制指定端口；默认按 config.json 的 portCandidates 依次探测。
   -Config        可选。配置文件路径，默认同目录 config.json。
@@ -125,12 +125,12 @@ if (-not $NGINX_DIR -or -not (Test-Path $NGINX_EXE)) {
   exit 1
 }
 
-# 端口无服务时调用 setup 启动独立实例（Web 根指向仓库 docs，不提权、不改主配置）
+# 端口无服务时调用 setup 启动独立实例（Web 根指向仓库 sites，不提权、不改主配置）
 if (-not (Test-PreviewHttp $PORT)) {
   Write-Host "端口 $PORT 无预览服务，启动独立 nginx 实例..." -ForegroundColor Yellow
   $setup = Join-Path $SCRIPT_DIR "setup.ps1"
   if (Test-Path $setup) {
-    & $setup -Config $cfg.Path -Repo $REPO_ROOT -NginxDir $NGINX_DIR -Port $PORT | Out-Null
+    & $setup -Config $cfg.Path -Repo $plat.RepoRoot -NginxDir $NGINX_DIR -Port $PORT | Out-Null
   } else {
     Write-Host "错误: 找不到 $setup" -ForegroundColor Red
     exit 1
@@ -199,13 +199,13 @@ $entries[$Name] = [ordered]@{
 
 # 刷新静态主页索引
 $build = Join-Path $SCRIPT_DIR "build_index.ps1"
-if (Test-Path $build) { & $build -Config $cfg.Path -Repo $REPO_ROOT -Port $PORT | Out-Null }
+if (Test-Path $build) { & $build -Config $cfg.Path -Repo $plat.RepoRoot -Port $PORT | Out-Null }
 
 Write-Host "发布成功!" -ForegroundColor Green
 Write-Host "仓库成品: $destDir"
 Write-Host "本地访问: $localUrl"
 Write-Host "相对链接: $relUrl"
 Write-Host "主页索引: $BASE_URL/ (已自动刷新)"
-Write-Host "待提交: git -C `"$REPO_ROOT`" add `"$($plat.DocsDir)/`"  &&  git -C `"$REPO_ROOT`" commit -m `"Publish $Name`""
+Write-Host "待提交: git -C `"$($plat.RepoRoot)`" add `"$($plat.SiteDir)/`"  &&  git -C `"$($plat.RepoRoot)`" commit -m `"Publish $Name`""
 
 if ($Open) { Start-Process $localUrl }

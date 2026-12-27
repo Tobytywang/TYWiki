@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>编译原理知识图谱</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233b82f6'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #ffffff; --elevated: #f7f7f8; --fill: #eef0f3; --fill2: #e3e6eb;
+    --stroke: #c9ced6; --stroke2: #e1e4e9; --text: #1d1f23; --text2: #5b616b; --text3: #8a909a;
+    --accent: #2f6fde; --warn-bg: #fff6e0; --warn: #8a5a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181b; --elevated: #1e2024; --fill: #26292e; --fill2: #30343a;
+      --stroke: #4a4f57; --stroke2: #33363c; --text: #e6e8eb; --text2: #a3a8b1; --text3: #747a84;
+      --accent: #5b9bff; --warn-bg: #3a2e12; --warn: #f0c36a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/20px -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .page { max-width: 1280px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+  h1 { font-size: 24px; line-height: 30px; font-weight: 600; margin: 0; }
+  h2 { font-size: 18px; line-height: 24px; font-weight: 600; margin: 0; }
+  h3 { font-size: 16px; line-height: 22px; font-weight: 600; margin: 0; }
+  .muted { color: var(--text2); } .faint { color: var(--text3); } .small { font-size: 12px; line-height: 16px; }
+  .row { display: flex; gap: 8px; align-items: center; } .wrap { flex-wrap: wrap; } .spacer { flex: 1; }
+  .col { display: flex; flex-direction: column; }
+  .bar { display: flex; height: 6px; width: 100%; border-radius: 9999px; overflow: hidden; background: var(--fill); }
+  .bar .d { background: var(--accent); } .bar .g { background: var(--stroke); }
+  .stat .v { font-size: 20px; line-height: 26px; font-weight: 600; } .stat .l { font-size: 12px; color: var(--text2); }
+  .pipe { display: flex; gap: 8px; align-items: stretch; }
+  .stage { flex: 1; min-width: 0; cursor: pointer; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--stroke2); background: var(--elevated); }
+  .stage:hover { border-color: var(--stroke); }
+  .stage.active { border-color: var(--accent); background: var(--fill); }
+  .stage .role { margin: 2px 0 8px; }
+  .arrow { align-self: center; color: var(--text3); }
+  .term { align-self: center; padding: 4px 10px; border-radius: 6px; border: 1px dashed var(--stroke); color: var(--text2); font-size: 12px; white-space: nowrap; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 9999px; border: 1px solid var(--stroke2); background: transparent; color: var(--text); font-size: 12px; cursor: pointer; font-family: inherit; }
+  .pill:hover { background: var(--fill); }
+  .pill.active { background: var(--fill2); border-color: var(--stroke); font-weight: 600; }
+  .module-head { display: flex; align-items: center; gap: 6px; padding: 6px 4px; cursor: pointer; user-select: none; }
+  .module-head .chev { width: 12px; color: var(--text3); transition: transform .15s; }
+  .module.closed .chev { transform: rotate(-90deg); }
+  .module.closed .topics { display: none; }
+  .topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding-left: 18px; }
+  .topic { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .topic:hover { background: var(--fill); }
+  .topic.sel { background: var(--fill2); font-weight: 600; }
+  .topic.done .name { color: var(--text2); }
+  .dot { width: 12px; height: 12px; flex-shrink: 0; border-radius: 9999px; border: 1.5px solid var(--stroke); }
+  .dot.s1 { border-color: var(--accent); background: var(--fill2); }
+  .dot.s2 { border-color: var(--accent); background: var(--accent); }
+  .card { border: 1px solid var(--stroke2); border-radius: 8px; position: sticky; top: 16px; }
+  .card-head { display: flex; align-items: center; height: 28px; padding: 0 12px; border-bottom: 1px solid var(--stroke2); font-size: 12px; color: var(--text2); }
+  .card-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .label { font-size: 12px; font-weight: 600; color: var(--text2); }
+  hr { border: 0; border-top: 1px solid var(--stroke2); margin: 0; width: 100%; }
+  .callout { padding: 8px 10px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: 12px; }
+  textarea { width: 100%; min-height: 66px; resize: vertical; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--stroke2); background: var(--bg); color: var(--text); font: inherit; font-size: 12px; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; border: 1px solid var(--stroke2); border-radius: 8px; overflow: hidden; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--stroke2); }
+  th { color: var(--text2); font-weight: 600; font-size: 12px; background: var(--elevated); }
+  tr:last-child td { border-bottom: 0; }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } .pipe { flex-wrap: wrap; } .card { position: static; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="col" style="gap:6px">
+    <h1>编译原理知识图谱</h1>
+    <div class="muted">按“源码 → 前端 → 中端 → 后端 → 目标码”流水线组织。点击阶段筛选，点击圆点切换学习状态，点击知识点查看详情与前置依赖。进度与笔记保存在本浏览器中。</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center">
+    <div class="col" style="gap:8px">
+      <div class="row"><span class="small muted">总进度</span><span class="spacer"></span><span class="small faint" id="pct"></span></div>
+      <div class="bar" id="totalBar"></div>
+    </div>
+    <div class="row" style="gap:24px">
+      <div class="stat"><div class="v" id="statDone"></div><div class="l">已掌握</div></div>
+      <div class="stat"><div class="v" id="statDoing"></div><div class="l">学习中</div></div>
+    </div>
+  </div>
+
+  <div class="col" style="gap:10px">
+    <div class="pipe" id="pipeMain"></div>
+    <div class="pipe" id="pipeSupport"></div>
+  </div>
+
+  <div class="main">
+    <div class="col" style="gap:12px">
+      <div class="row wrap"><h2>知识点</h2><span class="spacer"></span><span class="row wrap" style="gap:6px" id="filters"></span></div>
+      <div id="list" class="col" style="gap:12px"></div>
+    </div>
+    <div class="col" style="gap:16px">
+      <div id="detail"></div>
+      <div id="next" class="col" style="gap:8px"></div>
+    </div>
+  </div>
+
+  <div class="col" style="gap:10px">
+    <h2>推荐学习路径</h2>
+    <table id="path"></table>
+    <div class="small faint">误区提醒：先跑通完整流水线再补理论；LR 分析表理解原理即可，不必手算到底。</div>
+  </div>
+</div>
+
+<script>
+const STAGES = [
+  { id: "front", name: "前端", role: "理解程序：字符流 → 带类型的 AST", modules: [
+    { name: "词法分析", topics: [
+      { id: "regex", name: "正则表达式", desc: "描述 Token 模式的形式化工具，是词法规则的输入语言。", points: ["并、连接、闭包三种运算", "正则定义与命名", "最长匹配与优先级规则"], prereq: ["chomsky"] },
+      { id: "nfa", name: "NFA 与 Thompson 构造", desc: "把正则表达式机械地翻译为非确定有限自动机。", points: ["ε 转移", "Thompson 构造法逐运算拼接", "NFA 模拟的 O(n·m) 复杂度"], prereq: ["regex"] },
+      { id: "dfa", name: "DFA 与子集构造", desc: "通过 ε-闭包把 NFA 转为确定自动机，得到可直接查表的扫描器。", points: ["ε-closure 与 move", "子集构造的状态爆炸", "DFA 状态表驱动扫描"], prereq: ["nfa"] },
+      { id: "dfamin", name: "DFA 最小化", desc: "合并等价状态，得到状态数最少的 DFA。", points: ["Hopcroft 划分细化算法", "可区分状态", "最小 DFA 的唯一性"], prereq: ["dfa"] },
+      { id: "lex", name: "Lex / Flex", desc: "词法分析器生成器：正则规则 → C 扫描器。", points: [".l 文件三段结构", "yytext / yylex 接口", "与 Yacc/Bison 联动"], prereq: ["dfa"] },
+    ]},
+    { name: "语法分析", topics: [
+      { id: "cfg", name: "上下文无关文法", desc: "用产生式描述语言结构，语法分析的理论基础。", points: ["推导与语法树", "二义性与消除（优先级/结合性）", "BNF / EBNF 表示"], prereq: ["chomsky"] },
+      { id: "leftrec", name: "左递归消除与左因子提取", desc: "把文法改写为适合自顶向下分析的形式。", points: ["直接/间接左递归消除", "提取左公因子", "改写后语义动作的调整"], prereq: ["cfg"] },
+      { id: "first", name: "FIRST / FOLLOW 集", desc: "预测分析表和 SLR 表构造都依赖的两个集合。", points: ["可空符号的处理", "不动点迭代求解", "用于判断 LL(1) 冲突"], prereq: ["cfg"] },
+      { id: "ll1", name: "LL(1) 与递归下降", desc: "自顶向下分析：每个非终结符一个函数，最易手写。", points: ["预测分析表", "递归下降手写解析器", "工业界前端（GCC/Clang/Go）均为手写递归下降"], prereq: ["leftrec", "first"] },
+      { id: "pratt", name: "Pratt 解析", desc: "基于运算符绑定力的表达式解析，替代层层优先级文法。", points: ["nud / led 函数", "左右绑定力", "与递归下降组合使用"], prereq: ["ll1"] },
+      { id: "lr", name: "LR(0) / SLR", desc: "自底向上的移进-归约分析，LR 家族入门。", points: ["项目与项目集规范族", "GOTO / ACTION 表", "移进-归约与归约-归约冲突"], prereq: ["first"] },
+      { id: "lalr", name: "LR(1) / LALR(1)", desc: "带向前看符号的 LR 分析，Yacc/Bison 采用 LALR(1)。", points: ["LR(1) 项目的向前看", "同心集合并得到 LALR", "合并可能引入归约-归约冲突"], prereq: ["lr"] },
+      { id: "yacc", name: "Yacc / Bison / ANTLR", desc: "语法分析器生成器，分别代表 LALR 与 ALL(*) 两条路线。", points: ["%left / %right 解决冲突", "ANTLR 的 ALL(*) 自适应预测", "生成器 vs 手写的取舍"], prereq: ["lalr"] },
+      { id: "recover", name: "错误恢复", desc: "遇到语法错误后继续分析，尽量报告更多错误。", points: ["恐慌模式（同步符号）", "短语级恢复", "错误产生式"], prereq: ["ll1"] },
+    ]},
+    { name: "语义分析", topics: [
+      { id: "symtab", name: "符号表与作用域", desc: "记录标识符的绑定信息，处理嵌套作用域与名字解析。", points: ["作用域链 / 栈式符号表", "静态作用域 vs 动态作用域", "前向引用与两遍扫描"], prereq: ["ast"] },
+      { id: "typecheck", name: "类型检查", desc: "按类型规则验证表达式与语句，发现静态错误。", points: ["类型等价：结构 vs 名字", "隐式转换与重载解析", "类型规则的推理式写法"], prereq: ["symtab"] },
+      { id: "hm", name: "类型推导（Hindley-Milner）", desc: "基于合一算法自动推出表达式类型，ML/Haskell/Rust 的基础。", points: ["类型变量与约束生成", "合一（unification）", "let 多态与泛化"], prereq: ["typecheck"] },
+      { id: "sdt", name: "语法制导翻译 / 属性文法", desc: "把语义动作挂在产生式上，边分析边计算属性或生成代码。", points: ["综合属性与继承属性", "S 属性 / L 属性定义", "依赖图与求值顺序"], prereq: ["cfg"] },
+    ]},
+  ]},
+  { id: "middle", name: "中端", role: "在 IR 上做与机器无关的分析和优化", modules: [
+    { name: "中间表示", topics: [
+      { id: "ast", name: "抽象语法树 AST", desc: "去掉语法噪声后的树形结构，前端各阶段的共同载体。", points: ["具体语法树 vs 抽象语法树", "Visitor 模式遍历", "源位置信息保留"], prereq: ["cfg"] },
+      { id: "tac", name: "三地址码", desc: "线性 IR，每条指令至多三个操作数，便于优化与代码生成。", points: ["四元式 / 三元式", "表达式与控制流的翻译", "回填（backpatching）"], prereq: ["ast"] },
+      { id: "cfggraph", name: "基本块与控制流图", desc: "把线性 IR 切成基本块并连成图，所有全局分析的骨架。", points: ["首指令（leader）划分基本块", "支配关系与支配树", "自然循环识别"], prereq: ["tac"] },
+      { id: "ssa", name: "SSA 形式", desc: "每个变量只赋值一次，φ 函数合并控制流，现代编译器的标配 IR。", points: ["支配边界放置 φ 函数", "变量重命名", "出 SSA（φ 消除）"], prereq: ["cfggraph"] },
+    ]},
+    { name: "数据流分析", topics: [
+      { id: "reachdef", name: "到达定值", desc: "前向分析：程序点上哪些赋值可能生效。", points: ["gen / kill 集", "迭代求解至不动点", "构造 use-def 链"], prereq: ["cfggraph", "lattice"] },
+      { id: "liveness", name: "活跃变量", desc: "后向分析：变量之后是否还会被使用，寄存器分配的输入。", points: ["use / def 集", "后向迭代", "干涉图构造"], prereq: ["cfggraph", "lattice"] },
+      { id: "availexpr", name: "可用表达式", desc: "前向必经分析，用于全局公共子表达式消除。", points: ["交汇运算为交集", "初始值取全集", "与 may 分析的区别"], prereq: ["reachdef"] },
+    ]},
+    { name: "优化", topics: [
+      { id: "constprop", name: "常量折叠与传播", desc: "编译期计算常量表达式并沿数据流传播。", points: ["稀疏条件常量传播 SCCP", "基于 SSA 的实现", "触发死分支消除"], prereq: ["ssa"] },
+      { id: "cse", name: "公共子表达式消除", desc: "复用已计算的值，局部用 DAG / 值编号，全局用可用表达式。", points: ["局部值编号 LVN", "全局值编号 GVN", "部分冗余消除 PRE"], prereq: ["availexpr"] },
+      { id: "dce", name: "死代码消除", desc: "删除结果不被使用或不可达的代码。", points: ["基于活跃性的 DCE", "不可达块删除", "副作用判定"], prereq: ["liveness"] },
+      { id: "loopopt", name: "循环优化", desc: "热点集中在循环，收益最高的一类优化。", points: ["循环不变量外提 LICM", "强度削弱与归纳变量", "循环展开 / 向量化"], prereq: ["cfggraph"] },
+      { id: "inline", name: "函数内联与过程间优化", desc: "消除调用开销并为其他优化暴露上下文。", points: ["调用图", "内联启发式（代价模型）", "LTO 链接期优化"], prereq: ["constprop"] },
+    ]},
+  ]},
+  { id: "back", name: "后端", role: "把 IR 映射到具体指令集", modules: [
+    { name: "指令选择", topics: [
+      { id: "isel", name: "树覆盖与模式匹配", desc: "用目标指令模板覆盖 IR 树或 DAG，选出代价最小的指令序列。", points: ["Maximal Munch 贪心", "动态规划最优覆盖", "LLVM SelectionDAG / GlobalISel"], prereq: ["tac"] },
+    ]},
+    { name: "寄存器分配", topics: [
+      { id: "graphcolor", name: "图着色分配", desc: "把干涉图着色映射到有限寄存器，Chaitin-Briggs 经典算法。", points: ["简化-溢出-选择流程", "合并（coalescing）消除 move", "着色是 NP 完全问题"], prereq: ["liveness"] },
+      { id: "linearscan", name: "线性扫描分配", desc: "按活跃区间排序线性分配，速度快，JIT 常用。", points: ["活跃区间计算", "区间拆分", "与图着色的质量/速度权衡"], prereq: ["liveness"] },
+      { id: "spill", name: "溢出与重载", desc: "寄存器不够时把值放回栈上，决定性能的关键环节。", points: ["溢出代价估算", "重计算（rematerialization）", "溢出代码插入位置"], prereq: ["graphcolor"] },
+    ]},
+    { name: "指令调度", topics: [
+      { id: "listsched", name: "列表调度", desc: "依据依赖图与流水线延迟重排指令，减少停顿。", points: ["数据依赖图", "关键路径优先", "调度与寄存器压力的冲突"], prereq: ["isel"] },
+      { id: "swp", name: "软件流水", desc: "重叠不同迭代的指令，提升循环吞吐。", points: ["模调度（modulo scheduling）", "启动间隔 II", "序言与尾声代码"], prereq: ["listsched"] },
+    ]},
+    { name: "代码生成", topics: [
+      { id: "abi", name: "调用约定与 ABI", desc: "规定参数传递、返回值、寄存器保存责任，决定能否与其他代码互操作。", points: ["caller-saved / callee-saved", "System V vs Windows x64", "栈对齐要求"], prereq: ["frame"] },
+      { id: "asm", name: "汇编、目标文件与链接", desc: "从指令到可执行文件的最后一公里。", points: ["ELF / PE 结构", "重定位与符号解析", "静态链接 vs 动态链接"], prereq: ["abi"] },
+    ]},
+  ]},
+  { id: "runtime", name: "运行时", role: "支撑程序真正跑起来", modules: [
+    { name: "内存模型", topics: [
+      { id: "frame", name: "栈帧与活动记录", desc: "函数调用时的内存布局：参数、局部变量、返回地址。", points: ["帧指针与栈指针", "访问链 / 显示表（嵌套函数）", "闭包捕获与逃逸分析"] },
+      { id: "heap", name: "堆管理", desc: "动态内存分配器的设计。", points: ["空闲链表与分离适配", "碎片问题", "bump 分配"], prereq: ["frame"] },
+    ]},
+    { name: "垃圾回收", topics: [
+      { id: "rc", name: "引用计数", desc: "对象被引用次数归零即回收，实时性好但无法处理循环。", points: ["循环引用问题", "弱引用", "延迟/合并计数优化"], prereq: ["heap"] },
+      { id: "marksweep", name: "标记-清除 / 标记-整理", desc: "从根集合遍历可达对象，回收其余部分。", points: ["根集合与精确 GC", "三色标记", "整理解决碎片"], prereq: ["heap"] },
+      { id: "gengc", name: "复制式与分代 GC", desc: "基于“大多数对象朝生夕死”的假设分代回收。", points: ["Cheney 复制算法", "写屏障与记忆集", "并发 / 增量 GC"], prereq: ["marksweep"] },
+    ]},
+    { name: "执行引擎", topics: [
+      { id: "interp", name: "字节码解释器", desc: "把 AST 编译为字节码并由虚拟机循环执行。", points: ["栈式 vs 寄存器式 VM", "分派方式：switch / threaded code", "常量池与指令编码"], prereq: ["ast"] },
+      { id: "jit", name: "JIT 编译", desc: "运行时把热点代码编译为机器码，结合解释与编译的优势。", points: ["方法 JIT vs 追踪 JIT", "内联缓存与类型反馈", "去优化（deoptimization）"], prereq: ["interp", "linearscan"] },
+    ]},
+  ]},
+  { id: "theory", name: "理论基础", role: "为各阶段提供可判定性与收敛性保证", modules: [
+    { name: "形式语言与自动机", topics: [
+      { id: "chomsky", name: "Chomsky 层级", desc: "0~3 型文法与对应自动机，划定各阶段能力边界。", points: ["正则 ↔ 有限自动机", "上下文无关 ↔ 下推自动机", "为什么词法和语法要分开"] },
+      { id: "pumping", name: "泵引理", desc: "证明某语言不是正则或不是上下文无关的工具。", points: ["正则语言泵引理", "CFL 泵引理", "典型反例：aⁿbⁿ"], prereq: ["chomsky"] },
+    ]},
+    { name: "程序分析理论", topics: [
+      { id: "lattice", name: "格与不动点", desc: "数据流分析的数学框架，保证迭代算法终止且结果安全。", points: ["半格与交汇运算", "单调框架", "Kildall 迭代算法"] },
+      { id: "absint", name: "抽象解释", desc: "用抽象域近似程序语义，统一各种静态分析。", points: ["具体域与抽象域", "Galois 连接", "加宽（widening）保证终止"], prereq: ["lattice"] },
+    ]},
+  ]},
+];
+
+const PATH_ROWS = [
+  ["1. 入门", "2–3 周", "写一个完整的树遍历解释器，跑通整条流水线", "《Crafting Interpreters》第一部分"],
+  ["2. 字节码 VM", "2–3 周", "把解释器改造为字节码虚拟机，加入 GC", "《Crafting Interpreters》第二部分"],
+  ["3. 前端理论", "4 周", "自动机、LL/LR 分析、语法制导翻译", "龙书《编译原理》第 1–6 章"],
+  ["4. 中后端", "6 周", "SSA、数据流分析、寄存器分配", "《Engineering a Compiler》、虎书"],
+  ["5. 工业实战", "持续", "写 LLVM Pass，阅读真实优化实现", "LLVM Kaleidoscope 教程、LLVM 源码"],
+];
+
+const STATUS_LABEL = ["未学", "学习中", "已掌握"];
+const ALL = STAGES.flatMap(s => s.modules.flatMap(m => m.topics.map(t => ({ ...t, stage: s.name, stageId: s.id, module: m.name }))));
+const BY_ID = new Map(ALL.map(t => [t.id, t]));
+const DEPENDENTS = new Map();
+ALL.forEach(t => (t.prereq || []).forEach(p => DEPENDENTS.set(p, [...(DEPENDENTS.get(p) || []), t.id])));
+
+const KEY = "ckm_state_v1";
+const state = Object.assign(
+  { progress: {}, notes: {}, selected: "regex", stage: "all", status: "all", closed: {} },
+  JSON.parse(localStorage.getItem(KEY) || "{}")
+);
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const st = id => state.progress[id] || 0;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+
+function bar(done, doing, total) {
+  const p = n => (total ? (n / total) * 100 : 0) + "%";
+  return `<div class="d" style="width:${p(done)}"></div><div class="g" style="width:${p(doing)}"></div>`;
+}
+
+function stageBox(s) {
+  const ts = s.modules.flatMap(m => m.topics);
+  const done = ts.filter(t => st(t.id) === 2).length, doing = ts.filter(t => st(t.id) === 1).length;
+  return `<div class="stage ${state.stage === s.id ? "active" : ""}" data-stage="${s.id}">
+    <div class="row"><b>${s.name}</b><span class="spacer"></span><span class="small faint">${done}/${ts.length}</span></div>
+    <div class="small muted role">${s.role}</div>
+    <div class="bar">${bar(done, doing, ts.length)}</div></div>`;
+}
+
+function renderHeader() {
+  const done = ALL.filter(t => st(t.id) === 2).length, doing = ALL.filter(t => st(t.id) === 1).length;
+  $("pct").textContent = Math.round((done / ALL.length) * 100) + "%";
+  $("totalBar").innerHTML = bar(done, doing, ALL.length);
+  $("statDone").textContent = `${done}/${ALL.length}`;
+  $("statDoing").textContent = doing;
+  const S = id => STAGES.find(s => s.id === id);
+  $("pipeMain").innerHTML = `<div class="term">源代码</div><div class="arrow">→</div>` +
+    ["front", "middle", "back"].map(id => stageBox(S(id)) + `<div class="arrow">→</div>`).join("") +
+    `<div class="term">目标机器码</div>`;
+  $("pipeSupport").innerHTML = ["runtime", "theory"].map(id => stageBox(S(id))).join("");
+}
+
+function renderFilters() {
+  const opts = [["all", "全部"], ["0", "未学"], ["1", "学习中"], ["2", "已掌握"]];
+  $("filters").innerHTML = opts.map(([v, l]) => `<button class="pill ${state.status === v ? "active" : ""}" data-status="${v}">${l}</button>`).join("") +
+    (state.stage !== "all" ? `<button class="pill" data-stage-reset>显示全部阶段</button>` : "");
+}
+
+function renderList() {
+  const stages = STAGES.filter(s => state.stage === "all" || s.id === state.stage);
+  const match = t => state.status === "all" || String(st(t.id)) === state.status;
+  $("list").innerHTML = stages.map(s => {
+    const mods = s.modules.map(m => {
+      const ts = m.topics.filter(match);
+      if (!ts.length) return "";
+      const key = s.id + "/" + m.name;
+      const done = m.topics.filter(t => st(t.id) === 2).length;
+      return `<div class="module ${state.closed[key] ? "closed" : ""}">
+        <div class="module-head" data-mod="${esc(key)}"><span class="chev">▾</span><span>${m.name}</span>
+          <span class="small faint">${m.topics.length}</span><span class="spacer"></span><span class="small faint">已掌握 ${done}</span></div>
+        <div class="topics">${ts.map(t => `<div class="topic ${state.selected === t.id ? "sel" : ""} ${st(t.id) === 2 ? "done" : ""}" data-topic="${t.id}">
+          <span class="dot s${st(t.id)}" data-cycle="${t.id}" title="${STATUS_LABEL[st(t.id)]}（点击切换）"></span><span class="name">${esc(t.name)}</span></div>`).join("")}</div>
+      </div>`;
+    }).join("");
+    return mods ? `<div class="col" style="gap:4px"><b>${s.name}</b>${mods}</div>` : "";
+  }).join("");
+}
+
+function link(id) {
+  const t = BY_ID.get(id);
+  return t ? `<button class="pill ${st(id) === 2 ? "active" : ""}" data-topic="${id}" title="${esc(t.stage + " · " + t.module)}">${esc(t.name)}</button>` : "";
+}
+
+function renderDetail() {
+  const t = BY_ID.get(state.selected) || ALL[0];
+  const s = st(t.id), pre = t.prereq || [], deps = DEPENDENTS.get(t.id) || [];
+  const unmet = pre.filter(p => st(p) !== 2);
+  $("detail").innerHTML = `<div class="card">
+    <div class="card-head">知识点详情<span class="spacer"></span><span class="faint">${t.stage} · ${t.module}</span></div>
+    <div class="card-body">
+      <div class="col" style="gap:4px"><h3>${esc(t.name)}</h3><div class="muted">${esc(t.desc)}</div></div>
+      <div class="row" style="gap:6px">${STATUS_LABEL.map((l, i) => `<button class="pill ${s === i ? "active" : ""}" data-set="${i}">${l}</button>`).join("")}</div>
+      <hr />
+      <div class="col" style="gap:6px"><div class="label">核心要点</div>${t.points.map((p, i) => `<div class="small">${i + 1}. ${esc(p)}</div>`).join("")}</div>
+      ${pre.length ? `<div class="col" style="gap:6px"><div class="label">前置知识</div><div class="row wrap" style="gap:6px">${pre.map(link).join("")}</div></div>` : ""}
+      ${deps.length ? `<div class="col" style="gap:6px"><div class="label">学完可解锁</div><div class="row wrap" style="gap:6px">${deps.map(link).join("")}</div></div>` : ""}
+      ${unmet.length && s !== 2 ? `<div class="callout">还有 ${unmet.length} 个前置知识点未掌握，建议先学完再深入。</div>` : ""}
+      <div class="col" style="gap:6px"><div class="label">学习笔记</div>
+        <textarea id="note" placeholder="记录理解、疑问或参考链接…">${esc(state.notes[t.id] || "")}</textarea></div>
+    </div></div>`;
+  $("note").addEventListener("input", e => { state.notes[t.id] = e.target.value; save(); });
+
+  const next = ALL.filter(x => st(x.id) === 0 && (x.prereq || []).every(p => st(p) === 2)).slice(0, 6);
+  $("next").innerHTML = next.length ? `<div class="label">建议下一步（前置已满足的未学知识点）</div>
+    <div class="row wrap" style="gap:6px">${next.map(x => `<button class="pill" data-topic="${x.id}">${esc(x.name)}</button>`).join("")}</div>` : "";
+}
+
+function renderAll() { renderHeader(); renderFilters(); renderList(); renderDetail(); }
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-cycle],[data-topic],[data-stage],[data-status],[data-stage-reset],[data-mod],[data-set]");
+  if (!el) return;
+  const d = el.dataset;
+  if (d.cycle) { state.progress[d.cycle] = (st(d.cycle) + 1) % 3; }
+  else if (d.topic) { state.selected = d.topic; }
+  else if (d.stage) { state.stage = state.stage === d.stage ? "all" : d.stage; }
+  else if (d.status) { state.status = d.status; }
+  else if ("stageReset" in d) { state.stage = "all"; }
+  else if (d.mod) { state.closed[d.mod] = !state.closed[d.mod]; }
+  else if (d.set !== undefined) { state.progress[state.selected] = Number(d.set); }
+  save(); renderAll();
+});
+
+$("path").innerHTML = `<thead><tr><th>阶段</th><th>建议时长</th><th>目标</th><th>资源</th></tr></thead><tbody>` +
+  PATH_ROWS.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") + `</tbody>`;
+renderAll();
+</script>
+</body>
+</html>

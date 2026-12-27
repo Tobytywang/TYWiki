@@ -1,0 +1,9 @@
+{
+  "title": "嵌入式常用通信",
+  "description": "串口、I2C/SPI、JTAG/SWD、minicom、X/Y/ZMODEM、存储与引脚复用笔记",
+  "symbol": "嵌入",
+  "created": "2026-12-15T14:35:21.1236978+08:00",
+  "updated": "2026-12-27T14:49:31.822051+08:00",
+  "source": "D:/Workspace/Embedded/embedded-comm",
+  "sourceHash": "1aa7d676536834c2c4e0648bf2f901fe3ae0da3ce2f1790b287010dc0f34acd1"
+}

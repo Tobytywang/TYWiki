@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git 主流操作命令行指南</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f6f8fa;
+    --bg-side: #fbfcfd;
+    --border: #e3e8ee;
+    --text: #1f2328;
+    --text-soft: #57606a;
+    --accent: #0969da;
+    --accent-soft: #ddf4ff;
+    --warn-bg: #fff8e6;
+    --warn-border: #f0c000;
+    --warn-text: #7a5b00;
+    --green: #1a7f37;
+    --green-soft: #dafbe1;
+    --danger-bg: #fff0f0;
+    --danger-border: #ff8a8a;
+    --danger-text: #9b1c1c;
+    --code-bg: #0d1117;
+    --code-text: #e6edf3;
+    --radius: 10px;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  [data-theme="dark"] {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-side: #11161d;
+    --border: #283039;
+    --text: #e6edf3;
+    --text-soft: #9198a1;
+    --accent: #4493f8;
+    --accent-soft: #15233b;
+    --warn-bg: #2b2410;
+    --warn-border: #bb8a00;
+    --warn-text: #e3c200;
+    --green: #3fb950;
+    --green-soft: #10261a;
+    --danger-bg: #2b1416;
+    --danger-border: #b3383c;
+    --danger-text: #ff7b72;
+    --code-bg: #010409;
+    --code-text: #e6edf3;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    display: flex;
+  }
+  /* Sidebar */
+  #sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow-y: auto;
+    background: var(--bg-side);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px 60px;
+  }
+  #sidebar h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+  }
+  #sidebar .sub {
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-bottom: 16px;
+  }
+  #search {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  #search:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  nav a {
+    display: block;
+    padding: 6px 10px;
+    color: var(--text-soft);
+    text-decoration: none;
+    font-size: 13.5px;
+    border-radius: 6px;
+    border-left: 2px solid transparent;
+  }
+  nav a:hover { background: var(--bg-soft); color: var(--text); }
+  nav a.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  nav .group-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--text-soft);
+    margin: 16px 0 4px 10px;
+    font-weight: 700;
+  }
+  /* Main */
+  #main {
+    flex: 1;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 40px 48px 120px;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    padding: 12px 0;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    z-index: 5;
+  }
+  .topbar h2 { margin: 0; font-size: 22px; }
+  #themeBtn {
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  section { padding-top: 12px; margin-bottom: 36px; }
+  section h3 {
+    font-size: 20px;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 6px;
+    margin-top: 8px;
+  }
+  section h4 {
+    font-size: 16px;
+    margin: 24px 0 4px;
+    padding-left: 9px;
+    border-left: 3px solid var(--accent);
+    scroll-margin-top: 76px;
+  }
+  .lead { color: var(--text-soft); font-size: 14.5px; margin: 6px 0 18px; }
+  /* Command card */
+  .card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 18px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .card-head {
+    padding: 12px 16px;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-head .cmd-name { font-weight: 700; font-size: 15px; font-family: var(--mono); color: var(--accent); }
+  .card-head .desc { font-size: 13px; color: var(--text-soft); }
+  .card-body { padding: 14px 16px; }
+  .usage { font-size: 13px; color: var(--text-soft); margin: 0 0 8px; }
+  .code-wrap { position: relative; }
+  pre {
+    margin: 0;
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(255,255,255,.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,.22); }
+  .note { font-size: 13px; margin: 10px 0 0; color: var(--text-soft); }
+  .note b { color: var(--text); }
+  /* Callouts */
+  .callout {
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 14px 0;
+    font-size: 13.5px;
+    border: 1px solid;
+  }
+  .callout.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+  .callout.danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+  .callout .tag { font-weight: 700; display: block; margin-bottom: 4px; }
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 10px 0; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+  th { background: var(--bg-soft); font-weight: 600; }
+  th.tgroup {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: .5px;
+    padding: 5px 10px;
+  }
+  td code, .card-body code { background: var(--bg-soft); padding: 1px 5px; border-radius: 4px; font-family: var(--mono); font-size: 12.5px; }
+  /* 命令一览 */
+  .inv-index { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+  .inv-index a {
+    font-size: 12.5px; padding: 4px 11px; border: 1px solid var(--border);
+    border-radius: 999px; background: var(--bg-soft); color: var(--text-soft);
+    text-decoration: none; white-space: nowrap;
+  }
+  .inv-index a:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  table.inv { margin: 6px 0 24px; }
+  table.inv td:first-child code { color: var(--accent); font-weight: 600; }
+  table.inv td:nth-child(3) { color: var(--text-soft); font-size: 12.5px; }
+  .hidden { display: none !important; }
+  .empty-tip { display: none; text-align: center; color: var(--text-soft); font-size: 14px; padding: 40px 0; }
+  .empty-tip.show { display: block; }
+  /* Flow diagram */
+  .flow-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; background: var(--bg-soft); margin-bottom: 8px; }
+  .flow-svg { width: 100%; height: auto; max-width: 100%; display: block; }
+  .layer { fill: var(--bg); stroke: var(--border); stroke-width: 1.5; }
+  .layer-head { fill: var(--accent-soft); }
+  .layer-title { fill: var(--accent); font-weight: 700; font-size: 22px; }
+  .layer-en { fill: var(--text-soft); font-size: 13px; }
+  .title { fill: var(--text); font-weight: 700; font-size: 26px; }
+  .subtitle { fill: var(--text-soft); font-size: 15px; }
+  .chip { fill: var(--bg-soft); stroke: var(--border); stroke-width: 1; }
+  .chip-t { fill: var(--text); font-size: 19px; }
+  .pill-blue { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+  .pill-blue-t { fill: var(--accent); font-weight: 700; font-size: 18px; }
+  .pill-orange { fill: var(--warn-bg); stroke: var(--warn-border); stroke-width: 1.4; }
+  .pill-orange-t { fill: var(--warn-text); font-weight: 700; font-size: 18px; }
+  .pill-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.4; }
+  .pill-green-t { fill: var(--green); font-weight: 700; font-size: 18px; }
+  .a-blue { stroke: var(--accent); stroke-width: 3; fill: none; }
+  .a-orange { stroke: var(--warn-border); stroke-width: 3; fill: none; }
+  .a-green { stroke: var(--green); stroke-width: 3; fill: none; }
+  .lbl { fill: var(--text-soft); font-size: 15px; }
+  .pocket { fill: var(--bg); stroke: var(--text-soft); stroke-width: 1.6; stroke-dasharray: 6 5; }
+  .pocket-t { fill: var(--text); font-size: 17px; font-weight: 600; }
+  .leg-t { fill: var(--text); font-size: 17px; }
+  .step-num { fill: var(--accent); font-weight: 700; font-size: 20px; }
+  footer { color: var(--text-soft); font-size: 12px; border-top: 1px solid var(--border); padding-top: 16px; }
+  @media (max-width: 760px) {
+    #sidebar { display: none; }
+    #main { padding: 24px 18px 80px; }
+  }
+</style>
+</head>
+<body>
+<aside id="sidebar">
+  <h1>Git 主流操作命令行指南</h1>
+  <div class="sub">常用操作 · 可检索 · 一键复制</div>
+  <input id="search" type="text" placeholder="搜索命令 / 关键词…" autocomplete="off">
+  <nav id="nav">
+    <div class="group-title">总览</div>
+    <a href="#intro">使用说明</a>
+    <a href="#flow">代码管理流转全景图</a>
+    <a href="#compare">场景对比与命令选型</a>
+    <div class="group-title">基础</div>
+    <a href="#concept">核心概念</a>
+    <a href="#config">配置与别名</a>
+    <a href="#init">仓库初始化与克隆</a>
+    <a href="#daily">日常提交工作流</a>
+    <a href="#ignore">忽略文件 .gitignore</a>
+    <div class="group-title">分支与合并</div>
+    <a href="#branch">分支管理</a>
+    <a href="#merge">合并与变基</a>
+    <div class="group-title">远程协作</div>
+    <a href="#remote">远程仓库</a>
+    <a href="#sync">拉取与推送</a>
+    <div class="group-title">历史与回溯</div>
+    <a href="#history">查看历史</a>
+    <a href="#undo">撤销与回滚</a>
+    <a href="#stash">暂存改动</a>
+    <div class="group-title">进阶</div>
+    <a href="#tag">标签管理</a>
+    <a href="#advanced">挑选与子模块</a>
+    <a href="#workflow">团队工作流</a>
+    <div class="group-title">速查</div>
+    <a href="#inventory">命令一览（按用途）</a>
+    <a href="#cheatsheet">命令速查表</a>
+  </nav>
+</aside>
+
+<div id="main">
+  <div class="topbar">
+    <h2>Git 主流操作命令行指南</h2>
+    <button id="themeBtn">🌙 暗色</button>
+  </div>
+
+  <!-- 使用说明 -->
+  <section id="intro">
+    <h3>使用说明</h3>
+    <p class="lead">本手册面向开发、测试与运维工程师，按「总览 → 基础 → 分支合并 → 远程协作 → 历史回溯 → 进阶」的顺序组织，可当作参考手册随时查阅。</p>
+    <table>
+      <tr><th>用法</th><th>说明</th></tr>
+      <tr><td>左侧目录</td><td>按章节分组，点击跳转；页面滚动时自动高亮当前章节。</td></tr>
+      <tr><td>顶部搜索</td><td>输入命令名或关键词（如 <code>rebase</code>、<code>撤销</code>）实时过滤命令卡片。</td></tr>
+      <tr><td>一键复制</td><td>鼠标移到代码块，点击右上角「复制」即可复制整段命令。</td></tr>
+      <tr><td>明暗主题</td><td>右上角按钮可切换亮色 / 暗色，适配不同阅读环境。</td></tr>
+      <tr><td>不知道该用哪个命令</td><td>直接看「场景对比与命令选型」章节，按场景对到命令。</td></tr>
+      <tr><td>想通览 Git 有哪些命令</td><td>看「命令一览（按用途分类）」，按用途分组罗列全部常用命令。</td></tr>
+    </table>
+    <div class="callout warn"><span class="tag">约定</span>
+      命令中的 <code>&lt;占位符&gt;</code> 需按实际仓库替换，例如 <code>&lt;分支名&gt;</code>、<code>&lt;commit&gt;</code>；<code>#</code> 开头为行内注释。标注 <b>⚠️ 危险</b> 的命令会改写历史或丢失数据，执行前请确认工作区已备份或已推送。
+    </div>
+  </section>
+
+  <!-- 流转全景图 -->
+  <section id="flow">
+    <h3>代码管理流转全景图</h3>
+    <p class="lead">一张图看全所有操作与代码在四大区域间的流转关系：<b style="color:var(--accent)">蓝色=正向流转</b>（add→commit→push）、<b style="color:var(--warn-text)">橙色=撤销/回退</b>、<b style="color:var(--green)">绿色=远程同步</b>。</p>
+    <div class="flow-scroll">
+    <svg class="flow-svg" viewBox="0 0 900 1580" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Git 代码管理流转全景图">
+      <defs>
+        <marker id="ah-blue" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#0969da"/></marker>
+        <marker id="ah-orange" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#bb8a00"/></marker>
+        <marker id="ah-green" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#1a7f37"/></marker>
+      </defs>
+
+      <text x="450" y="40" text-anchor="middle" class="title">Git 代码管理流转全景图</text>
+      <text x="450" y="68" text-anchor="middle" class="subtitle">代码自上而下流转：工作区 → 暂存区 → 本地仓库 → 远程仓库</text>
+
+      <!-- ===== LAYER 1: 工作区 ===== -->
+      <rect class="layer" x="60" y="100" width="780" height="240" rx="14"/>
+      <rect class="layer-head" x="60" y="100" width="780" height="52" rx="14"/>
+      <rect class="layer-head" x="60" y="134" width="780" height="18"/>
+      <text x="88" y="134" class="layer-title">工作区</text>
+      <text x="200" y="134" class="layer-en">Working Directory</text>
+      <g>
+        <rect class="chip" x="82" y="170" width="356" height="44" rx="8"/><text x="102" y="198" class="chip-t">编辑 / 修改文件</text>
+        <rect class="chip" x="462" y="170" width="356" height="44" rx="8"/><text x="482" y="198" class="chip-t">git status</text>
+        <rect class="chip" x="82" y="226" width="356" height="44" rx="8"/><text x="102" y="254" class="chip-t">git diff（工作区对比）</text>
+        <rect class="chip" x="462" y="226" width="356" height="44" rx="8"/><text x="482" y="254" class="chip-t">git restore（丢弃改动）</text>
+        <rect class="chip" x="82" y="282" width="356" height="44" rx="8"/><text x="102" y="310" class="chip-t">git clean -f（删未跟踪文件）</text>
+        <rect class="chip" x="462" y="282" width="356" height="44" rx="8"/><text x="482" y="310" class="chip-t">git stash（暂存口袋）</text>
+      </g>
+
+      <!-- 1→2 箭头：git add -->
+      <line class="a-blue" x1="450" y1="340" x2="450" y2="424" marker-end="url(#ah-blue)"/>
+      <rect class="pill-blue" x="330" y="360" width="240" height="46" rx="23"/>
+      <text x="450" y="391" text-anchor="middle" class="pill-blue-t">① git add / add -p</text>
+      <line class="a-orange" x1="150" y1="424" x2="150" y2="340" marker-end="url(#ah-orange)"/>
+      <rect class="pill-orange" x="30" y="360" width="240" height="46" rx="23"/>
+      <text x="150" y="391" text-anchor="middle" class="pill-orange-t">git restore --staged</text>
+
+      <!-- ===== LAYER 2: 暂存区 ===== -->
+      <rect class="layer" x="60" y="440" width="780" height="240" rx="14"/>
+      <rect class="layer-head" x="60" y="440" width="780" height="52" rx="14"/>
+      <rect class="layer-head" x="60" y="474" width="780" height="18"/>
+      <text x="88" y="474" class="layer-title">暂存区</text>
+      <text x="200" y="474" class="layer-en">Staging Area / Index</text>
+      <rect class="chip" x="82" y="510" width="356" height="44" rx="8"/><text x="102" y="538" class="chip-t">已暂存的快照</text>
+      <rect class="chip" x="462" y="510" width="356" height="44" rx="8"/><text x="482" y="538" class="chip-t">git add -p（按块暂存）</text>
+      <rect class="chip" x="82" y="566" width="356" height="44" rx="8"/><text x="102" y="594" class="chip-t">git diff --cached（暂存差异）</text>
+      <rect class="chip" x="462" y="566" width="356" height="44" rx="8"/><text x="482" y="594" class="chip-t">git restore --staged（移出）</text>
+      <rect class="chip" x="82" y="622" width="736" height="44" rx="8"/><text x="102" y="650" class="chip-t">暂存区保存的是「下一次提交」将包含的快照</text>
+
+      <!-- 2→3 箭头：git commit -->
+      <line class="a-blue" x1="450" y1="680" x2="450" y2="764" marker-end="url(#ah-blue)"/>
+      <rect class="pill-blue" x="330" y="700" width="240" height="46" rx="23"/>
+      <text x="450" y="731" text-anchor="middle" class="pill-blue-t">② git commit</text>
+
+      <!-- ===== LAYER 3: 本地仓库 ===== -->
+      <rect class="layer" x="60" y="780" width="780" height="352" rx="14"/>
+      <rect class="layer-head" x="60" y="780" width="780" height="52" rx="14"/>
+      <rect class="layer-head" x="60" y="814" width="780" height="18"/>
+      <text x="88" y="814" class="layer-title">本地仓库</text>
+      <text x="200" y="814" class="layer-en">Local Repository（.git）</text>
+      <g>
+        <rect class="chip" x="82" y="850" width="356" height="44" rx="8"/><text x="102" y="878" class="chip-t">git branch（分支）</text>
+        <rect class="chip" x="462" y="850" width="356" height="44" rx="8"/><text x="482" y="878" class="chip-t">git switch / checkout</text>
+        <rect class="chip" x="82" y="906" width="356" height="44" rx="8"/><text x="102" y="934" class="chip-t">git merge（合并）</text>
+        <rect class="chip" x="462" y="906" width="356" height="44" rx="8"/><text x="482" y="934" class="chip-t">git rebase -i（变基）</text>
+        <rect class="chip" x="82" y="962" width="356" height="44" rx="8"/><text x="102" y="990" class="chip-t">git tag -a（标签）</text>
+        <rect class="chip" x="462" y="962" width="356" height="44" rx="8"/><text x="482" y="990" class="chip-t">git cherry-pick</text>
+        <rect class="chip" x="82" y="1018" width="356" height="44" rx="8"/><text x="102" y="1046" class="chip-t">git log / reflog（历史）</text>
+        <rect class="chip" x="462" y="1018" width="356" height="44" rx="8"/><text x="482" y="1046" class="chip-t">git blame / bisect（定位）</text>
+        <rect class="chip" x="82" y="1074" width="356" height="44" rx="8"/><text x="102" y="1102" class="chip-t">git revert（安全回滚）</text>
+        <rect class="chip" x="462" y="1074" width="356" height="44" rx="8"/><text x="482" y="1102" class="chip-t">git reset（改写历史）</text>
+      </g>
+
+      <!-- 3→4 箭头：git push / fetch -->
+      <line class="a-green" x1="330" y1="1142" x2="330" y2="1226" marker-end="url(#ah-green)"/>
+      <rect class="pill-green" x="210" y="1162" width="240" height="46" rx="23"/>
+      <text x="330" y="1193" text-anchor="middle" class="pill-green-t">③ git push</text>
+      <line class="a-green" x1="580" y1="1226" x2="580" y2="1142" marker-end="url(#ah-green)"/>
+      <rect class="pill-green" x="520" y="1162" width="260" height="46" rx="23"/>
+      <text x="650" y="1193" text-anchor="middle" class="pill-green-t">git fetch / clone / pull</text>
+
+      <!-- ===== LAYER 4: 远程仓库 ===== -->
+      <rect class="layer" x="60" y="1242" width="780" height="240" rx="14"/>
+      <rect class="layer-head" x="60" y="1242" width="780" height="52" rx="14"/>
+      <rect class="layer-head" x="60" y="1276" width="780" height="18"/>
+      <text x="88" y="1276" class="layer-title">远程仓库</text>
+      <text x="200" y="1276" class="layer-en">Remote Repository（origin）</text>
+      <g>
+        <rect class="chip" x="82" y="1312" width="356" height="44" rx="8"/><text x="102" y="1340" class="chip-t">git remote -v（查看远程）</text>
+        <rect class="chip" x="462" y="1312" width="356" height="44" rx="8"/><text x="482" y="1340" class="chip-t">git push -u（首次关联上游）</text>
+        <rect class="chip" x="82" y="1368" width="356" height="44" rx="8"/><text x="102" y="1396" class="chip-t">git push --force-with-lease</text>
+        <rect class="chip" x="462" y="1368" width="356" height="44" rx="8"/><text x="482" y="1396" class="chip-t">git push origin --delete</text>
+        <rect class="chip" x="82" y="1424" width="736" height="44" rx="8"/><text x="102" y="1452" class="chip-t">git clone &lt;地址&gt;（从远程获取完整仓库副本）</text>
+      </g>
+
+      <!-- 回退提示（合并为一行，压缩高度） -->
+      <text x="450" y="1508" text-anchor="middle" class="lbl">从本地仓库回到工作区：git switch / checkout（检出）、git reset --hard（回退）</text>
+      <rect x="60" y="1524" width="780" height="44" rx="8" fill="var(--warn-bg)" stroke="var(--warn-border)"/>
+      <text x="78" y="1552" class="lbl" fill="var(--warn-text)">⚠️ 危险：reset --hard / push --force / clean -f 会改写或丢失数据，务必先备份</text>
+    </svg>
+    </div>
+  </section>
+
+  <!-- 场景对比与选型 -->
+  <section id="compare">
+    <h3>场景对比与命令选型</h3>
+    <p class="lead">命令不是背下来的，是按场景选出来的。本章回答最高频的一类问题：<b>这件事该用哪个命令？</b>先看「我想干什么」，再对到具体命令；每条命令的完整用法见对应章节。</p>
+
+    <h4>① 看改动：diff / log / show 怎么选</h4>
+    <table>
+      <tr><th>我想…</th><th>用哪个</th><th>关键差异</th></tr>
+      <tr><td>看<b>还没暂存</b>的改动</td><td><code>git diff</code></td><td>对比「工作区 ↔ 暂存区」</td></tr>
+      <tr><td>看<b>已暂存、待提交</b>的改动</td><td><code>git diff --cached</code></td><td>对比「暂存区 ↔ 最新提交」；提交前自查用这个</td></tr>
+      <tr><td>只想知道<b>改了哪些文件</b>，不看内容</td><td><code>git diff --stat</code> / <code>--name-only</code></td><td>输出摘要，适合改动量大时先扫一眼</td></tr>
+      <tr><td>看<b>某一次提交</b>改了什么</td><td><code>git show &lt;commit&gt;</code></td><td>单提交：元信息（作者/时间/说明）+ 完整 diff</td></tr>
+      <tr><td>看<b>一串历史</b>的改动</td><td><code>git log -p</code></td><td>多个提交，逐个附带 diff；范围大时配合 <code>-n</code></td></tr>
+      <tr><td>只看历史<b>改了哪些文件</b></td><td><code>git log --stat</code></td><td>每个提交附文件增减行数统计</td></tr>
+      <tr><td>追<b>某个文件</b>的完整变更史</td><td><code>git log -p --follow -- &lt;文件&gt;</code></td><td><code>--follow</code> 可跨重命名继续追踪</td></tr>
+      <tr><td>查<b>哪一行是谁改的</b></td><td><code>git blame &lt;文件&gt;</code></td><td>逐行标注最后修改的提交与作者</td></tr>
+    </table>
+    <div class="callout warn"><span class="tag">一句话区分</span>
+      <code>diff</code> 看<b>还没进历史</b>的改动；<code>show</code> 看<b>某一次</b>已进历史的改动；<code>log</code> 看<b>一串</b>已进历史的改动。
+    </div>
+
+    <h4>② 撤销：reset / revert / restore 怎么选</h4>
+    <table>
+      <tr><th>我想…</th><th>用哪个</th><th>改写历史？</th><th>丢改动？</th></tr>
+      <tr><td>丢弃某文件在<b>工作区</b>的改动</td><td><code>git restore &lt;文件&gt;</code></td><td>否</td><td>是（该文件未提交部分）</td></tr>
+      <tr><td>把文件<b>移出暂存区</b>（改动保留）</td><td><code>git restore --staged &lt;文件&gt;</code></td><td>否</td><td>否</td></tr>
+      <tr><td>撤销<b>本地未推送</b>的提交，改动留在暂存区</td><td><code>git reset --soft HEAD~1</code></td><td>是（仅本地）</td><td>否</td></tr>
+      <tr><td>撤销<b>本地未推送</b>的提交，改动回工作区</td><td><code>git reset --mixed HEAD~1</code></td><td>是（仅本地）</td><td>否</td></tr>
+      <tr><td>彻底回退，<b>丢弃</b>之后的所有改动</td><td><code>git reset --hard HEAD~1</code></td><td>是（仅本地）</td><td><b>是</b></td></tr>
+      <tr><td>撤销<b>已推送</b>的提交（协作安全）</td><td><code>git revert &lt;commit&gt;</code></td><td>否（新增反向提交）</td><td>否</td></tr>
+    </table>
+    <div class="callout danger"><span class="tag">⚠️ 判据</span>
+      提交<b>已推送</b> → 只用 <code>revert</code>；提交<b>仅本地</b> → 可用 <code>reset</code>。拿不准时一律 <code>revert</code>，它不改写历史，永远安全。
+    </div>
+
+    <h4>③ 同步：fetch / pull 怎么选</h4>
+    <table>
+      <tr><th>对比项</th><th><code>git fetch</code></th><th><code>git pull</code></th></tr>
+      <tr><td>做什么</td><td>只把远程更新下载到本地跟踪分支</td><td>= <code>fetch</code> + <code>merge</code>（或 <code>rebase</code>）</td></tr>
+      <tr><td>是否改动当前工作区</td><td>否</td><td>是（直接合并进当前分支）</td></tr>
+      <tr><td>适合场景</td><td>想先看清远程有什么变化再决定</td><td>确信可安全整合，日常拉取</td></tr>
+      <tr><td>稳妥组合</td><td><code>git fetch</code> → <code>git log HEAD..origin/main</code> 看清差异 → 再 <code>git merge origin/main</code></td><td>配 <code>git config --global pull.rebase true</code> 使用</td></tr>
+    </table>
+
+    <h4>④ 旧新写法对照：checkout → switch / restore</h4>
+    <p class="lead" style="margin-bottom:8px">Git 2.23 起把 <code>checkout</code> 的两种职责拆成两个命令，语义更清晰。旧写法仍可用，新项目建议用新写法。</p>
+    <table>
+      <tr><th>用途</th><th>旧写法</th><th>新写法（推荐）</th></tr>
+      <tr><td>切换分支</td><td><code>git checkout &lt;分支&gt;</code></td><td><code>git switch &lt;分支&gt;</code></td></tr>
+      <tr><td>创建并切换分支</td><td><code>git checkout -b &lt;分支&gt;</code></td><td><code>git switch -c &lt;分支&gt;</code></td></tr>
+      <tr><td>丢弃文件改动</td><td><code>git checkout -- &lt;文件&gt;</code></td><td><code>git restore &lt;文件&gt;</code></td></tr>
+      <tr><td>把文件移出暂存区</td><td><code>git reset HEAD &lt;文件&gt;</code></td><td><code>git restore --staged &lt;文件&gt;</code></td></tr>
+      <tr><td>检出某提交版本的文件</td><td><code>git checkout &lt;commit&gt; -- &lt;文件&gt;</code></td><td><code>git restore --source=&lt;commit&gt; &lt;文件&gt;</code></td></tr>
+    </table>
+
+    <h4>⑤ 整合分支：merge / rebase</h4>
+    <p class="lead" style="margin-bottom:8px">保留完整合并历史、或分支已被共享 → 用 <code>merge</code>；追求提交线整洁、且只整理自己未推送的提交 → 用 <code>rebase</code>。完整对比表见「合并与变基」章节。</p>
+  </section>
+
+  <!-- 核心概念 -->
+  <section id="concept">
+    <h3>核心概念</h3>
+    <p class="lead">理解三大区域与状态，是正确执行所有命令的前提。</p>
+    <table>
+      <tr><th>区域</th><th>说明</th></tr>
+      <tr><td>工作区 (Working Directory)</td><td>你实际编辑文件的地方，改动未纳入版本控制。</td></tr>
+      <tr><td>暂存区 (Staging / Index)</td><td><code>git add</code> 之后，改动进入暂存区，等待提交。</td></tr>
+      <tr><td>版本库 (Repository)</td><td><code>.git</code> 目录，保存全部提交历史；<code>git commit</code> 后落盘。</td></tr>
+    </table>
+    <div class="callout warn"><span class="tag">⚠️ 一句话原则</span>
+      任何「改写历史 / 强制推送」操作前，先确认工作区干净或已备份；对共享分支（如 <code>main</code>）禁止强制推送与历史改写。
+    </div>
+  </section>
+
+  <!-- 配置 -->
+  <section id="config">
+    <h3>配置与别名</h3>
+    <p class="lead">配置是「一次设好、长期生效」的部分。Git 配置分三级，同名时优先级由低到高：<code>--system</code>（整机）→ <code>--global</code>（当前用户）→ <code>--local</code>（当前仓库，默认级别）。</p>
+
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git config</span><span class="desc">读写配置项</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git config --global user.name "你的名字"      # 设置提交者姓名（必做）
+git config --global user.email "you@example.com"  # 设置提交者邮箱（必做）
+git config user.name                          # 读取某项配置
+git config --list --show-origin               # 列出全部配置及其来源文件
+git config --global --unset &lt;配置键&gt;          # 删除某项全局配置
+git config --global --edit                    # 直接编辑全局配置文件</pre></div>
+        <p class="note"><b>只对当前仓库生效</b>时，去掉 <code>--global</code>（如公司仓库用工作邮箱、个人仓库用私人邮箱）。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">推荐配置</span><span class="desc">一次设好，避免日后的坑</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git config --global init.defaultBranch main    # 新仓库默认分支名（不再是 master）
+git config --global pull.rebase true           # pull 默认走 rebase，避免无意义合并提交
+git config --global core.autocrlf true         # 换行符：Windows 用 true，macOS/Linux 用 input
+git config --global core.editor "vim"          # 写提交说明时调用的编辑器
+git config --global fetch.prune true           # fetch 时自动清理远程已删的分支
+git config --global rerere.enabled true        # 记住冲突解法，重复冲突自动套用
+git config --global core.excludesfile ~/.gitignore_global  # 全局忽略文件</pre></div>
+        <div class="callout warn"><span class="tag">跨平台协作注意</span>
+          <code>core.autocrlf</code> 关系到换行符一致性。Windows 上建议 <code>true</code>（提交时转 LF、检出时转 CRLF）；macOS / Linux 建议 <code>input</code>。设置混乱会导致整文件「全行改动」的假 diff。
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">别名（alias）</span><span class="desc">把高频长命令缩短</span></div>
+      <div class="card-body">
+        <p class="usage">作用：给长命令起短名。整段复制执行一次即可长期生效。</p>
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git config --global alias.st "status -sb"
+git config --global alias.br "branch"
+git config --global alias.ci "commit"
+git config --global alias.co "checkout"
+git config --global alias.lg "log --oneline --graph --decorate --all"
+git config --global alias.last "log -1 HEAD --stat"
+git config --global alias.unstage "restore --staged"
+git config --global alias.undo "reset --soft HEAD~1"
+git config --global alias.amend "commit --amend --no-edit"</pre></div>
+        <table>
+          <tr><th>别名</th><th>等价命令</th><th>用途</th></tr>
+          <tr><td><code>git st</code></td><td><code>git status -sb</code></td><td>精简状态</td></tr>
+          <tr><td><code>git lg</code></td><td><code>git log --oneline --graph --decorate --all</code></td><td>全局分支拓扑</td></tr>
+          <tr><td><code>git last</code></td><td><code>git log -1 HEAD --stat</code></td><td>看最近一次提交改了什么</td></tr>
+          <tr><td><code>git unstage &lt;文件&gt;</code></td><td><code>git restore --staged &lt;文件&gt;</code></td><td>移出暂存区</td></tr>
+          <tr><td><code>git undo</code></td><td><code>git reset --soft HEAD~1</code></td><td>撤销上一次提交（改动保留）</td></tr>
+          <tr><td><code>git amend</code></td><td><code>git commit --amend --no-edit</code></td><td>补文件进上一次提交、不改说明</td></tr>
+        </table>
+        <p class="note"><b>说明：</b>别名只是文本替换，因此 <code>git undo</code> 后仍可跟参数，如 <code>git lg -5</code>。若与他人协作，别名只影响本地，不会写入仓库。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 初始化 -->
+  <section id="init">
+    <h3>仓库初始化与克隆</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git init</span><span class="desc">在当前目录新建仓库</span></div>
+      <div class="card-body">
+        <p class="usage">作用：把当前目录初始化为 Git 仓库（生成 .git）。</p>
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git init
+git init &lt;目录名&gt;      # 在指定目录初始化</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git clone</span><span class="desc">克隆远程仓库到本地</span></div>
+      <div class="card-body">
+        <p class="usage">作用：复制一份远程仓库（含全部历史）到本地。</p>
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git clone &lt;远程地址&gt;
+git clone &lt;远程地址&gt; &lt;本地目录名&gt;
+git clone -b &lt;分支名&gt; &lt;远程地址&gt;   # 克隆时直接切换到指定分支</pre></div>
+        <p class="note"><b>示例：</b><code>git clone https://github.com/user/repo.git</code></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 日常提交 -->
+  <section id="daily">
+    <h3>日常提交工作流</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git status</span><span class="desc">查看当前状态</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git status
+git status -s        # 简洁输出（两列符号表示状态）</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git add</span><span class="desc">将改动加入暂存区</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git add &lt;文件&gt;          # 暂存单个文件
+git add &lt;目录&gt;/         # 暂存整个目录
+git add -A             # 暂存所有改动（含删除）
+git add -p             # 交互式暂存，按块(hunk)挑选</pre></div>
+        <p class="note"><b>建议：</b>用 <code>git add -p</code> 把一次大改动拆成多个语义清晰的提交。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git commit</span><span class="desc">提交到版本库</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git commit -m "提交说明"
+git commit -am "提交说明"     # 自动暂存已跟踪文件的改动后提交
+git commit --amend -m "新的说明"  # 修改最近一次提交（未推送时）</pre></div>
+        <div class="callout danger"><span class="tag">⚠️ 危险</span>
+          <code>--amend</code> 会用新提交<b>替换</b>最近一次提交（生成新哈希）。若原提交<b>已推送到远程</b>，改动后需强制推送，因此慎用于共享分支。
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git diff</span><span class="desc">查看差异（提交前自查）</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git diff                          # 工作区 vs 暂存区（还没 add 的改动）
+git diff --cached                 # 暂存区 vs 最新提交（即将提交的内容）
+git diff HEAD                     # 工作区 + 暂存区 vs 最新提交（本次全部改动）
+git diff --stat                   # 只看改了哪些文件、增删多少行
+git diff --name-only              # 只列出改动文件名
+git diff &lt;分支A&gt;..&lt;分支B&gt;          # 两分支差异
+git diff &lt;commit1&gt; &lt;commit2&gt;       # 两次提交之间的差异
+git diff &lt;commit&gt; -- &lt;文件&gt;        # 某文件相对某次提交的差异</pre></div>
+        <p class="note"><b>提交前建议：</b>先 <code>git diff --cached</code> 确认「即将提交的内容」与预期一致，再 commit——避免把调试代码、密钥顺手提交上去。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git mv / git rm</span><span class="desc">重命名与删除文件</span></div>
+      <div class="card-body">
+        <p class="usage">作用：文件改名 / 删除要走 Git，否则会丢失追踪（表现为「删一个 + 新增一个」，历史断开）。</p>
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git mv &lt;旧路径&gt; &lt;新路径&gt;        # 重命名/移动，等价 mv + rm + add
+git rm &lt;文件&gt;                  # 删除文件并暂存（本地文件同时删除）
+git rm -r &lt;目录&gt;/               # 递归删除目录
+git rm --cached &lt;文件&gt;          # 仅从版本库移除，保留本地文件（误提交时常用）</pre></div>
+        <p class="note"><b>典型场景：</b>把已提交的配置 / 密钥 / 大文件移出版本控制但保留在本地 → <code>git rm --cached &lt;文件&gt;</code>，同时把该文件写进 <code>.gitignore</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- .gitignore -->
+  <section id="ignore">
+    <h3>忽略文件 .gitignore</h3>
+    <p class="lead">几乎每个项目都需要它：把依赖目录、构建产物、日志、密钥等「不该进版本库」的内容排除掉。<code>.gitignore</code> 文件本身<b>要提交</b>，团队成员才能共享同一套规则。</p>
+
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">.gitignore 使用</span><span class="desc">创建规则文件并使改动生效</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre># 在仓库根目录创建 .gitignore，写入需忽略的规则
+touch .gitignore
+echo "node_modules/" &gt;&gt; .gitignore
+git add .gitignore
+git commit -m "chore: 添加 .gitignore"
+
+# 若文件已被跟踪，忽略规则不会自动生效，需先移出索引
+git rm -r --cached node_modules
+git commit -m "chore: 停止跟踪 node_modules"</pre></div>
+        <div class="callout warn"><span class="tag">⚠️ 常见坑</span>
+          <code>.gitignore</code> <b>只能管未被跟踪的文件</b>。若某文件已被提交过，写进忽略规则也没用——必须先 <code>git rm --cached</code> 移除跟踪（加 <code>--cached</code> 才不会删掉本地文件）。
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">规则语法</span><span class="desc">匹配方式速查</span></div>
+      <div class="card-body">
+        <table>
+          <tr><th>写法</th><th>含义</th></tr>
+          <tr><td><code>*.log</code></td><td>忽略任意层级下所有 <code>.log</code> 文件</td></tr>
+          <tr><td><code>/build</code></td><td>只忽略<b>根目录</b>下的 build（前导 <code>/</code> 表示锚定根）</td></tr>
+          <tr><td><code>build/</code></td><td>忽略所有名为 build 的<b>目录</b>（尾随 <code>/</code> 表示只匹配目录）</td></tr>
+          <tr><td><code>**/temp</code></td><td>匹配任意层级下的 temp</td></tr>
+          <tr><td><code>doc/*.txt</code></td><td>只匹配 doc 直属的 txt，不含其子目录</td></tr>
+          <tr><td><code>!keep.log</code></td><td>例外：不忽略 keep.log（须写在对应忽略规则<b>之后</b>）</td></tr>
+          <tr><td><code># 注释</code></td><td>以 <code>#</code> 开头为注释行</td></tr>
+        </table>
+        <p class="note"><b>排查技巧：</b><code>git check-ignore -v &lt;文件&gt;</code> 会告诉你该文件是被哪一条规则、哪个文件忽略的。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">通用模板</span><span class="desc">可直接复制为基础的 .gitignore</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre># ---- 依赖 ----
+node_modules/
+vendor/
+.venv/
+__pycache__/
+*.py[cod]
+
+# ---- 构建产物 ----
+dist/
+build/
+out/
+*.o
+*.so
+*.class
+
+# ---- 日志与临时文件 ----
+*.log
+*.tmp
+*.swp
+*.bak
+
+# ---- 环境与密钥（务必忽略）----
+.env
+.env.*
+*.pem
+*.key
+*.p12
+
+# ---- 编辑器与系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ---- 例外：保留示例配置 ----
+!.env.example</pre></div>
+        <div class="callout danger"><span class="tag">⚠️ 密钥误提交</span>
+          若密钥 / 账号已<b>提交过</b>，仅删除文件或加忽略都<b>不够</b>——它仍留在历史里。必须清理历史（<code>git filter-repo</code> 或 BFG），并<b>立即在服务端作废该密钥</b>。
+        </div>
+        <p class="note"><b>全局忽略：</b>编辑器 / 系统级文件（<code>.idea/</code>、<code>.DS_Store</code>）更适合放全局忽略，避免污染每个项目的 <code>.gitignore</code>：<code>git config --global core.excludesfile ~/.gitignore_global</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 分支 -->
+  <section id="branch">
+    <h3>分支管理</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git branch</span><span class="desc">查看 / 创建 / 删除分支</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git branch              # 列出本地分支（* 表示当前）
+git branch &lt;新分支名&gt;     # 创建分支（不切换）
+git branch -d &lt;分支名&gt;   # 删除已合并分支
+git branch -D &lt;分支名&gt;   # 强制删除（未合并也删）</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git switch / checkout</span><span class="desc">切换分支</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git switch &lt;分支名&gt;              # 切换到已有分支（推荐新写法）
+git switch -c &lt;新分支名&gt;         # 创建并切换
+git checkout &lt;分支名&gt;            # 等价旧写法
+git checkout -b &lt;新分支名&gt;       # 创建并切换（旧写法）</pre></div>
+        <p class="note"><b>说明：</b><code>switch</code> 专用于切换分支，语义比 <code>checkout</code> 更清晰，新项目建议用前者。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 合并 -->
+  <section id="merge">
+    <h3>合并与变基</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git merge</span><span class="desc">合并分支</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git merge &lt;分支名&gt;           # 将指定分支合并进当前分支
+git merge --no-ff &lt;分支名&gt;    # 强制生成合并提交（保留分支拓扑）
+git merge --abort            # 合并冲突后放弃本次合并</pre></div>
+        <p class="note"><b>冲突解决后：</b>手动编辑冲突文件 → <code>git add &lt;文件&gt;</code> → <code>git commit</code> 完成合并。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git rebase</span><span class="desc">变基（整理提交线）</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git rebase &lt;目标分支&gt;              # 把当前分支提交「重放」到目标分支之后
+git rebase -i &lt;commit&gt;            # 交互式：合并/重排/改写提交
+git rebase --continue              # 解决冲突后继续
+git rebase --abort                 # 放弃变基</pre></div>
+        <div class="callout danger"><span class="tag">⚠️ 危险</span>
+          不要对<b>已推送到远程</b>的分支执行 rebase 改写历史；若必须，请使用 <code>git push --force-with-lease</code> 而非 <code>--force</code>。
+        </div>
+      </div>
+    </div>
+    <table>
+      <tr><th>场景</th><th>用 merge</th><th>用 rebase</th></tr>
+      <tr><td>保留完整合并历史</td><td>✅</td><td>—</td></tr>
+      <tr><td>提交线线性整洁</td><td>—</td><td>✅</td></tr>
+      <tr><td>共享分支</td><td>✅（常规合并）</td><td>❌（改写历史）</td></tr>
+    </table>
+  </section>
+
+  <!-- 远程 -->
+  <section id="remote">
+    <h3>远程仓库</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git remote</span><span class="desc">管理远程地址</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git remote -v                         # 查看远程仓库地址
+git remote add &lt;名称&gt; &lt;地址&gt;         # 添加远程（通常叫 origin）
+git remote set-url &lt;名称&gt; &lt;新地址&gt;   # 修改远程地址
+git remote rename &lt;旧名&gt; &lt;新名&gt;</pre></div>
+        <p class="note"><b>示例：</b><code>git remote add origin https://github.com/user/repo.git</code></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 同步 -->
+  <section id="sync">
+    <h3>拉取与推送</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git fetch</span><span class="desc">拉取远程但不合并</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git fetch                # 拉取所有远程更新到本地远程跟踪分支
+git fetch &lt;远程名&gt;        # 拉取指定远程
+git fetch -p              # 同步并清理已删除的远程分支</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git pull</span><span class="desc">拉取并合并</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git pull                       # 拉取并合并当前分支的远程更新
+git pull --rebase              # 拉取并以变基方式整合（推荐，历史更整洁）
+git pull --ff-only             # 仅在可快进时合并，否则报错中止（最安全）
+git pull origin &lt;分支名&gt;        # 指定远程与分支拉取</pre></div>
+        <div class="callout warn"><span class="tag">⚠️ 提示</span>
+          推荐默认开启 <code>git config --global pull.rebase true</code>，让 <code>pull</code> 默认走 rebase，避免无意义的合并提交。
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git push</span><span class="desc">推送到远程</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git push                          # 推送到已设上游的远程分支
+git push -u origin &lt;分支名&gt;       # 推送并关联上游（首次推送）
+git push --force-with-lease       # 安全强制推送（确认无他人新提交）
+git push origin --delete &lt;分支名&gt; # 删除远程分支</pre></div>
+        <div class="callout danger"><span class="tag">⚠️ 危险</span>
+          永远不要对 <code>main</code> 等共享分支使用 <code>--force</code>。确需改写已推送历史时，只用 <code>--force-with-lease</code> 作为安全替代。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 历史 -->
+  <section id="history">
+    <h3>查看历史</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git log</span><span class="desc">提交历史</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git log                              # 完整历史（含作者、日期、说明）
+git log --oneline                    # 单行精简
+git log --graph --oneline --decorate --all   # 图形化分支拓扑（含所有分支）
+git log -n 5                         # 最近 5 条
+git log -p                           # 每个提交附带完整 diff
+git log --stat                       # 每个提交附带改动文件与增删行数
+git log --name-only                  # 每个提交只列出改动的文件名
+git log --author="&lt;名字&gt;"             # 按作者筛选
+git log --since="2026-01-01"          # 按时间筛选
+git log --grep="&lt;关键字&gt;"             # 按提交说明搜索
+git log -S "&lt;代码片段&gt;"              # 搜索「增删了某段代码」的提交（pickaxe）
+git log -p --follow -- &lt;文件&gt;         # 追踪某文件的变更史（可跨重命名）
+git log -- &lt;路径&gt;                    # 只看影响该路径的提交</pre></div>
+        <p class="note"><b>实用组合：</b>定位「某段代码是哪个提交引入的」→ <code>git log -S "代码片段" --oneline</code>；定位「某行是谁改的」→ <code>git blame &lt;文件&gt;</code>。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git show</span><span class="desc">查看单次提交的详情</span></div>
+      <div class="card-body">
+        <p class="usage">作用：显示一个对象的完整内容——用于查看<b>某一次提交</b>改了什么（元信息 + diff），是 <code>log</code> 的单点放大版。</p>
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git show                       # 显示最新一次提交（等同上一条 commit）
+git show &lt;commit&gt;              # 显示指定提交的完整改动
+git show HEAD~1                # 上一个提交
+git show &lt;commit&gt; --stat       # 只看该提交改了哪些文件
+git show &lt;tag&gt;                 # 查看标签所指向提交的内容
+git show &lt;commit&gt;:&lt;文件路径&gt;    # 查看某提交下该文件的完整内容（不是 diff）
+git show --name-only &lt;commit&gt;  # 只列该提交改动的文件名</pre></div>
+        <p class="note"><b>与 diff / log 的分工：</b><code>diff</code> 看未提交改动、<code>show</code> 看单次提交、<code>log</code> 看一串提交。三者对比见「场景对比与命令选型」章节。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git blame</span><span class="desc">逐行追责</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git blame &lt;文件&gt;                # 显示每行最后修改的提交与作者
+git blame -L 10,20 &lt;文件&gt;     # 只看第 10-20 行</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git bisect</span><span class="desc">二分定位引入问题的提交</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git bisect start
+git bisect bad                       # 标记当前为「有问题」
+git bisect good &lt;已知正常的commit&gt;  # 标记一个正常提交
+# Git 自动切到中间提交，你测试后标记 good/bad
+git bisect good                      # 或 bad
+git bisect reset                     # 结束并回到原分支</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 撤销 -->
+  <section id="undo">
+    <h3>撤销与回滚</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git restore</span><span class="desc">恢复工作区 / 暂存区文件（推荐新写法）</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git restore &lt;文件&gt;              # 丢弃工作区改动（回到最近提交）
+git restore --staged &lt;文件&gt;    # 把文件移出暂存区（改动保留）
+git restore --source=&lt;commit&gt; &lt;文件&gt;   # 恢复到某次提交的状态</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git reset</span><span class="desc">移动 HEAD 指针</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git reset --soft &lt;commit&gt;   # 回退到指定提交，改动留在暂存区
+git reset --mixed &lt;commit&gt;   # 回退，改动留在工作区（默认）
+git reset --hard &lt;commit&gt;   # 彻底回退，丢弃所有改动（不可恢复）</pre></div>
+        <div class="callout danger"><span class="tag">⚠️ 危险</span>
+          <code>git reset --hard</code> 会永久丢弃未提交的改动，且改写历史。执行前务必确认工作区无需保留的内容已备份。
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git revert</span><span class="desc">生成「反向提交」撤销（安全）</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git revert &lt;commit&gt;          # 新建一个提交来抵消指定提交的改动
+git revert &lt;commit1&gt;..&lt;commit2&gt;</pre></div>
+        <p class="note"><b>对比：</b><code>revert</code> 不改写历史，适合<b>已推送</b>的提交；<code>reset</code> 改写历史，仅用于本地未推送。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git reflog</span><span class="desc">引用日志 · 找回误删</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git reflog                    # 记录 HEAD 每次移动
+git reflog show &lt;分支名&gt;
+# 找回误删分支：找到删除前的 commit，git checkout &lt;hash&gt; 再建分支
+git branch &lt;新分支名&gt; &lt;hash&gt;</pre></div>
+        <p class="note"><b>场景：</b>误执行 <code>reset --hard</code> 或删了分支，只要 reflog 还在（默认 90 天），就能找回。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 暂存 -->
+  <section id="stash">
+    <h3>暂存改动（stash）</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git stash</span><span class="desc">临时存放未提交改动</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git stash                 # 暂存工作区改动（不含未跟踪文件）
+git stash -u              # 连同未跟踪文件一起暂存
+git stash list            # 查看暂存列表
+git stash pop             # 恢复最近一次暂存并删除
+git stash apply           # 恢复但不删除
+git stash drop            # 删除最近一次暂存</pre></div>
+        <p class="note"><b>场景：</b>正改到一半要切分支修紧急 bug，先把当前改动 <code>stash</code> 起来，回来再 <code>pop</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 标签 -->
+  <section id="tag">
+    <h3>标签管理</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git tag</span><span class="desc">打标签（发布版本）</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git tag                         # 列出所有标签
+git tag v1.0.0                   # 创建轻量标签
+git tag -a v1.0.0 -m "发布说明"   # 创建标注标签（推荐）
+git tag -d v1.0.0                # 删除本地标签
+git push origin v1.0.0           # 推送单个标签
+git push origin --tags           # 推送所有标签</pre></div>
+        <p class="note"><b>建议：</b>发布版本用 <code>-a</code> 标注标签，附带说明，便于回溯。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 进阶 -->
+  <section id="advanced">
+    <h3>挑选与子模块</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git cherry-pick</span><span class="desc">跨分支拣选提交</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git cherry-pick &lt;commit&gt;            # 把某次提交应用到当前分支
+git cherry-pick &lt;c1&gt; &lt;c2&gt;          # 拣选多个
+git cherry-pick &lt;c1&gt;^..&lt;c2&gt;       # 拣选一段区间</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git submodule</span><span class="desc">管理子仓库</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git submodule add &lt;地址&gt; &lt;路径&gt;   # 添加子模块
+git submodule update --init --recursive  # 克隆后初始化并拉取子模块
+git submodule foreach git pull     # 更新所有子模块</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">git clean</span><span class="desc">清理未跟踪文件</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git clean -n           # 预览将被删除的文件（不执行）
+git clean -f           # 强制删除未跟踪文件
+git clean -fd          # 连同未跟踪目录一起删除</pre></div>
+        <div class="callout danger"><span class="tag">⚠️ 危险</span>
+          <code>git clean -f</code> 删除的文件无法恢复，执行前务必先用 <code>-n</code> 预览确认。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 工作流 -->
+  <section id="workflow">
+    <h3>团队工作流（标准脚本）</h3>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">Feature 分支</span><span class="desc">功能开发流程</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git switch main
+git pull origin main
+git switch -c feature/xxx
+# 开发、提交...
+git push -u origin feature/xxx
+# 在平台发起 PR/MR，评审合并后删除本地分支
+git switch main
+git branch -d feature/xxx</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">Hotfix</span><span class="desc">线上紧急修复</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git switch main
+git switch -c hotfix/xxx
+# 修复、提交、测试
+git push -u origin hotfix/xxx
+# 合并进 main 与正在开发的 release 分支，打标签发布</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="cmd-name">Fork 同步</span><span class="desc">个人 fork 与上游同步</span></div>
+      <div class="card-body">
+        <div class="code-wrap"><button class="copy-btn">复制</button><pre>git remote add upstream &lt;上游地址&gt;
+git fetch upstream
+git switch main
+git merge upstream/main        # 或 rebase upstream/main
+git push origin main</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 命令一览 -->
+  <section id="inventory">
+    <h3>命令一览（按用途分类）</h3>
+    <p class="lead">本章是<b>全量索引</b>：把 Git 常用命令按「这条命令是干什么用的」分组罗列，同类操作排在一起，一眼看清每类里有哪些命令。<b>查「有哪些命令」看这里；查「某件事该怎么做」看「命令速查表」或对应章节。</b>收录范围是 Git 2.x 自带命令，外加少量必要外部工具；不含 GitHub / GitLab 等平台侧操作（PR / MR）。</p>
+
+    <div class="inv-index">
+      <a href="#inv-config">① 配置与别名</a>
+      <a href="#inv-repo">② 仓库创建与克隆</a>
+      <a href="#inv-daily">③ 状态 · 暂存 · 提交</a>
+      <a href="#inv-branch">④ 分支</a>
+      <a href="#inv-merge">⑤ 合并 · 变基 · 拣选</a>
+      <a href="#inv-remote">⑥ 远程协作</a>
+      <a href="#inv-inspect">⑦ 查看 · 检索 · 定位</a>
+      <a href="#inv-undo">⑧ 撤销 · 回滚 · 临时保存</a>
+      <a href="#inv-tag">⑨ 标签 · 发布 · 补丁</a>
+      <a href="#inv-sub">⑩ 子模块 · 工作树 · 历史重写</a>
+      <a href="#inv-maint">⑪ 仓库维护与底层排查</a>
+    </div>
+
+    <h4 id="inv-config">① 配置与别名</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git config --global user.name "名字"</code></td><td>设置提交者姓名</td><td>必做；去掉 <code>--global</code> 仅对当前仓库生效</td></tr>
+      <tr><td><code>git config --global user.email "邮箱"</code></td><td>设置提交者邮箱</td><td>必做；同上</td></tr>
+      <tr><td><code>git config &lt;键&gt;</code></td><td>读取某一项配置</td><td>如 <code>git config user.email</code></td></tr>
+      <tr><td><code>git config --list --show-origin</code></td><td>列出全部配置及其来源文件</td><td>排查「配置为什么没生效」</td></tr>
+      <tr><td><code>git config --global --unset &lt;键&gt;</code></td><td>删除某一项全局配置</td><td>—</td></tr>
+      <tr><td><code>git config --global --edit</code></td><td>直接编辑全局配置文件</td><td>—</td></tr>
+      <tr><td><code>git config --global alias.&lt;名&gt; "&lt;命令&gt;"</code></td><td>定义命令别名</td><td>例：<code>alias.lg "log --oneline --graph"</code></td></tr>
+      <tr><td><code>git config --global init.defaultBranch main</code></td><td>新仓库默认分支名</td><td>替代默认的 master</td></tr>
+      <tr><td><code>git config --global pull.rebase true</code></td><td>让 pull 默认走 rebase</td><td>避免无意义的合并提交</td></tr>
+      <tr><td><code>git config --global core.autocrlf true</code></td><td>换行符自动转换</td><td>Windows 用 true，macOS / Linux 用 input</td></tr>
+      <tr><td><code>git config --global core.excludesfile &lt;路径&gt;</code></td><td>指定全局忽略文件</td><td>放编辑器 / 系统级忽略项</td></tr>
+      <tr><td><code>git help &lt;命令&gt;</code></td><td>打开命令的内置帮助</td><td>等价 <code>git &lt;命令&gt; --help</code></td></tr>
+      <tr><td><code>git version</code></td><td>查看 Git 版本</td><td>判断新命令是否可用（如 switch 需 2.23+）</td></tr>
+    </table>
+
+    <h4 id="inv-repo">② 仓库创建与克隆</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git init</code></td><td>把当前目录初始化为 Git 仓库</td><td>生成 <code>.git/</code></td></tr>
+      <tr><td><code>git init &lt;目录&gt;</code></td><td>在指定目录初始化仓库</td><td>—</td></tr>
+      <tr><td><code>git init --bare</code></td><td>创建裸仓库（无工作区）</td><td>用作服务端仓库</td></tr>
+      <tr><td><code>git clone &lt;地址&gt;</code></td><td>克隆远程仓库（含完整历史）</td><td>—</td></tr>
+      <tr><td><code>git clone &lt;地址&gt; &lt;目录名&gt;</code></td><td>克隆到指定目录名</td><td>—</td></tr>
+      <tr><td><code>git clone -b &lt;分支&gt; &lt;地址&gt;</code></td><td>克隆时直接检出指定分支</td><td>—</td></tr>
+      <tr><td><code>git clone --depth 1 &lt;地址&gt;</code></td><td>浅克隆，只取最近一次提交</td><td>快，但历史不全</td></tr>
+      <tr><td><code>git clone --recursive &lt;地址&gt;</code></td><td>克隆并初始化子模块</td><td>—</td></tr>
+      <tr><td><code>git clone --mirror &lt;地址&gt;</code></td><td>镜像克隆（含所有引用）</td><td>仓库迁移时用</td></tr>
+    </table>
+
+    <h4 id="inv-daily">③ 状态 · 暂存 · 提交</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git status</code></td><td>查看工作区与暂存区的状态</td><td>—</td></tr>
+      <tr><td><code>git status -s</code></td><td>简洁输出（两列状态码）</td><td>—</td></tr>
+      <tr><td><code>git status -sb</code></td><td>简洁输出 + 当前分支与上游的差距</td><td>—</td></tr>
+      <tr><td><code>git add &lt;文件&gt;</code></td><td>暂存指定文件</td><td>—</td></tr>
+      <tr><td><code>git add .</code></td><td>暂存当前目录下的全部改动</td><td>含删除；Git 2.x 起生效</td></tr>
+      <tr><td><code>git add -A</code></td><td>暂存整个仓库的全部改动</td><td>含新增、修改、删除</td></tr>
+      <tr><td><code>git add -u</code></td><td>只暂存已跟踪文件的改动</td><td>不含新文件</td></tr>
+      <tr><td><code>git add -p</code></td><td>交互式按块暂存</td><td>拆出语义清晰提交的关键</td></tr>
+      <tr><td><code>git diff</code></td><td>工作区 vs 暂存区</td><td>还没 add 的改动</td></tr>
+      <tr><td><code>git diff --cached</code></td><td>暂存区 vs 最新提交</td><td>提交前自查用</td></tr>
+      <tr><td><code>git diff HEAD</code></td><td>工作区 + 暂存区 vs 最新提交</td><td>本次全部改动一览</td></tr>
+      <tr><td><code>git diff --stat</code></td><td>只看改了哪些文件、增删多少行</td><td>改动量大时先扫这个</td></tr>
+      <tr><td><code>git commit -m "说明"</code></td><td>提交暂存区内容</td><td>—</td></tr>
+      <tr><td><code>git commit -am "说明"</code></td><td>跳过 add，直接提交已跟踪文件的改动</td><td>不含新文件</td></tr>
+      <tr><td><code>git commit --amend</code></td><td>用新内容替换最近一次提交</td><td>⚠️ 已推送需强推，勿用于共享分支</td></tr>
+      <tr><td><code>git commit --amend --no-edit</code></td><td>补文件进上次提交，保留原说明</td><td>—</td></tr>
+      <tr><td><code>git commit --allow-empty -m "说明"</code></td><td>提交一个空提交</td><td>常用于触发 CI</td></tr>
+      <tr><td><code>git rm &lt;文件&gt;</code></td><td>删除文件并暂存</td><td>本地文件同时删除</td></tr>
+      <tr><td><code>git rm -r &lt;目录&gt;</code></td><td>递归删除目录并暂存</td><td>—</td></tr>
+      <tr><td><code>git rm --cached &lt;文件&gt;</code></td><td>仅从版本库移除，保留本地文件</td><td>误提交时常用</td></tr>
+      <tr><td><code>git mv &lt;旧路径&gt; &lt;新路径&gt;</code></td><td>重命名 / 移动并暂存</td><td>等价 mv + rm + add</td></tr>
+    </table>
+
+    <h4 id="inv-branch">④ 分支</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git branch</code></td><td>列出本地分支</td><td><code>*</code> 表示当前分支</td></tr>
+      <tr><td><code>git branch -a</code></td><td>列出本地 + 远程分支</td><td>—</td></tr>
+      <tr><td><code>git branch -r</code></td><td>只列远程跟踪分支</td><td>—</td></tr>
+      <tr><td><code>git branch -v</code></td><td>列出分支及其最新提交</td><td>—</td></tr>
+      <tr><td><code>git branch -vv</code></td><td>额外显示与上游的领先 / 落后</td><td>判断该 push 还是 pull</td></tr>
+      <tr><td><code>git branch &lt;新分支&gt;</code></td><td>创建分支（不切换）</td><td>—</td></tr>
+      <tr><td><code>git branch -d &lt;分支&gt;</code></td><td>删除已合并的分支</td><td>安全</td></tr>
+      <tr><td><code>git branch -D &lt;分支&gt;</code></td><td>强制删除分支</td><td>⚠️ 未合并也删</td></tr>
+      <tr><td><code>git branch -m &lt;旧&gt; &lt;新&gt;</code></td><td>重命名分支</td><td>—</td></tr>
+      <tr><td><code>git branch -u &lt;远程&gt;/&lt;分支&gt;</code></td><td>为当前分支设置上游</td><td>等价首次 <code>push -u</code></td></tr>
+      <tr><td><code>git branch --merged</code></td><td>列出已合并进当前分支的分支</td><td>清理分支前先看</td></tr>
+      <tr><td><code>git branch --no-merged</code></td><td>列出尚未合并的分支</td><td>—</td></tr>
+      <tr><td><code>git switch &lt;分支&gt;</code></td><td>切换到已有分支</td><td>推荐写法（2.23+）</td></tr>
+      <tr><td><code>git switch -c &lt;分支&gt;</code></td><td>创建并切换分支</td><td>等价 <code>checkout -b</code></td></tr>
+      <tr><td><code>git switch -</code></td><td>切回上一个分支</td><td>—</td></tr>
+      <tr><td><code>git checkout &lt;分支&gt;</code></td><td>切换分支（旧写法）</td><td>新项目建议用 switch</td></tr>
+    </table>
+
+    <h4 id="inv-merge">⑤ 合并 · 变基 · 拣选</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git merge &lt;分支&gt;</code></td><td>把指定分支合并进当前分支</td><td>可快进时直接移动指针</td></tr>
+      <tr><td><code>git merge --no-ff &lt;分支&gt;</code></td><td>强制生成合并提交</td><td>保留分支拓扑</td></tr>
+      <tr><td><code>git merge --squash &lt;分支&gt;</code></td><td>压缩成一次改动，不建合并提交</td><td>之后需自行 commit</td></tr>
+      <tr><td><code>git merge --abort</code></td><td>放弃本次合并</td><td>冲突时脱身</td></tr>
+      <tr><td><code>git rebase &lt;目标分支&gt;</code></td><td>把当前分支提交重放到目标分支之后</td><td>得到线性历史</td></tr>
+      <tr><td><code>git rebase -i &lt;commit&gt;</code></td><td>交互式整理提交（合并 / 重排 / 改写 / 删除）</td><td>只整理未推送的提交</td></tr>
+      <tr><td><code>git rebase --continue</code></td><td>解决冲突后继续变基</td><td>—</td></tr>
+      <tr><td><code>git rebase --abort</code></td><td>放弃变基</td><td>—</td></tr>
+      <tr><td><code>git rebase --skip</code></td><td>跳过当前冲突的提交</td><td>—</td></tr>
+      <tr><td><code>git cherry-pick &lt;commit&gt;</code></td><td>把某次提交应用到当前分支</td><td>—</td></tr>
+      <tr><td><code>git cherry-pick &lt;c1&gt;^..&lt;c2&gt;</code></td><td>拣选一段提交区间</td><td>—</td></tr>
+      <tr><td><code>git cherry-pick --continue</code></td><td>冲突解决后继续拣选</td><td>—</td></tr>
+      <tr><td><code>git cherry-pick --abort</code></td><td>放弃本次拣选</td><td>—</td></tr>
+    </table>
+
+    <h4 id="inv-remote">⑥ 远程协作</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git remote -v</code></td><td>查看远程仓库地址</td><td>—</td></tr>
+      <tr><td><code>git remote add &lt;名&gt; &lt;地址&gt;</code></td><td>添加远程仓库</td><td>通常命名为 origin</td></tr>
+      <tr><td><code>git remote set-url &lt;名&gt; &lt;新地址&gt;</code></td><td>修改远程地址</td><td>仓库迁移时用</td></tr>
+      <tr><td><code>git remote rename &lt;旧&gt; &lt;新&gt;</code></td><td>重命名远程</td><td>—</td></tr>
+      <tr><td><code>git remote remove &lt;名&gt;</code></td><td>移除远程</td><td>—</td></tr>
+      <tr><td><code>git remote show &lt;名&gt;</code></td><td>查看远程详情与分支跟踪关系</td><td>—</td></tr>
+      <tr><td><code>git remote prune &lt;名&gt;</code></td><td>清理远程已删分支的本地跟踪引用</td><td>—</td></tr>
+      <tr><td><code>git fetch</code></td><td>拉取远程更新，不改动工作区</td><td>—</td></tr>
+      <tr><td><code>git fetch -p</code></td><td>拉取并顺带清理已删的远程分支</td><td>等价 <code>--prune</code></td></tr>
+      <tr><td><code>git fetch --all</code></td><td>拉取所有远程</td><td>—</td></tr>
+      <tr><td><code>git pull</code></td><td>= fetch + merge</td><td>—</td></tr>
+      <tr><td><code>git pull --rebase</code></td><td>= fetch + rebase</td><td>推荐，历史更整洁</td></tr>
+      <tr><td><code>git pull --ff-only</code></td><td>仅在可快进时合并，否则中止</td><td>最安全的拉取方式</td></tr>
+      <tr><td><code>git push</code></td><td>推送当前分支到上游</td><td>—</td></tr>
+      <tr><td><code>git push -u origin &lt;分支&gt;</code></td><td>推送并关联上游</td><td>首次推送</td></tr>
+      <tr><td><code>git push --force-with-lease</code></td><td>安全强制推送</td><td>⚠️ 勿用于共享分支</td></tr>
+      <tr><td><code>git push origin --delete &lt;分支&gt;</code></td><td>删除远程分支</td><td>—</td></tr>
+      <tr><td><code>git push --tags</code></td><td>推送所有标签</td><td>—</td></tr>
+      <tr><td><code>git ls-remote &lt;远程&gt;</code></td><td>列出远程引用，不下载对象</td><td>确认远程分支现状</td></tr>
+    </table>
+
+    <h4 id="inv-inspect">⑦ 查看 · 检索 · 定位</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git log</code></td><td>完整提交历史</td><td>—</td></tr>
+      <tr><td><code>git log --oneline</code></td><td>单行精简输出</td><td>—</td></tr>
+      <tr><td><code>git log --graph --oneline --decorate --all</code></td><td>图形化全部分支拓扑</td><td>最常用的历史总览</td></tr>
+      <tr><td><code>git log -n &lt;数量&gt;</code></td><td>只显示最近 N 条</td><td>—</td></tr>
+      <tr><td><code>git log -p</code></td><td>每个提交附带完整 diff</td><td>—</td></tr>
+      <tr><td><code>git log --stat</code></td><td>每个提交附带文件增删统计</td><td>—</td></tr>
+      <tr><td><code>git log --name-only</code></td><td>每个提交只列改动的文件名</td><td>—</td></tr>
+      <tr><td><code>git log --author="&lt;名字&gt;"</code></td><td>按作者筛选</td><td>—</td></tr>
+      <tr><td><code>git log --since / --until</code></td><td>按时间范围筛选</td><td>如 <code>--since="2026-01-01"</code></td></tr>
+      <tr><td><code>git log --grep="&lt;关键字&gt;"</code></td><td>按提交说明搜索</td><td>—</td></tr>
+      <tr><td><code>git log -S "&lt;代码片段&gt;"</code></td><td>搜索「增删了这段代码」的提交</td><td>pickaxe，定位代码引入点</td></tr>
+      <tr><td><code>git log -G "&lt;正则&gt;"</code></td><td>按 diff 内容做正则搜索</td><td>—</td></tr>
+      <tr><td><code>git log -p --follow -- &lt;文件&gt;</code></td><td>追踪单个文件的变更史</td><td>可跨重命名继续追踪</td></tr>
+      <tr><td><code>git log &lt;A&gt;..&lt;B&gt;</code></td><td>查看 B 有而 A 没有的提交</td><td>合并前预览差异</td></tr>
+      <tr><td><code>git show &lt;commit&gt;</code></td><td>单次提交的元信息 + 完整 diff</td><td>—</td></tr>
+      <tr><td><code>git show &lt;commit&gt;:&lt;文件&gt;</code></td><td>某提交下该文件的完整内容</td><td>不是 diff</td></tr>
+      <tr><td><code>git show --stat &lt;commit&gt;</code></td><td>只看该提交改了哪些文件</td><td>—</td></tr>
+      <tr><td><code>git blame &lt;文件&gt;</code></td><td>逐行标注最后修改的提交与作者</td><td>—</td></tr>
+      <tr><td><code>git blame -L &lt;起&gt;,&lt;止&gt; &lt;文件&gt;</code></td><td>只看指定行区间</td><td>—</td></tr>
+      <tr><td><code>git grep "&lt;关键字&gt;"</code></td><td>在当前工作区内容里搜索</td><td>—</td></tr>
+      <tr><td><code>git bisect start</code></td><td>开始二分定位问题提交</td><td>—</td></tr>
+      <tr><td><code>git bisect good / bad</code></td><td>标记正常 / 有问题的提交</td><td>—</td></tr>
+      <tr><td><code>git bisect reset</code></td><td>结束二分并回到原分支</td><td>—</td></tr>
+      <tr><td><code>git bisect run &lt;脚本&gt;</code></td><td>自动化二分（脚本返回 0 视为 good）</td><td>—</td></tr>
+      <tr><td><code>git shortlog -sn</code></td><td>按作者统计提交数</td><td>—</td></tr>
+      <tr><td><code>git describe --tags</code></td><td>用最近的标签描述当前提交</td><td>生成版本号用</td></tr>
+      <tr><td><code>git rev-parse HEAD</code></td><td>取当前提交哈希</td><td>脚本里常用</td></tr>
+      <tr><td><code>git rev-list --count HEAD</code></td><td>统计提交总数</td><td>—</td></tr>
+    </table>
+
+    <h4 id="inv-undo">⑧ 撤销 · 回滚 · 临时保存</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git restore &lt;文件&gt;</code></td><td>丢弃工作区改动</td><td>⚠️ 该文件未提交的改动不可恢复</td></tr>
+      <tr><td><code>git restore --staged &lt;文件&gt;</code></td><td>把文件移出暂存区（改动保留）</td><td>等价旧写法 <code>git reset HEAD &lt;文件&gt;</code></td></tr>
+      <tr><td><code>git restore --source=&lt;commit&gt; &lt;文件&gt;</code></td><td>把文件恢复到某次提交的版本</td><td>—</td></tr>
+      <tr><td><code>git reset --soft &lt;commit&gt;</code></td><td>回退提交，改动留在暂存区</td><td>仅用于本地未推送</td></tr>
+      <tr><td><code>git reset --mixed &lt;commit&gt;</code></td><td>回退提交，改动留在工作区</td><td>默认模式</td></tr>
+      <tr><td><code>git reset --hard &lt;commit&gt;</code></td><td>彻底回退，丢弃全部改动</td><td>⚠️ 不可恢复</td></tr>
+      <tr><td><code>git revert &lt;commit&gt;</code></td><td>新建反向提交抵消指定提交</td><td>已推送提交用这个</td></tr>
+      <tr><td><code>git revert &lt;c1&gt;..&lt;c2&gt;</code></td><td>回滚一段提交区间</td><td>—</td></tr>
+      <tr><td><code>git revert --continue / --abort</code></td><td>解决冲突后继续，或放弃回滚</td><td>—</td></tr>
+      <tr><td><code>git reflog</code></td><td>查看 HEAD 的移动记录</td><td>误删分支 / 误 reset 的找回入口</td></tr>
+      <tr><td><code>git stash</code></td><td>暂存当前工作区改动</td><td>不含未跟踪文件</td></tr>
+      <tr><td><code>git stash -u</code></td><td>连同未跟踪文件一起暂存</td><td>—</td></tr>
+      <tr><td><code>git stash list</code></td><td>查看暂存列表</td><td>—</td></tr>
+      <tr><td><code>git stash pop</code></td><td>恢复最近一条并删除记录</td><td>—</td></tr>
+      <tr><td><code>git stash apply stash@{n}</code></td><td>恢复指定记录但不删除</td><td>—</td></tr>
+      <tr><td><code>git stash drop</code></td><td>删除最近一条暂存</td><td>—</td></tr>
+      <tr><td><code>git stash show -p</code></td><td>查看某条暂存的具体内容</td><td>—</td></tr>
+      <tr><td><code>git stash branch &lt;分支&gt;</code></td><td>基于某条暂存新建分支并恢复</td><td>—</td></tr>
+      <tr><td><code>git clean -n</code></td><td>预览将被删除的未跟踪文件</td><td>执行前必看</td></tr>
+      <tr><td><code>git clean -f</code></td><td>删除未跟踪文件</td><td>⚠️ 不可恢复</td></tr>
+      <tr><td><code>git clean -fd</code></td><td>连同未跟踪目录一起删除</td><td>⚠️ 不可恢复</td></tr>
+      <tr><td><code>git clean -X</code></td><td>只删除被忽略的文件</td><td>重建构建产物时用</td></tr>
+    </table>
+
+    <h4 id="inv-tag">⑨ 标签 · 发布 · 补丁</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git tag</code></td><td>列出所有标签</td><td>—</td></tr>
+      <tr><td><code>git tag -a &lt;标签&gt; -m "说明"</code></td><td>创建标注标签（推荐）</td><td>含作者 / 日期 / 说明</td></tr>
+      <tr><td><code>git tag &lt;标签&gt;</code></td><td>创建轻量标签</td><td>只是一个提交指针</td></tr>
+      <tr><td><code>git tag -d &lt;标签&gt;</code></td><td>删除本地标签</td><td>—</td></tr>
+      <tr><td><code>git push origin &lt;标签&gt;</code></td><td>推送单个标签</td><td>—</td></tr>
+      <tr><td><code>git push origin --tags</code></td><td>推送所有标签</td><td>—</td></tr>
+      <tr><td><code>git push origin --delete &lt;标签&gt;</code></td><td>删除远程标签</td><td>—</td></tr>
+      <tr><td><code>git describe --tags</code></td><td>生成基于标签的版本描述</td><td>形如 <code>v1.0-3-gabc123</code></td></tr>
+      <tr><td><code>git archive --format=zip HEAD</code></td><td>打包当前版本的源码</td><td>不含 <code>.git</code> 目录</td></tr>
+      <tr><td><code>git format-patch -1 &lt;commit&gt;</code></td><td>把某次提交导出为 .patch 文件</td><td>邮件式协作</td></tr>
+      <tr><td><code>git am &lt;补丁文件&gt;</code></td><td>应用补丁并保留原提交信息</td><td>—</td></tr>
+      <tr><td><code>git apply &lt;补丁文件&gt;</code></td><td>应用补丁改动，不创建提交</td><td>—</td></tr>
+      <tr><td><code>git bundle create repo.bundle --all</code></td><td>把整个仓库打包成单个文件</td><td>离线传输 / 备份</td></tr>
+    </table>
+
+    <h4 id="inv-sub">⑩ 子模块 · 工作树 · 历史重写</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git submodule add &lt;地址&gt; &lt;路径&gt;</code></td><td>添加子模块</td><td>—</td></tr>
+      <tr><td><code>git submodule update --init --recursive</code></td><td>克隆后初始化并拉取子模块</td><td>拉下代码后常要做</td></tr>
+      <tr><td><code>git submodule foreach git pull</code></td><td>更新所有子模块</td><td>—</td></tr>
+      <tr><td><code>git submodule status</code></td><td>查看子模块状态</td><td>—</td></tr>
+      <tr><td><code>git worktree add &lt;路径&gt; &lt;分支&gt;</code></td><td>另开一个工作目录检出某分支</td><td>同时处理多条分支</td></tr>
+      <tr><td><code>git worktree list</code></td><td>列出所有工作树</td><td>—</td></tr>
+      <tr><td><code>git worktree remove &lt;路径&gt;</code></td><td>移除工作树</td><td>—</td></tr>
+      <tr><td><code>git filter-repo --path &lt;路径&gt; --invert-paths</code></td><td>从全部历史中彻底移除某路径</td><td>需单独安装；用于密钥 / 大文件</td></tr>
+      <tr><td><code>git notes add -m "说明" &lt;commit&gt;</code></td><td>给提交附加注释</td><td>不改提交哈希</td></tr>
+      <tr><td><code>git rerere status</code></td><td>查看冲突自动复用的记录</td><td>需 <code>rerere.enabled=true</code></td></tr>
+    </table>
+
+    <h4 id="inv-maint">⑪ 仓库维护与底层排查</h4>
+    <table class="inv">
+      <tr><th>命令</th><th>用途</th><th>备注</th></tr>
+      <tr><td><code>git fsck</code></td><td>检查仓库对象的完整性</td><td>怀疑损坏时先跑</td></tr>
+      <tr><td><code>git gc</code></td><td>打包压缩并清理无用对象</td><td>定期执行</td></tr>
+      <tr><td><code>git gc --prune=now</code></td><td>立即清理不可达对象</td><td>不等待默认周期</td></tr>
+      <tr><td><code>git prune</code></td><td>删除不可达对象</td><td>—</td></tr>
+      <tr><td><code>git count-objects -vH</code></td><td>统计对象数与磁盘占用</td><td>仓库变大先看这个</td></tr>
+      <tr><td><code>git repack -ad</code></td><td>重新打包全部对象</td><td>—</td></tr>
+      <tr><td><code>git show-ref</code></td><td>列出所有引用及其哈希</td><td>—</td></tr>
+      <tr><td><code>git rev-parse --show-toplevel</code></td><td>取当前仓库的根目录</td><td>脚本里常用</td></tr>
+      <tr><td><code>git ls-files</code></td><td>列出全部被跟踪的文件</td><td>—</td></tr>
+      <tr><td><code>git ls-tree -r HEAD</code></td><td>列出某提交下的全部文件</td><td>—</td></tr>
+      <tr><td><code>git cat-file -p &lt;哈希&gt;</code></td><td>查看某个对象的内容</td><td>底层调试</td></tr>
+      <tr><td><code>git check-ignore -v &lt;文件&gt;</code></td><td>查文件被哪条规则忽略</td><td>—</td></tr>
+      <tr><td><code>git diff --check</code></td><td>检查行尾空白等格式错误</td><td>提交前自查</td></tr>
+      <tr><td><code>git config --get-regexp &lt;正则&gt;</code></td><td>按正则查一组配置</td><td>—</td></tr>
+    </table>
+  </section>
+
+  <!-- 速查表 -->
+  <section id="cheatsheet">
+    <h3>命令速查表</h3>
+    <p class="lead">按高频使用场景归类，便于快速定位。完整用法见对应章节。</p>
+    <table>
+      <tr><th colspan="2" class="tgroup">配置</th></tr>
+      <tr><td>设置身份（必做）</td><td><code>git config --global user.name "名字"</code> / <code>user.email "邮箱"</code></td></tr>
+      <tr><td>查看全部配置</td><td><code>git config --list --show-origin</code></td></tr>
+      <tr><td>设置别名</td><td><code>git config --global alias.lg "log --oneline --graph"</code></td></tr>
+
+      <tr><th colspan="2" class="tgroup">基础操作</th></tr>
+      <tr><td>初始化仓库</td><td><code>git init</code></td></tr>
+      <tr><td>克隆仓库</td><td><code>git clone &lt;url&gt;</code></td></tr>
+      <tr><td>查看状态</td><td><code>git status</code> / <code>git status -s</code></td></tr>
+      <tr><td>暂存</td><td><code>git add &lt;文件&gt;</code> / <code>git add -A</code> / <code>git add -p</code></td></tr>
+      <tr><td>提交</td><td><code>git commit -m "msg"</code> / <code>git commit --amend</code></td></tr>
+      <tr><td>重命名 / 删除文件</td><td><code>git mv &lt;旧&gt; &lt;新&gt;</code> / <code>git rm &lt;文件&gt;</code> / <code>git rm --cached &lt;文件&gt;</code></td></tr>
+      <tr><td>忽略文件</td><td>编辑 <code>.gitignore</code>；已跟踪文件需 <code>git rm --cached &lt;文件&gt;</code></td></tr>
+      <tr><td>查某文件被哪条规则忽略</td><td><code>git check-ignore -v &lt;文件&gt;</code></td></tr>
+
+      <tr><th colspan="2" class="tgroup">分支与合并</th></tr>
+      <tr><td>创建并切换分支</td><td><code>git switch -c &lt;分支&gt;</code></td></tr>
+      <tr><td>切换分支</td><td><code>git switch &lt;分支&gt;</code></td></tr>
+      <tr><td>合并</td><td><code>git merge &lt;分支&gt;</code> / <code>git merge --no-ff &lt;分支&gt;</code></td></tr>
+      <tr><td>变基</td><td><code>git rebase &lt;分支&gt;</code> / <code>git rebase -i &lt;commit&gt;</code></td></tr>
+
+      <tr><th colspan="2" class="tgroup">远程协作</th></tr>
+      <tr><td>拉取</td><td><code>git fetch</code>（只看）/ <code>git pull --rebase</code>（合并）</td></tr>
+      <tr><td>推送</td><td><code>git push -u origin &lt;分支&gt;</code></td></tr>
+      <tr><td>安全强制推送</td><td><code>git push --force-with-lease</code></td></tr>
+
+      <tr><th colspan="2" class="tgroup">查看与定位</th></tr>
+      <tr><td>未提交改动</td><td><code>git diff</code> / <code>git diff --cached</code> / <code>git diff --stat</code></td></tr>
+      <tr><td>单次提交改了什么</td><td><code>git show &lt;commit&gt;</code></td></tr>
+      <tr><td>历史总览</td><td><code>git log --oneline --graph --all</code></td></tr>
+      <tr><td>历史带改动</td><td><code>git log -p</code> / <code>git log --stat</code></td></tr>
+      <tr><td>搜索引入某代码的提交</td><td><code>git log -S "&lt;代码片段&gt;"</code></td></tr>
+      <tr><td>逐行追责</td><td><code>git blame &lt;文件&gt;</code></td></tr>
+
+      <tr><th colspan="2" class="tgroup">撤销与恢复</th></tr>
+      <tr><td>丢弃工作区改动</td><td><code>git restore &lt;文件&gt;</code></td></tr>
+      <tr><td>移出暂存区（保留改动）</td><td><code>git restore --staged &lt;文件&gt;</code></td></tr>
+      <tr><td>撤销本地提交（保留改动）</td><td><code>git reset --soft HEAD~1</code></td></tr>
+      <tr><td>彻底回退（丢弃改动）</td><td><code>git reset --hard HEAD~1</code></td></tr>
+      <tr><td>安全回滚<b>已推送</b>提交</td><td><code>git revert &lt;commit&gt;</code></td></tr>
+      <tr><td>找回误删分支 / 提交</td><td><code>git reflog</code></td></tr>
+      <tr><td>临时存放</td><td><code>git stash</code> / <code>git stash pop</code></td></tr>
+      <tr><td>清理未跟踪文件</td><td><code>git clean -n</code> → <code>git clean -fd</code></td></tr>
+
+      <tr><th colspan="2" class="tgroup">发布</th></tr>
+      <tr><td>打标签</td><td><code>git tag -a v1.0 -m "msg"</code> / <code>git push origin --tags</code></td></tr>
+    </table>
+  </section>
+
+  <footer>
+    手册由 WorkBuddy 智能设计助手整理 · 覆盖 Git 主流命令行操作。<br>
+    所有命令默认在标准 Git 环境下可用；占位符 <code>&lt;...&gt;</code> 请按实际仓库替换。
+  </footer>
+</div>
+
+<script>
+  // 主题切换
+  const themeBtn = document.getElementById('themeBtn');
+  themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    themeBtn.textContent = next === 'dark' ? '☀️ 亮色' : '🌙 暗色';
+  });
+
+  // 复制按钮
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const code = btn.parentElement.querySelector('pre').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const old = btn.textContent;
+        btn.textContent = '已复制 ✓';
+        setTimeout(() => btn.textContent = old, 1200);
+      });
+    });
+  });
+
+  // 搜索过滤（命令卡片 + 命令一览逐行）
+  const search = document.getElementById('search');
+  const cards = Array.from(document.querySelectorAll('.card'));
+  const invTables = Array.from(document.querySelectorAll('table.inv'));
+  const invRows = Array.from(document.querySelectorAll('table.inv tr')).filter(r => !r.querySelector('th'));
+  const mainSections = Array.from(document.querySelectorAll('#main section'));
+  const emptyTip = document.createElement('div');
+  emptyTip.className = 'empty-tip';
+  emptyTip.textContent = '未找到匹配的命令，试试其他关键词（如 add、rebase、撤销）。';
+  document.getElementById('main').appendChild(emptyTip);
+
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+
+    // 1. 命令卡片
+    cards.forEach(c => {
+      c.classList.toggle('hidden', !!q && !c.innerText.toLowerCase().includes(q));
+    });
+
+    // 2. 命令一览：逐行过滤
+    invRows.forEach(r => {
+      r.classList.toggle('hidden', !!q && !r.innerText.toLowerCase().includes(q));
+    });
+
+    // 3. 一览表整表无命中 → 连同小标题一起收起
+    invTables.forEach(t => {
+      const rows = Array.from(t.querySelectorAll('tr')).filter(r => !r.querySelector('th'));
+      const any = !q || rows.some(r => !r.classList.contains('hidden'));
+      t.classList.toggle('hidden', !any);
+      const h = t.previousElementSibling;
+      if (h && h.tagName === 'H4') h.classList.toggle('hidden', !any);
+    });
+
+    // 4. 章节级联动
+    mainSections.forEach(s => {
+      const ownCards = Array.from(s.querySelectorAll('.card'));
+      if (ownCards.length === 0) {
+        // 纯文本章节（概念 / 场景对比 / 一览 / 速查表）：按整节可见文本匹配
+        s.classList.toggle('hidden', !!q && !s.innerText.toLowerCase().includes(q));
+        return;
+      }
+      s.classList.toggle('hidden', !ownCards.some(c => !c.classList.contains('hidden')));
+    });
+
+    // 5. 无结果提示
+    const anyHit = !q || mainSections.some(s => !s.classList.contains('hidden'));
+    emptyTip.classList.toggle('show', !anyHit);
+  });
+
+  // 滚动高亮导航
+  const navLinks = Array.from(document.querySelectorAll('#nav a'));
+  const sections = navLinks.map(a => document.querySelector(a.getAttribute('href')));
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = '#' + e.target.id;
+        navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === id));
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach(s => s && observer.observe(s));
+</script>
+</body>
+</html>

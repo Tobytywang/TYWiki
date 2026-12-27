@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>密码学知识全景导览</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e293b'/%3E%3Cpath d='M22 28v-6a10 10 0 0 1 20 0v6' fill='none' stroke='%2338bdf8' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='16' y='28' width='32' height='24' rx='5' fill='%2338bdf8'/%3E%3Ccircle cx='32' cy='40' r='3.5' fill='%230f172a'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --highlight: #fef08a;
+      --highlight-text: #854d0e;
+      --analogy-bg: #eff6ff;
+      --analogy-border: #bfdbfe;
+      --analogy-text: #1e40af;
+      --warn-bg: #fef2f2;
+      --warn-border: #fecaca;
+      --warn-text: #991b1b;
+      --good: #059669;
+      --bad: #dc2626;
+      --b-rec-bg: #dcfce7; --b-rec-fg: #166534;
+      --b-caution-bg: #fef3c7; --b-caution-fg: #92400e;
+      --b-dead-bg: #fee2e2; --b-dead-fg: #991b1b;
+      --b-core-bg: #e0f2fe; --b-core-fg: #075985;
+      --c-theory: #6366f1;
+      --c-prim: #0284c7;
+      --c-infra: #0d9488;
+      --c-app: #d97706;
+      --c-gov: #7c3aed;
+      --c-lab: #059669;
+      --radius: 10px;
+      --sidebar-w: 268px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-hover: #1e293b;
+      --surface-alt: #0f172a;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: #0c4a6e;
+      --highlight: #854d0e;
+      --highlight-text: #fef08a;
+      --analogy-bg: #172554;
+      --analogy-border: #1e40af;
+      --analogy-text: #bfdbfe;
+      --warn-bg: #450a0a;
+      --warn-border: #991b1b;
+      --warn-text: #fecaca;
+      --good: #34d399;
+      --bad: #f87171;
+      --b-rec-bg: #064e3b; --b-rec-fg: #a7f3d0;
+      --b-caution-bg: #78350f; --b-caution-fg: #fde68a;
+      --b-dead-bg: #7f1d1d; --b-dead-fg: #fecaca;
+      --b-core-bg: #0c4a6e; --b-core-fg: #bae6fd;
+      --c-theory: #818cf8;
+      --c-prim: #38bdf8;
+      --c-infra: #2dd4bf;
+      --c-app: #fbbf24;
+      --c-gov: #a78bfa;
+      --c-lab: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .layout { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w); flex-shrink: 0; background: var(--surface);
+      border-right: 1px solid var(--border); position: sticky; top: 0; height: 100vh;
+      overflow-y: auto; padding: 20px 14px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .brand { padding: 0 8px 12px; border-bottom: 1px solid var(--border); }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .nav-group { display: flex; flex-direction: column; gap: 2px; }
+    .nav-group-title {
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); padding: 6px 8px 4px; display: flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .nav-link {
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px;
+      font-size: 13px; color: var(--text-secondary); text-decoration: none; cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .nav-link:hover { background: var(--surface-hover); color: var(--text); }
+    .nav-link .num {
+      font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text-muted); min-width: 20px;
+    }
+    .lab-badge {
+      margin-left: auto; font-size: 10px; padding: 1px 5px; border-radius: 4px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 600;
+    }
+
+    /* Main */
+    .main { flex: 1; min-width: 0; max-width: 1080px; margin: 0 auto; padding: 24px 32px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px;
+      position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 10px 0 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .search-wrap { flex: 1; min-width: 220px; position: relative; }
+    .search-input {
+      width: 100%; padding: 9px 36px 9px 14px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--text); font-size: 14px; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-clear {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; color: var(--text-muted);
+      cursor: pointer; font-size: 16px; padding: 2px 6px; display: none;
+    }
+    .search-clear.visible { display: block; }
+    .btn {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text-secondary); font-size: 13px;
+      cursor: pointer; white-space: nowrap; transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--accent); }
+
+    /* Panorama */
+    .panorama {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 20px; overflow: hidden;
+    }
+    .panorama-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 12px 18px; border-bottom: 1px solid var(--border); background: var(--surface-alt);
+    }
+    .panorama-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .tabs { display: flex; gap: 6px; }
+    .tab-btn {
+      padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-secondary); font-size: 12.5px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .panorama-body { padding: 18px; }
+    .pane { display: none; }
+    .pane.active { display: block; }
+    .timeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+    .tl-item {
+      border: 1px solid var(--border); border-radius: 8px; padding: 11px 10px;
+      background: var(--surface-alt); cursor: pointer; transition: border-color 0.12s, background 0.12s;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .tl-item:hover { border-color: var(--accent); background: var(--surface-hover); }
+    .tl-era { font-size: 11px; font-weight: 700; font-family: ui-monospace, monospace; color: var(--accent); }
+    .tl-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .tl-sub { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+    .stack-layer {
+      display: flex; align-items: center; gap: 14px; padding: 11px 14px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt);
+      cursor: pointer; transition: border-color 0.12s, background 0.12s;
+    }
+    .stack-layer:hover { border-color: var(--accent); background: var(--surface-hover); }
+    .stack-badge {
+      min-width: 92px; text-align: center; font-size: 12px; font-weight: 600;
+      padding: 4px 8px; border-radius: 6px; color: #fff; flex-shrink: 0;
+    }
+    .stack-items { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+    .stack-chip {
+      font-size: 12px; padding: 3px 8px; border-radius: 5px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary);
+    }
+    .stack-arrow { font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+
+    /* Pillars */
+    .pillars { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pill {
+      padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-secondary); font-size: 12.5px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: border-color 0.12s, background 0.12s, color 0.12s;
+    }
+    .pill:hover { border-color: var(--border-strong); color: var(--text); }
+    .pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .stats {
+      font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+
+    /* Chapters */
+    .chapters { display: flex; flex-direction: column; gap: 14px; }
+    .chapter {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .chapter.hidden { display: none; }
+    .chapter-head {
+      display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+      cursor: pointer; user-select: none; border-left: 4px solid var(--accent);
+      transition: background 0.12s;
+    }
+    .chapter-head:hover { background: var(--surface-hover); }
+    .chapter-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 5px;
+      background: var(--surface-hover); color: var(--text-secondary);
+    }
+    .chapter-title { font-size: 16px; font-weight: 600; flex: 1; }
+    .chapter-tag {
+      font-size: 11.5px; color: var(--text-muted); padding: 2px 8px;
+      border-radius: 999px; border: 1px solid var(--border);
+    }
+    .chevron { width: 18px; height: 18px; color: var(--text-muted); transition: transform 0.15s; flex-shrink: 0; }
+    .chapter.open .chevron { transform: rotate(90deg); }
+    .chapter-body { display: none; padding: 14px 18px 18px; border-top: 1px solid var(--border); }
+    .chapter.open .chapter-body { display: block; }
+
+    /* Callouts */
+    .callouts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .callout {
+      padding: 9px 12px; border-radius: 8px; font-size: 13px; border: 1px solid;
+      display: flex; gap: 8px; align-items: baseline; line-height: 1.5;
+    }
+    .callout-tag { font-weight: 700; flex-shrink: 0; font-size: 12px; }
+    .callout.analogy { background: var(--analogy-bg); border-color: var(--analogy-border); color: var(--analogy-text); }
+    .callout.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+
+    /* Visual blocks (一图看懂 / 对照表) */
+    .visual {
+      margin: 12px 0; padding: 12px 14px; border: 1px dashed var(--border-strong);
+      border-radius: 8px; background: var(--surface-alt);
+    }
+    .visual-title { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 10px; }
+
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .flow-step {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface); font-size: 13px; color: var(--text); font-weight: 500;
+    }
+    .flow-arrow { color: var(--accent); font-weight: 700; }
+
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cmp {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--surface);
+    }
+    .cmp.good { border-top: 3px solid var(--good); }
+    .cmp.bad { border-top: 3px solid var(--bad); }
+    .cmp-title { font-weight: 600; font-size: 13.5px; margin-bottom: 6px; }
+    .cmp ul { padding-left: 18px; font-size: 13px; color: var(--text-secondary); }
+    .cmp li { margin: 2px 0; }
+
+    .tbl-wrap { overflow-x: auto; }
+    .mx { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); }
+    .mx th, .mx td {
+      border: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top;
+    }
+    .mx th { background: var(--surface-hover); font-weight: 600; color: var(--text); white-space: nowrap; }
+    .mx td { color: var(--text-secondary); }
+
+    /* Badges */
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .badge.sm { font-size: 10.5px; padding: 0 6px; }
+    .b-rec { background: var(--b-rec-bg); color: var(--b-rec-fg); }
+    .b-caution { background: var(--b-caution-bg); color: var(--b-caution-fg); }
+    .b-dead { background: var(--b-dead-bg); color: var(--b-dead-fg); }
+    .b-core { background: var(--b-core-bg); color: var(--b-core-fg); }
+
+    /* Cards */
+    .card-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px;
+    }
+    .card {
+      border: 1px solid var(--border); border-left: 3px solid var(--cc, var(--accent));
+      border-radius: 8px; padding: 10px 12px; background: var(--surface);
+      display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    }
+    .card.card-dead { border-left-color: var(--bad); }
+    .card.card-rec { border-left-color: var(--good); }
+    .card.card-caution { border-left-color: #d97706; }
+    .card-head { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+    .card-label { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; min-width: 0; }
+    .card-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+    .card .tree { margin-top: 4px; }
+    .card .tree .tree { margin-left: 10px; padding-left: 10px; }
+
+    .tree { list-style: none; }
+    .tree .tree {
+      margin-left: 18px; padding-left: 14px; border-left: 1px dashed var(--border-strong); margin-top: 4px;
+    }
+    .node { margin: 4px 0; }
+    .node-row {
+      display: flex; align-items: baseline; gap: 6px; padding: 2px 4px;
+      border-radius: 6px; font-size: 13px; color: var(--text-secondary);
+    }
+    .node-row:hover { background: var(--surface-hover); }
+    .node-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px; color: var(--text-muted); flex-shrink: 0;
+    }
+    .node-label { color: var(--text); font-weight: 500; }
+    .node-desc { color: var(--text-secondary); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em; background: var(--surface-hover); padding: 1px 5px;
+      border-radius: 4px; border: 1px solid var(--border);
+    }
+    mark { background: var(--highlight); color: var(--highlight-text); padding: 0 2px; border-radius: 3px; }
+
+    /* Labs */
+    .lab-box {
+      margin-top: 14px; padding: 14px 16px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface-alt);
+    }
+    .lab-head {
+      font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .lab-sub { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+    .lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .lab-field { display: flex; flex-direction: column; gap: 5px; }
+    .lab-field label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .lab-input, .lab-textarea {
+      width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text); font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; outline: none;
+    }
+    .lab-input:focus, .lab-textarea:focus { border-color: var(--accent); }
+    .lab-out {
+      padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; word-break: break-all; color: var(--text);
+    }
+    .hash-diff-hi { color: #dc2626; font-weight: 700; }
+    [data-theme="dark"] .hash-diff-hi { color: #f87171; }
+    .jwt-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .jwt-card {
+      padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); font-size: 12px;
+    }
+    .jwt-card pre {
+      margin-top: 6px; font-family: ui-monospace, monospace; white-space: pre-wrap; word-break: break-all;
+      color: var(--text-secondary);
+    }
+    .bar-track { height: 10px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; background: var(--accent); transition: width 0.15s; }
+
+    .footer-note {
+      margin-top: 28px; padding: 14px 16px; border-radius: var(--radius);
+      border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; color: var(--text-muted);
+    }
+
+    @media (max-width: 960px) {
+      .timeline { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 860px) {
+      .sidebar { display: none; }
+      .main { padding: 16px 14px 48px; }
+      .lab-grid, .jwt-parts, .compare { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .timeline { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="search-wrap">
+          <input id="search" class="search-input" type="text" placeholder="搜索知识点，例如：AES、TLS、JWT、TRNG、国密、后量子...（按 / 聚焦）" />
+          <button id="clearSearch" class="search-clear" title="清空">×</button>
+        </div>
+        <button id="expandAll" class="btn">全部展开</button>
+        <button id="collapseAll" class="btn">全部折叠</button>
+        <button id="themeBtn" class="btn">切换主题</button>
+      </div>
+
+      <!-- Panorama -->
+      <section class="panorama">
+        <div class="panorama-head">
+          <div class="panorama-title">全景导览图 <span style="font-size:12px;font-weight:400;color:var(--text-muted)">（点击节点直接跳转对应章节）</span></div>
+          <div class="tabs">
+            <button class="tab-btn active" data-pane="pane-timeline">演进时间轴</button>
+            <button class="tab-btn" data-pane="pane-stack">协议分层架构</button>
+          </div>
+        </div>
+        <div class="panorama-body">
+          <div id="pane-timeline" class="pane active">
+            <div class="timeline">
+              <div class="tl-item" data-jump="ch-2"><span class="tl-era">古典时代</span><span class="tl-name">凯撒 / 维吉尼亚</span><span class="tl-sub">移位与多表替换，靠藏住算法</span></div>
+              <div class="tl-item" data-jump="ch-2"><span class="tl-era">1940s 战时</span><span class="tl-name">恩尼格玛</span><span class="tl-sub">多转子机械加密，操作失误致破</span></div>
+              <div class="tl-item" data-jump="ch-3"><span class="tl-era">1977–2001</span><span class="tl-name">DES → AES</span><span class="tl-sub">现代分组对称加密，算法公开只保密钥</span></div>
+              <div class="tl-item" data-jump="ch-4"><span class="tl-era">1976–1985</span><span class="tl-name">DH / RSA / ECC</span><span class="tl-sub">公私钥分离，解决密钥交换与签名</span></div>
+              <div class="tl-item" data-jump="ch-10"><span class="tl-era">现代工程</span><span class="tl-name">TLS 1.3 / OAuth</span><span class="tl-sub">HTTPS、JWT、Passkey、KMS 落地</span></div>
+              <div class="tl-item" data-jump="ch-13"><span class="tl-era">2024+ 前沿</span><span class="tl-name">后量子 / ZKP</span><span class="tl-sub">ML-KEM 抗量子、零知识、同态加密</span></div>
+            </div>
+          </div>
+          <div id="pane-stack" class="pane">
+            <div class="stack">
+              <div class="stack-layer" data-jump="ch-10">
+                <span class="stack-badge" style="background:var(--c-app)">应用与身份</span>
+                <div class="stack-items"><span class="stack-chip">OAuth 2.0 / OIDC</span><span class="stack-chip">JWT 令牌</span><span class="stack-chip">Passkey / MFA</span><span class="stack-chip">API HMAC 签名</span></div>
+                <span class="stack-arrow">第 10 章 →</span>
+              </div>
+              <div class="stack-layer" data-jump="ch-11">
+                <span class="stack-badge" style="background:var(--c-theory)">传输与协议</span>
+                <div class="stack-items"><span class="stack-chip">TLS 1.3 / HTTPS</span><span class="stack-chip">mTLS 服务网格</span><span class="stack-chip">Signal 端到端</span><span class="stack-chip">WireGuard VPN</span></div>
+                <span class="stack-arrow">第 11 章 →</span>
+              </div>
+              <div class="stack-layer" data-jump="ch-3">
+                <span class="stack-badge" style="background:var(--c-prim)">密码原语</span>
+                <div class="stack-items"><span class="stack-chip">AES-GCM 对称</span><span class="stack-chip">ECDHE / RSA 公钥</span><span class="stack-chip">SHA-256 / Argon2 哈希</span><span class="stack-chip">CSPRNG 随机性</span></div>
+                <span class="stack-arrow">第 3–6 章 →</span>
+              </div>
+              <div class="stack-layer" data-jump="ch-9">
+                <span class="stack-badge" style="background:var(--c-infra)">基础设施</span>
+                <div class="stack-items"><span class="stack-chip">OpenSSL / Tink 库</span><span class="stack-chip">CA 证书 / ACME</span><span class="stack-chip">KMS / HSM / Vault</span><span class="stack-chip">Keychain / Keystore</span></div>
+                <span class="stack-arrow">第 8–9 章 →</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="pillars" id="pillars"></div>
+      <div class="stats" id="stats"></div>
+      <div class="chapters" id="chapters"></div>
+
+      <div class="footer-note">
+        创建日期：2026-12-14 · 来源：<code>knowledge-tree-cryptography.md</code>。所有互动实验均在浏览器本地运行，零外部网络请求。前沿标准与漏洞年份截至模型知识范围，引用前请对照 RFC、CVE 或官方公告核实。
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const PILLARS = [
+      { id: 'all', name: '全部模块', color: 'var(--accent)' },
+      { id: 'theory', name: '理论与历史', color: 'var(--c-theory)' },
+      { id: 'prim', name: '核心密码原语', color: 'var(--c-prim)' },
+      { id: 'infra', name: '攻防与基础设施', color: 'var(--c-infra)' },
+      { id: 'app', name: '身份与工程实践', color: 'var(--c-app)' },
+      { id: 'gov', name: '标准与前沿', color: 'var(--c-gov)' },
+      { id: 'lab', name: '动手练习', color: 'var(--c-lab)' }
+    ];
+
+    // badge: rec = 推荐, caution = 注意, dead = 禁用/已淘汰, core = 核心概念
+    const BADGE_TEXT = { rec: '✅ 推荐', caution: '⚠️ 注意', dead: '❌ 禁用', core: '★ 核心' };
+
+    const TREE_DATA = [
+      {
+        num: '01', id: 'ch-1', pillar: 'theory', title: '理论根基',
+        analogy: '就像锁具设计图完全公开，小偷哪怕知道锁的结构，没有你的钥匙也打不开门——这就是现代密码学的柯克霍夫原则。',
+        ov: { type: 'flow', steps: ['明文', '加密算法 + 密钥', '密文', '解密算法 + 对应密钥', '明文'] },
+        matrix: {
+          head: ['安全目标', '核心工具', '一句话例子'],
+          rows: [
+            ['保密性', '对称 / 非对称加密', '网银转账内容不被窃听'],
+            ['完整性', '哈希 / MAC', '文件被改动一个字节即可被发现'],
+            ['身份认证', '数字签名 / 证书', '确认对面真是 bank.com'],
+            ['不可抵赖', '数字签名', '签了名的合同无法否认']
+          ]
+        },
+        items: [
+          { code: '1.1', label: '核心目标', desc: '保密性、完整性、身份认证、不可抵赖', badge: 'core' },
+          { code: '1.2', label: '基本术语', desc: '明文、密文、密钥、算法、加密、解密' },
+          { code: '1.3', label: '设计原则', desc: '算法公开、只保密钥（柯克霍夫原则）', badge: 'core' },
+          {
+            code: '1.4', label: '安全定义与威胁模型',
+            children: [
+              { code: '1.4.1', label: '语义安全', desc: '相同明文加密后，密文不泄露任何有用信息' },
+              { code: '1.4.2', label: '选择明文 / 密文攻击（CPA / CCA）', desc: '攻击者的能力等级' },
+              { code: '1.4.3', label: '攻击者能力假设', desc: '可窃听、可篡改、可伪造，决定防护重点' }
+            ]
+          },
+          { code: '1.5', label: '可证明安全', desc: '把安全性归约到已知难题（如大数分解）上' },
+          { code: '1.6', label: '三类基础工具', desc: '对称加密、非对称加密、哈希', badge: 'core' }
+        ]
+      },
+      {
+        num: '02', id: 'ch-2', pillar: 'theory', title: '算法发展史',
+        analogy: '古典密码像给字母表换座位：单表替换是一成不变的座位表，多表加密是每说一个字就换一张座位表。',
+        ov: { type: 'flow', steps: ['凯撒：固定右移', '单表：任意映射', '维吉尼亚：多表轮换', '恩尼格玛：机械多表', 'DES → AES：现代分组'] },
+        matrix: {
+          head: ['方法', '核心思想', '致命弱点'],
+          rows: [
+            ['凯撒密码', '字母右移 3 位', '只有 25 种密钥，手工即可破'],
+            ['单表替换', '字母一一映射', '频率分析'],
+            ['维吉尼亚', '按密钥词轮换多个表', 'Kasiski 方法找出周期'],
+            ['恩尼格玛', '多转子机械多表', '操作习惯与人为失误'],
+            ['AES（2001）', '分组 + 多轮混淆', '目前无实用级全面破解']
+          ]
+        },
+        lab: 'caesar',
+        items: [
+          {
+            code: '2.1', label: '古典密码',
+            children: [
+              { code: '2.1.1', label: '凯撒密码', desc: '每个字母右移 3 位（`HELLO` → `KHOOR`），仅 25 种有效密钥' },
+              { code: '2.1.2', label: '单表替换', desc: '任意字母一一映射，可用频率分析破解' },
+              { code: '2.1.3', label: '多表加密', desc: '维吉尼亚密码，按密钥词轮换多个凯撒表，可用 Kasiski 方法找出周期' }
+            ]
+          },
+          {
+            code: '2.2', label: '机械与战时密码',
+            children: [
+              { code: '2.2.1', label: '恩尼格玛（Enigma）', desc: '多转子机械多表加密' },
+              { code: '2.2.2', label: '破译背景', desc: '波兰与图灵团队破译，主因是操作失误与使用习惯' }
+            ]
+          }
+        ]
+      },
+      {
+        num: '03', id: 'ch-3', pillar: 'prim', title: '对称加密',
+        analogy: '对称加密像家门钥匙：锁门和开门用同一把，速度极快，但最大难题是怎么把钥匙安全交给对方。',
+        warn: '严禁使用 ECB 模式（相同明文块会暴露轮廓）；使用 AES-GCM 时绝对不能重复使用同一个 nonce/IV。',
+        ov: {
+          type: 'compare',
+          blocks: [
+            { title: 'ECB ❌', tone: 'bad', lines: ['相同明文块 → 相同密文块', '密文中能看出原图轮廓', '违反语义安全'] },
+            { title: 'GCM ✅', tone: 'good', lines: ['加密与认证一体', 'nonce 每次必须不同', '能发现篡改与伪造'] }
+          ]
+        },
+        matrix: {
+          head: ['模式', '保密性', '完整性认证', 'nonce / IV 要求', '状态'],
+          rows: [
+            ['ECB', '有，但会泄露规律', '无', '无', '❌ 禁用'],
+            ['CBC', '有', '无（需额外 MAC）', '随机且不可预测', '⚠️ 慎用'],
+            ['GCM', '有', '有', '唯一，绝不重复', '✅ 推荐']
+          ]
+        },
+        items: [
+          { code: '3.1', label: 'DES（1977）', desc: '已被淘汰', badge: 'dead' },
+          { code: '3.2', label: 'AES（2001）', desc: '分组加密，多轮混淆，目前无实用级全面破解', badge: 'rec' },
+          {
+            code: '3.3', label: '工作模式',
+            children: [
+              { code: '3.3.1', label: 'ECB', desc: '误用模式，相同明文块产生相同密文块，违反语义安全', badge: 'dead' },
+              { code: '3.3.2', label: 'GCM', desc: '认证加密，同时保证保密性与完整性', badge: 'rec' }
+            ]
+          },
+          {
+            code: '3.4', label: '常见误用',
+            children: [
+              { code: '3.4.1', label: 'IV / nonce 重复使用', desc: '会破坏 GCM 等模式的安全性', badge: 'caution' },
+              { code: '3.4.2', label: '密钥硬编码', desc: '直接写在代码或配置文件中', badge: 'caution' }
+            ]
+          }
+        ]
+      },
+      {
+        num: '04', id: 'ch-4', pillar: 'prim', title: '公钥密码',
+        analogy: '像带投递口的信箱：谁都可以往里投信（公钥加密），但只有你有钥匙打开信箱取信（私钥解密）。',
+        ov: {
+          type: 'compare',
+          blocks: [
+            { title: '公钥加密（保密）', tone: '', lines: ['发送方用对方公钥加密', '只有对方私钥能解开', '解决"钥匙怎么安全送出去"'] },
+            { title: '私钥签名（认证）', tone: '', lines: ['持有者用私钥签名', '任何人用公钥验证', '证明"确实是他发出的"'] }
+          ]
+        },
+        matrix: {
+          head: ['算法', '依赖的数学难题', '特点', '状态'],
+          rows: [
+            ['Diffie-Hellman（1976）', '离散对数', '安全交换密钥', '✅ 推荐（实践中用 ECDHE 形式）'],
+            ['RSA（1977）', '大数分解', '可用于签名与加密', '⚠️ 注意（密钥较长）'],
+            ['ECC（椭圆曲线）', '椭圆曲线离散对数', '同等强度下密钥更短', '✅ 推荐']
+          ]
+        },
+        items: [
+          { code: '4.1', label: 'Diffie-Hellman（1976）', desc: '解决密钥安全交换问题', badge: 'core' },
+          { code: '4.2', label: 'RSA（1977）', desc: '依赖大数分解难题', badge: 'caution' },
+          { code: '4.3', label: '椭圆曲线密码（ECC）', desc: '同等安全强度下密钥更短', badge: 'rec' },
+          { code: '4.4', label: '数字签名', desc: '私钥签名，公钥验证', badge: 'core' }
+        ]
+      },
+      {
+        num: '05', id: 'ch-5', pillar: 'prim', title: '哈希与密码存储',
+        analogy: '哈希像把水果打成独一无二的果汁指纹：改掉一粒籽，整杯果汁都完全变样，而且永远还原不回水果。',
+        warn: '永远不要用 MD5 或裸 SHA-256 存用户密码！必须使用加盐慢哈希（Argon2id 或 bcrypt）。',
+        ov: {
+          type: 'compare',
+          blocks: [
+            { title: '裸哈希存密码 ❌', tone: 'bad', lines: ['相同密码 → 相同哈希', '彩虹表可以秒查', 'GPU 每秒可试数十亿次'] },
+            { title: '加盐慢哈希 ✅', tone: 'good', lines: ['每个用户一个随机盐', '计算成本高，刻意变慢', '撞库与批量破解成本大增'] }
+          ]
+        },
+        matrix: {
+          head: ['算法', '状态', '适用场景'],
+          rows: [
+            ['MD5 / SHA-1', '❌ 禁用', '仅限非安全校验（如去重）'],
+            ['SHA-256 / SHA-3', '✅ 推荐', '完整性校验、签名、通用哈希'],
+            ['bcrypt / Argon2id', '✅ 推荐', '存储用户密码']
+          ]
+        },
+        lab: 'sha256',
+        items: [
+          { code: '5.1', label: '哈希特性', desc: '单向，不可还原原文', badge: 'core' },
+          {
+            code: '5.2', label: '算法选择',
+            children: [
+              { code: '5.2.1', label: 'SHA-2、SHA-3', desc: '当前推荐', badge: 'rec' },
+              { code: '5.2.2', label: 'MD5、SHA-1', desc: '已不安全，不应用于安全场景', badge: 'dead' }
+            ]
+          },
+          {
+            code: '5.3', label: '密码存储',
+            children: [
+              { code: '5.3.1', label: '加盐慢哈希', desc: '不可直接用哈希或 MD5 存密码，需加盐并使用慢哈希', badge: 'core' },
+              { code: '5.3.2', label: '专用算法', desc: 'bcrypt、Argon2', badge: 'rec' }
+            ]
+          }
+        ]
+      },
+      {
+        num: '06', id: 'ch-6', pillar: 'prim', title: '随机性体系',
+        analogy: '如果密钥是一张彩票中奖号，普通随机数像按固定规律摇号，CSPRNG 才像真正无法预测的摇奖机。',
+        warn: '生成密钥、Token、验证码时，严禁使用 C 的 `rand()`、Python `random` 或 `Math.random()`，必须用系统 CSPRNG。',
+        ov: { type: 'flow', steps: ['熵源（物理噪声）', '熵池（混合收集）', 'CSPRNG（扩展输出）', '密钥 / Token / Nonce'] },
+        matrix: {
+          head: ['生成器', '类别', '能否用于密钥 / Token'],
+          rows: [
+            ['rand() / Python random', '非密码学 PRNG', '❌ 禁用'],
+            ['mt19937（梅森旋转）', '非密码学 PRNG', '❌ 禁用（内部状态可被还原）'],
+            ['ChaCha20 / AES-CTR-DRBG', '密码学 CSPRNG', '✅ 推荐'],
+            ['/dev/urandom、getrandom()', '系统 CSPRNG 接口', '✅ 推荐']
+          ]
+        },
+        lab: 'birthday',
+        items: [
+          {
+            code: '6.1', label: '按物理生成机理分类',
+            children: [
+              {
+                code: '6.1.1', label: '真随机数发生器（TRNG）',
+                children: [
+                  { code: '6.1.1.1', label: '经典物理噪声', desc: '热噪声、流体阻抗、雪崩击穿噪声' },
+                  { code: '6.1.1.2', label: '计算机微架构噪声', desc: '时钟抖动、中断间隔、磁盘寻道时延' },
+                  { code: '6.1.1.3', label: '量子随机（QRNG）', desc: '放射性衰变、单光子偏振、真空零点涨落' }
+                ]
+              },
+              {
+                code: '6.1.2', label: '伪随机数发生器（PRNG）',
+                children: [
+                  { code: '6.1.2.1', label: '非密码学型（统计用途）', desc: '线性同余法（`rand()`）、梅森旋转、PCG、Xoshiro', badge: 'dead' },
+                  { code: '6.1.2.2', label: '密码学安全型（CSPRNG）', desc: 'AES-CTR-DRBG、ChaCha20（Linux 内核）、HMAC-DRBG、Blum-Blum-Shub', badge: 'rec' }
+                ]
+              }
+            ]
+          },
+          {
+            code: '6.2', label: '按抽样模型分类',
+            children: [
+              { code: '6.2.1', label: '有放回独立随机', desc: '遵守生日悖论，抽样约 √N 次时重复概率显著上升' },
+              {
+                code: '6.2.2', label: '无放回置换',
+                children: [
+                  { code: '6.2.2.1', label: '伪随机置换（PRP）', desc: '如 AES + 计数器，跑满周期前不会重复' },
+                  { code: '6.2.2.2', label: '洗牌算法', desc: 'Fisher-Yates' },
+                  { code: '6.2.2.3', label: '保留格式加密（FPE）', desc: '输出与输入格式一致的置换' }
+                ]
+              },
+              { code: '6.2.3', label: '拟随机 / 低差异序列', desc: 'Sobol、Halton，用于蒙特卡洛模拟，非密码学用途' }
+            ]
+          },
+          {
+            code: '6.3', label: '密码学安全属性',
+            children: [
+              { code: '6.3.1', label: '统计均匀性', desc: '0 和 1 出现概率均等' },
+              { code: '6.3.2', label: '下一位不可预测性', desc: '已知过去所有输出，预测下一位的优势可忽略', badge: 'core' },
+              { code: '6.3.3', label: '前向安全（回溯抗性）', desc: '当前状态泄露，不影响已生成的过去输出（注意与 TLS 语境区分）' },
+              { code: '6.3.4', label: '后向安全（预测阻断）', desc: '状态泄露后，经重新播种（reseed）恢复未来输出的安全性' }
+            ]
+          },
+          {
+            code: '6.4', label: '熵与工程基础设施',
+            children: [
+              { code: '6.4.1', label: '熵源与熵池', desc: '系统收集噪声入池，混合后作为种子' },
+              { code: '6.4.2', label: '熵提取与去偏', desc: '冯·诺依曼去偏、哈希类提取器' },
+              { code: '6.4.3', label: '重播种（Reseeding）', desc: '周期性注入新熵' },
+              { code: '6.4.4', label: '接口标准', desc: '`/dev/urandom`、`getrandom()`、NIST SP 800-90A', badge: 'rec' },
+              { code: '6.4.5', label: '熵的度量', desc: '香农熵；密码学更关注最小熵' }
+            ]
+          },
+          {
+            code: '6.5', label: '密码学用途与工程误用',
+            children: [
+              { code: '6.5.1', label: '用途', desc: '密钥、nonce/IV、盐、会话令牌、验证码' },
+              { code: '6.5.2', label: '误用', desc: '用 `rand()` 或时间戳作种子生成令牌；模运算偏差；非 CSPRNG 的 UUID 生成秘密值', badge: 'caution' },
+              { code: '6.5.3', label: '历史案例', desc: '2008 年 Debian OpenSSL 随机数事件；2013 年 Android 随机数缺陷导致比特币钱包私钥可被推算' }
+            ]
+          }
+        ]
+      },
+      {
+        num: '07', id: 'ch-7', pillar: 'infra', title: '密码分析与攻击',
+        analogy: '侧信道攻击就像小偷不撬保险箱，而是贴着门听拨盘转动的声音、看你按键花了多久来猜密码。',
+        ov: { type: 'flow', steps: ['攻击者观察', '时间 / 功耗 / 缓存 / 报错信息', '统计推断', '还原密钥'] },
+        matrix: {
+          head: ['攻击类型', '典型例子', '主要防御'],
+          rows: [
+            ['古典分析', '频率分析、Kasiski', '不使用古典密码'],
+            ['差分 / 线性分析', '分组密码的统计弱点', '选用经过充分分析的标准算法'],
+            ['实现漏洞', 'Heartbleed（2014）', '及时打补丁、使用高层库、模糊测试'],
+            ['侧信道', '时序攻击、功耗分析', '恒定时间实现、硬件防护'],
+            ['硬件推测执行', 'Spectre（2018）', '系统与芯片补丁']
+          ]
+        },
+        items: [
+          { code: '7.1', label: '古典分析', desc: '频率分析、Kasiski 方法' },
+          {
+            code: '7.2', label: '现代分析',
+            children: [
+              { code: '7.2.1', label: '差分分析、线性分析', desc: '针对分组密码的经典密码分析方法' },
+              { code: '7.2.2', label: '格攻击', desc: '针对基于格的后量子方案需持续关注', badge: 'caution' }
+            ]
+          },
+          {
+            code: '7.3', label: '实现攻击',
+            children: [
+              { code: '7.3.1', label: '实现漏洞', desc: '代码缺陷导致泄露，例如 Heartbleed（2014，OpenSSL）', badge: 'caution' },
+              { code: '7.3.2', label: '侧信道攻击', desc: '通过时间、功耗、缓存泄露密钥', badge: 'core' },
+              { code: '7.3.3', label: '硬件层面', desc: 'Spectre（2018）' }
+            ]
+          }
+        ]
+      },
+      {
+        num: '08', id: 'ch-8', pillar: 'infra', title: '数字证书、PKI 与证书运维',
+        analogy: '数字证书就像公安局盖章的身份证：你不需要提前认识每个网站，只要信任发证机构（CA），就能验证对方真伪。',
+        warn: '线上事故高发区：忘记配置证书自动续期与过期告警，证书一过期整个服务直接瘫痪。',
+        ov: { type: 'flow', steps: ['权威 CA 用私钥签发证书', '浏览器内置信任根', '逐级验证证书链', '建立 TLS 连接'] },
+        matrix: {
+          head: ['运维项', '不做的后果', '做法'],
+          rows: [
+            ['证书过期监控', '服务整体中断', '告警 + ACME 自动续期'],
+            ['HSTS', '降级到 HTTP 后被中间人劫持', '设置 Strict-Transport-Security'],
+            ['吊销（CRL / OCSP）', '泄露的证书仍被信任', '泄露即吊销并重新签发'],
+            ['证书透明度（CT）', '误签证书无人知晓', '监控 CT 日志'],
+            ['证书固定（Pinning）', '伪造证书可绕过校验', '移动端固定公钥（注意轮换）']
+          ]
+        },
+        items: [
+          { code: '8.1', label: '数字证书', desc: '权威机构（CA）用私钥为网站公钥担保', badge: 'core' },
+          { code: '8.2', label: '免费证书与自动化', desc: 'Let\'s Encrypt 与 ACME 协议', badge: 'rec' },
+          {
+            code: '8.3', label: '证书生命周期',
+            children: [
+              { code: '8.3.1', label: '吊销', desc: 'CRL、OCSP，证书泄露或失效后作废' },
+              { code: '8.3.2', label: '证书透明度（CT）', desc: '公开记录所有签发证书，便于发现误签' }
+            ]
+          },
+          {
+            code: '8.4', label: '证书运维实践',
+            children: [
+              { code: '8.4.1', label: '过期监控与自动续期', desc: '避免证书过期导致服务中断', badge: 'rec' },
+              { code: '8.4.2', label: 'HSTS', desc: '强制浏览器只走 HTTPS，防降级攻击', badge: 'rec' },
+              { code: '8.4.3', label: '证书固定（Certificate Pinning）', desc: '移动端 / 高敏客户端校验指定公钥或证书', badge: 'caution' }
+            ]
+          },
+          { code: '8.5', label: '内部 CA 与私有 PKI', desc: '为内网服务签发短生命周期证书，配合自动轮换' }
+        ]
+      },
+      {
+        num: '09', id: 'ch-9', pillar: 'infra', title: '密钥与 Secrets 管理',
+        analogy: '信封加密就像把每份文件锁进各自的小盒子（DEK），再把所有小盒子的钥匙放进银行大保险箱（KEK / KMS）。',
+        warn: '不要把 API Key、数据库密码提交到 Git 仓库！一旦误提交，仅删 commit 没用，必须立刻吊销并轮换密钥。',
+        ov: { type: 'flow', steps: ['业务数据', 'DEK 加密数据', 'KEK 加密 DEK', 'KEK 存于 KMS / HSM'] },
+        matrix: {
+          head: ['存放位置', '安全性', '判定'],
+          rows: [
+            ['代码 / Git 仓库', '任何能访问仓库的人可读，历史永久保留', '❌ 禁止'],
+            ['明文配置文件', '易泄露、易被误部署', '❌ 禁止'],
+            ['环境变量', '同进程内可读，有一定风险', '⚠️ 注意'],
+            ['Vault / 云 Secrets Manager', '集中加密、访问审计、可轮换', '✅ 推荐'],
+            ['KMS / HSM', '硬件保护，主密钥不出域', '✅ 推荐']
+          ]
+        },
+        items: [
+          { code: '9.1', label: '密钥存放', desc: 'KMS（密钥管理服务）、HSM（硬件安全模块）', badge: 'rec' },
+          { code: '9.2', label: '信封加密', desc: '数据密钥（DEK）加密数据，主密钥（KEK）加密 DEK', badge: 'core' },
+          { code: '9.3', label: 'Secrets 管理', desc: 'Vault、云 Secrets Manager；禁止 API Key、数据库密码入库或明文散落', badge: 'rec' },
+          { code: '9.4', label: '移动端密钥库', desc: 'iOS Keychain / Secure Enclave、Android Keystore' },
+          { code: '9.5', label: '密钥轮换与泄露应急', desc: '定期轮换、快速吊销、影响面审计' },
+          { code: '9.6', label: '原则', desc: '密钥与数据分开存放，权限最小化', badge: 'core' }
+        ]
+      },
+      {
+        num: '10', id: 'ch-10', pillar: 'app', title: '身份认证、会话与 API 安全',
+        analogy: 'JWT 像一张盖了防伪钢印的透明登机牌：谁都能看到上面写了你的名字和座位，但没人能偷偷改掉舱位。',
+        warn: 'JWT 的 Payload 只是 Base64 编码，绝对不要往里放密码或敏感隐私；Cookie 务必开启 `HttpOnly` + `Secure` + `SameSite`。',
+        ov: { type: 'flow', steps: ['用户登录', '授权服务器签发 Token', '客户端携带 Token', '资源服务器验签后放行'] },
+        matrix: {
+          head: ['方案', '解决什么', '不解决什么'],
+          rows: [
+            ['口令 + 加盐慢哈希', '凭证安全存储', '不能防钓鱼'],
+            ['MFA / TOTP', '登录第二因素', '验证码可被钓鱼页面转发'],
+            ['Passkey / WebAuthn', '防钓鱼的无密码登录', '依赖设备与同步生态'],
+            ['OAuth 2.0', '第三方有限授权', '不做身份认证、本身不加密'],
+            ['OIDC', '确认"你是谁"', 'Token 传输仍依赖 HTTPS'],
+            ['JWT', '自包含、可验签的令牌', '载荷不保密，需防泄露']
+          ]
+        },
+        lab: 'jwt',
+        items: [
+          {
+            code: '10.1', label: '口令认证与策略',
+            children: [
+              { code: '10.1.1', label: '密码存储', desc: '依赖第 5 章的加盐慢哈希', badge: 'core' },
+              { code: '10.1.2', label: '认证策略', desc: '参考 NIST SP 800-63B（重视长度、禁用常见弱口令、安全的找回流程）', badge: 'rec' }
+            ]
+          },
+          { code: '10.2', label: '一次性口令', desc: 'HOTP（事件计数）、TOTP（时间计数）' },
+          { code: '10.3', label: '多因素认证（MFA）', desc: '口令之外增加第二因素', badge: 'rec' },
+          {
+            code: '10.4', label: '无密码认证',
+            children: [
+              { code: '10.4.1', label: 'FIDO2 / WebAuthn', desc: '基于公钥签名的挑战应答', badge: 'rec' },
+              { code: '10.4.2', label: 'Passkey', desc: '同步的 WebAuthn 凭证，面向消费者' }
+            ]
+          },
+          {
+            code: '10.5', label: 'Web 会话安全',
+            children: [
+              { code: '10.5.1', label: 'Cookie 安全属性', desc: '`HttpOnly`、`Secure`、`SameSite`', badge: 'rec' },
+              { code: '10.5.2', label: 'CSRF 防护与 Session 固定防护', desc: '防止跨站请求伪造与会话劫持' }
+            ]
+          },
+          {
+            code: '10.6', label: '授权与令牌',
+            children: [
+              { code: '10.6.1', label: 'OAuth 2.0', desc: '授权框架，让第三方拿到有限权限的令牌；本身不加密，依赖 HTTPS', badge: 'core' },
+              { code: '10.6.2', label: 'OIDC', desc: '建在 OAuth 之上的身份层，告诉你用户是谁' },
+              { code: '10.6.3', label: 'JWT', desc: '`头.载荷.签名` 结构；载荷只是 Base64，能读但不能伪造，不保密', badge: 'caution' },
+              { code: '10.6.4', label: 'Bearer Token', desc: '持有即有效，泄露等同身份被盗', badge: 'caution' },
+              { code: '10.6.5', label: '令牌生命周期', desc: '短效 Access Token + Refresh Token 轮换与吊销', badge: 'rec' },
+              { code: '10.6.6', label: 'SAML', desc: '企业 SSO 常用的 XML 身份断言协议' }
+            ]
+          },
+          { code: '10.7', label: 'API 签名与防重放', desc: 'HMAC 请求签名 + 时间戳 + nonce', badge: 'rec' },
+          {
+            code: '10.8', label: '内部与机器身份',
+            children: [
+              { code: '10.8.1', label: 'mTLS', desc: '双向证书认证，内部微服务之间互相验证' },
+              { code: '10.8.2', label: 'SSH 密钥与 SSH 证书', desc: '公钥登录，替代密码' }
+            ]
+          }
+        ]
+      },
+      {
+        num: '11', id: 'ch-11', pillar: 'app', title: '协议、应用场景与工程选型',
+        analogy: '业务开发选密码库，优先选"防呆设计"的高层库（如 libsodium、Tink），就像用自动挡比自己拼发动机更不容易翻车。',
+        warn: '不要自己发明加密算法，也不要在业务代码里手写底层原语拼接；CI 流程建议接入 gitleaks 扫描硬编码密钥。',
+        ov: { type: 'flow', steps: ['ClientHello（支持的算法）', '证书验证服务端身份', 'ECDHE 协商会话密钥', 'AES-GCM 加密传输'] },
+        matrix: {
+          head: ['场景', '推荐方案', '理由'],
+          rows: [
+            ['浏览器访问网站', 'TLS 1.3 / HTTPS', '标准、成熟、默认'],
+            ['移动端 ↔ 后端', 'TLS + 证书固定（视风险）', '防中间人'],
+            ['微服务内部', 'mTLS + 服务网格', '双向身份校验'],
+            ['即时通讯', 'Signal 协议', '端到端，服务器看不到明文'],
+            ['整网互通 / 远程组网', 'WireGuard / IPsec', '网络层加密'],
+            ['笔记本 / 服务器防丢失', 'BitLocker / LUKS', '静态数据加密']
+          ]
+        },
+        items: [
+          {
+            code: '11.1', label: 'Web 与传输层（TLS 1.3 / HTTPS）',
+            children: [
+              { code: '11.1.1', label: 'HTTPS = HTTP + TLS', desc: '在 HTTP 外套一层加密传输层', badge: 'core' },
+              { code: '11.1.2', label: '流程', desc: '证书验证身份 → ECDHE 协商密钥 → AES 加密传输' }
+            ]
+          },
+          { code: '11.2', label: '端到端加密', desc: 'Signal 协议（X3DH + 双棘轮）' },
+          { code: '11.3', label: '网络与 VPN', desc: 'IPsec、WireGuard' },
+          { code: '11.4', label: '内部系统安全', desc: '服务网格 mTLS、零信任内网、跳板机与短期凭证', badge: 'rec' },
+          {
+            code: '11.5', label: '数据存储加密',
+            children: [
+              { code: '11.5.1', label: '磁盘与卷加密', desc: 'BitLocker、LUKS' },
+              { code: '11.5.2', label: '数据库与对象存储', desc: '数据库字段加密、对象存储服务端加密（SSE）、备份加密' },
+              { code: '11.5.3', label: '应用层加密 vs 客户端加密', desc: '决定服务端是否可见明文', badge: 'core' }
+            ]
+          },
+          { code: '11.6', label: '移动端安全', desc: '系统密钥库保护本地敏感数据、传输层证书固定' },
+          { code: '11.7', label: '软件签名与供应链', desc: '代码签名、Sigstore，确保构建产物来源可信' },
+          { code: '11.8', label: '区块链与零知识应用', desc: '椭圆曲线签名、零知识证明在链上的使用' },
+          { code: '11.9', label: '机密计算', desc: 'TEE（可信执行环境），数据在使用中也保持加密' },
+          { code: '11.10', label: '匿名通信', desc: 'Tor（洋葱路由）' },
+          {
+            code: '11.11', label: '密码库选型与误用检查',
+            children: [
+              { code: '11.11.1', label: '常用库', desc: 'OpenSSL、BoringSSL、libsodium、Google Tink（优先选不易误用的高层库）', badge: 'rec' },
+              { code: '11.11.2', label: '工程防线', desc: '密钥泄露扫描（如 gitleaks）、静态代码检查、标准测试向量验证' }
+            ]
+          }
+        ]
+      },
+      {
+        num: '12', id: 'ch-12', pillar: 'gov', title: '标准、治理与合规',
+        analogy: '密码敏捷性就像把家里的锁做成标准卡口：哪天旧锁型被攻破，能像换灯泡一样快速换上新算法，而不必拆墙。',
+        ov: {
+          type: 'compare',
+          blocks: [
+            { title: '国际体系（NIST）', tone: '', lines: ['非对称：RSA、ECC', '哈希：SHA-2、SHA-3', '分组：AES'] },
+            { title: '国密体系（中国）', tone: '', lines: ['非对称：SM2', '哈希：SM3', '分组：SM4'] }
+          ]
+        },
+        matrix: {
+          head: ['维度', '国际体系', '国密体系'],
+          rows: [
+            ['适用场景', '全球通用', '国内政务、金融等合规要求场景'],
+            ['标准来源', 'NIST 标准化与公开评审', '国家标准（GM/T）体系'],
+            ['生态依赖', '全球主流密码库', '需国密支持的库与证书']
+          ]
+        },
+        items: [
+          { code: '12.1', label: '国际标准', desc: 'NIST 系列（如 AES、FIPS 140-3、SP 800-63B）' },
+          {
+            code: '12.2', label: '国密体系',
+            children: [
+              { code: '12.2.1', label: 'SM2', desc: '非对称（签名、密钥交换、加密）' },
+              { code: '12.2.2', label: 'SM3', desc: '哈希' },
+              { code: '12.2.3', label: 'SM4', desc: '分组加密' }
+            ]
+          },
+          {
+            code: '12.3', label: '法规与合规',
+            children: [
+              { code: '12.3.1', label: '中国', desc: '《密码法》（2020 年施行）、等保 2.0、商用密码管理制度' },
+              { code: '12.3.2', label: '国际', desc: 'GDPR 等数据保护法规' },
+              { code: '12.3.3', label: '审计与日志', desc: '敏感字段脱敏、密钥操作审计留痕' }
+            ]
+          },
+          { code: '12.4', label: '密码敏捷性（crypto-agility）', desc: '系统设计时便于替换算法，是后量子迁移的前提', badge: 'core' }
+        ]
+      },
+      {
+        num: '13', id: 'ch-13', pillar: 'gov', title: '前沿进展',
+        analogy: '零知识证明像蒙眼向朋友证明你能区分两颗不同颜色的球，却完全不告诉他哪颗是红、哪颗是蓝。',
+        ov: { type: 'flow', steps: ['量子计算威胁经典公钥', '后量子算法标准化（2024）', '系统混合部署与迁移', '长期数据安全'] },
+        matrix: {
+          head: ['方向', '解决什么', '成熟度（截至知识范围）'],
+          rows: [
+            ['后量子密码（PQC）', '量子计算机破解 RSA / ECC', '标准已发布，迁移中'],
+            ['零知识证明', '证明某事成立而不泄露内容', '已在区块链与隐私场景落地'],
+            ['同态加密', '在密文上直接计算', '可用，但性能开销大'],
+            ['MPC / 差分隐私 / PSI', '多方协作与数据隐私', '按场景逐步落地'],
+            ['量子密钥分发（QKD）', '基于量子物理的密钥分发', '依赖专用硬件，部署受限']
+          ]
+        },
+        items: [
+          { code: '13.1', label: '后量子密码', desc: 'NIST FIPS 203（ML-KEM）、FIPS 204（ML-DSA）、FIPS 205（SLH-DSA），2024 年发布，迁移中', badge: 'core' },
+          { code: '13.2', label: '零知识证明', desc: '证明"我知道"而不泄露内容' },
+          { code: '13.3', label: '同态加密', desc: '在密文上直接计算' },
+          {
+            code: '13.4', label: '隐私计算',
+            children: [
+              { code: '13.4.1', label: '安全多方计算（MPC）', desc: '多方协同计算而不暴露各自输入' },
+              { code: '13.4.2', label: '差分隐私', desc: '注入受控噪声保护个体隐私' },
+              { code: '13.4.3', label: '隐私集合求交（PSI）', desc: '在不泄露各自集合的情况下求交集' }
+            ]
+          },
+          { code: '13.5', label: '替代路线', desc: '量子密钥分发（QKD），基于量子物理的密钥分发，与后量子密码的路线不同' }
+        ]
+      },
+      {
+        num: '14', id: 'ch-14', pillar: 'lab', title: '动手练习',
+        analogy: '看十篇 TLS 文章，不如在终端跑一次 `openssl s_client`，亲眼看到证书链和协商出的加密套件。',
+        ov: { type: 'flow', steps: ['看 TLS 握手', '解 JWT 三段', '手算古典密码', '形成直觉'] },
+        items: [
+          { code: '14.1', label: '`openssl s_client -connect 目标域名:443`', desc: '观察一次 TLS 握手与证书链' },
+          { code: '14.2', label: 'jwt.io', desc: '解码测试用 JWT，体会"能读不等于能伪造"' },
+          { code: '14.3', label: '手写古典密码', desc: '手写凯撒与维吉尼亚加解密，体会频率分析与周期识别' }
+        ]
+      }
+    ];
+
+    const pillarMap = Object.fromEntries(PILLARS.map(p => [p.id, p]));
+    let activePillar = 'all';
+    let query = '';
+    const openState = new Set(['ch-1', 'ch-2', 'ch-5', 'ch-6', 'ch-10']);
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function formatText(text, q) {
+      let html = escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+      if (q) {
+        const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+        html = html.replace(/(<[^>]+>)|([^<]+)/g, (m, tag, txt) => tag ? tag : txt.replace(re, '<mark>$1</mark>'));
+      }
+      return html;
+    }
+
+    function nodeMatches(node, q) {
+      if (!q) return true;
+      const lq = q.toLowerCase();
+      if ((node.code || '').toLowerCase().includes(lq)) return true;
+      if ((node.label || '').toLowerCase().includes(lq)) return true;
+      if ((node.desc || '').toLowerCase().includes(lq)) return true;
+      if (node.children) return node.children.some(c => nodeMatches(c, q));
+      return false;
+    }
+
+    function countNodes(items) {
+      let n = 0;
+      for (const it of items) { n += 1; if (it.children) n += countNodes(it.children); }
+      return n;
+    }
+
+    function badgeHtml(b, small) {
+      if (!b) return '';
+      return `<span class="badge b-${b}${small ? ' sm' : ''}">${BADGE_TEXT[b]}</span>`;
+    }
+
+    // Nested list inside a card (or a card-less tree)
+    function renderKids(children, q) {
+      const list = q ? children.filter(c => nodeMatches(c, q)) : children;
+      if (!list.length) return '';
+      return `<ul class="tree">${list.map(c => `
+        <li class="node">
+          <div class="node-row">
+            <span class="node-code">${escapeHtml(c.code)}</span>
+            <div><span class="node-label">${formatText(c.label, q)}</span>${badgeHtml(c.badge, true)}${c.desc ? `：<span class="node-desc">${formatText(c.desc, q)}</span>` : ''}</div>
+          </div>
+          ${c.children ? renderKids(c.children, q) : ''}
+        </li>`).join('')}</ul>`;
+    }
+
+    function renderCard(it, q, color) {
+      const kids = it.children ? renderKids(it.children, q) : '';
+      return `<div class="card ${it.badge ? 'card-' + it.badge : ''}" style="--cc:${color}">
+        <div class="card-head">
+          <span class="node-code">${escapeHtml(it.code)}</span>
+          <span class="card-label">${formatText(it.label, q)}</span>
+          ${badgeHtml(it.badge, false)}
+        </div>
+        ${it.desc ? `<div class="card-desc">${formatText(it.desc, q)}</div>` : ''}
+        ${kids}
+      </div>`;
+    }
+
+    function renderCards(items, q, color) {
+      const list = q ? items.filter(it => nodeMatches(it, q)) : items;
+      if (!list.length) return '';
+      return `<div class="card-grid">${list.map(it => renderCard(it, q, color)).join('')}</div>`;
+    }
+
+    function renderOverview(ch) {
+      if (!ch.ov) return '';
+      let inner = '';
+      if (ch.ov.type === 'flow') {
+        inner = `<div class="flow">${ch.ov.steps.map((s, i) =>
+          `${i ? '<span class="flow-arrow">→</span>' : ''}<div class="flow-step">${formatText(s, '')}</div>`).join('')}</div>`;
+      } else {
+        inner = `<div class="compare">${ch.ov.blocks.map(b =>
+          `<div class="cmp ${b.tone || ''}"><div class="cmp-title">${formatText(b.title, '')}</div><ul>${b.lines.map(l => `<li>${formatText(l, '')}</li>`).join('')}</ul></div>`).join('')}</div>`;
+      }
+      return `<div class="visual"><div class="visual-title">一图看懂</div>${inner}</div>`;
+    }
+
+    function renderMatrix(ch) {
+      if (!ch.matrix) return '';
+      const m = ch.matrix;
+      return `<div class="visual"><div class="visual-title">对照表</div><div class="tbl-wrap"><table class="mx">
+        <thead><tr>${m.head.map(h => `<th>${formatText(h, '')}</th>`).join('')}</tr></thead>
+        <tbody>${m.rows.map(r => `<tr>${r.map(c => `<td>${formatText(c, '')}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div></div>`;
+    }
+
+    function renderLabHtml(labType) {
+      if (labType === 'caesar') {
+        return `<div class="lab-box" id="lab-caesar">
+          <div class="lab-head">互动小实验：凯撒密码移位器 <span class="lab-sub">拖动滑块实时加密</span></div>
+          <div class="lab-grid">
+            <div class="lab-field"><label>明文（英文字母）</label><input id="caesar-in" class="lab-input" value="HELLO CRYPTO" /></div>
+            <div class="lab-field"><label>右移位数：<strong id="caesar-shift-val">3</strong></label><input id="caesar-shift" type="range" min="1" max="25" value="3" /></div>
+          </div>
+          <div class="lab-field" style="margin-top:10px"><label>密文输出</label><div id="caesar-out" class="lab-out"></div></div>
+        </div>`;
+      }
+      if (labType === 'sha256') {
+        return `<div class="lab-box" id="lab-sha256">
+          <div class="lab-head">互动小实验：SHA-256 雪崩效应 <span class="lab-sub">只改 1 个字符，看哈希变化</span></div>
+          <div class="lab-grid">
+            <div class="lab-field"><label>输入 A</label><input id="sha-a" class="lab-input" value="Hello Crypto" /><div id="sha-out-a" class="lab-out"></div></div>
+            <div class="lab-field"><label>输入 B（仅末尾多一个感叹号）</label><input id="sha-b" class="lab-input" value="Hello Crypto!" /><div id="sha-out-b" class="lab-out"></div></div>
+          </div>
+          <div id="sha-stat" style="margin-top:8px;font-size:12px;color:var(--text-muted)"></div>
+        </div>`;
+      }
+      if (labType === 'birthday') {
+        return `<div class="lab-box" id="lab-birthday">
+          <div class="lab-head">互动小实验：生日悖论碰撞模拟器 <span class="lab-sub">直观感受 √N 碰撞界</span></div>
+          <div class="lab-grid">
+            <div class="lab-field"><label>样本空间大小 N：<strong id="bd-n-val">365</strong>（如一年 365 天）</label><input id="bd-n" type="range" min="50" max="10000" step="5" value="365" /></div>
+            <div class="lab-field"><label>随机抽样次数 k：<strong id="bd-k-val">23</strong></label><input id="bd-k" type="range" min="2" max="250" value="23" /></div>
+          </div>
+          <div style="margin-top:10px;font-size:13px">
+            至少发生一次碰撞的概率：<strong id="bd-prob" style="color:var(--accent)">50.7%</strong>
+            <span id="bd-hint" style="font-size:12px;color:var(--text-muted);margin-left:8px"></span>
+            <div class="bar-track"><div id="bd-bar" class="bar-fill" style="width:50.7%"></div></div>
+          </div>
+        </div>`;
+      }
+      if (labType === 'jwt') {
+        const sample = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEwMjQiLCJuYW1lIjoiQWxpY2UiLCJyb2xlIjoiZW5naW5lZXIiLCJpYXQiOjE3NjU2NzA0MDB9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+        return `<div class="lab-box" id="lab-jwt">
+          <div class="lab-head">互动小实验：JWT 三段实时解码器 <span class="lab-sub">载荷谁都能读，签名只防篡改</span></div>
+          <div class="lab-field"><label>JWT 字符串（可粘贴任意测试 JWT）</label><textarea id="jwt-in" class="lab-textarea" rows="3">${sample}</textarea></div>
+          <div class="jwt-parts">
+            <div class="jwt-card" style="border-top:3px solid #ef4444"><strong>Header（算法与类型）</strong><pre id="jwt-h"></pre></div>
+            <div class="jwt-card" style="border-top:3px solid #a855f7"><strong>Payload（明文载荷，不保密）</strong><pre id="jwt-p"></pre></div>
+          </div>
+          <div id="jwt-s" style="margin-top:8px;font-size:12px;color:var(--text-muted)"></div>
+        </div>`;
+      }
+      return '';
+    }
+
+    function renderSidebar() {
+      const sb = document.getElementById('sidebar');
+      const groups = PILLARS.filter(p => p.id !== 'all');
+      sb.innerHTML = `
+        <div class="brand"><h1>密码学知识全景</h1><p>14 个模块 · 4 个互动实验</p></div>
+        ${groups.map(g => {
+          const chs = TREE_DATA.filter(c => c.pillar === g.id);
+          return `<div class="nav-group">
+            <div class="nav-group-title"><span class="dot" style="background:${g.color}"></span>${g.name}</div>
+            ${chs.map(c => `<a class="nav-link" href="#${c.id}" data-id="${c.id}">
+              <span class="num">${c.num}</span><span>${c.title}</span>
+              ${c.lab ? '<span class="lab-badge">实验</span>' : ''}
+            </a>`).join('')}
+          </div>`;
+        }).join('')}`;
+      sb.querySelectorAll('.nav-link').forEach(a => {
+        a.addEventListener('click', e => { e.preventDefault(); jumpToChapter(a.dataset.id); });
+      });
+    }
+
+    function jumpToChapter(id) {
+      if (activePillar !== 'all') { activePillar = 'all'; renderPillars(); }
+      openState.add(id);
+      renderChapters();
+      const target = document.getElementById(id);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderPillars() {
+      const el = document.getElementById('pillars');
+      el.innerHTML = PILLARS.map(p => `
+        <button class="pill ${activePillar === p.id ? 'active' : ''}" data-pillar="${p.id}">
+          <span class="dot" style="background:${p.color}"></span>${p.name}
+        </button>`).join('');
+      el.querySelectorAll('.pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activePillar = btn.dataset.pillar;
+          renderPillars();
+          renderChapters();
+        });
+      });
+    }
+
+    function renderChapters() {
+      const container = document.getElementById('chapters');
+      const q = query.trim();
+      let visibleCh = 0;
+      let totalNodes = 0;
+
+      container.innerHTML = TREE_DATA.map(ch => {
+        const pillarOk = activePillar === 'all' || ch.pillar === activePillar;
+        const titleHit = q && (ch.title.toLowerCase().includes(q.toLowerCase()) || ch.num.includes(q));
+        const cardsHtml = renderCards(ch.items, titleHit ? '' : q, pillarMap[ch.pillar].color);
+        const matchOk = !q || titleHit || cardsHtml !== '';
+        const visible = pillarOk && matchOk;
+        if (visible) { visibleCh += 1; totalNodes += countNodes(ch.items); }
+        const isOpen = q ? true : openState.has(ch.id);
+        const p = pillarMap[ch.pillar];
+
+        const calloutsHtml = (ch.analogy || ch.warn) ? `<div class="callouts">
+          ${ch.analogy ? `<div class="callout analogy"><span class="callout-tag">人话类比</span><span>${formatText(ch.analogy, q)}</span></div>` : ''}
+          ${ch.warn ? `<div class="callout warn"><span class="callout-tag">工程避坑</span><span>${formatText(ch.warn, q)}</span></div>` : ''}
+        </div>` : '';
+
+        return `<section class="chapter ${isOpen ? 'open' : ''} ${visible ? '' : 'hidden'}" id="${ch.id}">
+          <div class="chapter-head" style="border-left-color:${p.color}" data-toggle="${ch.id}">
+            <span class="chapter-num">${ch.num}</span>
+            <span class="chapter-title">${formatText(ch.title, q)}</span>
+            ${ch.lab ? '<span class="lab-badge" style="margin-left:0">含互动实验</span>' : ''}
+            <span class="chapter-tag">${p.name}</span>
+            <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/></svg>
+          </div>
+          <div class="chapter-body">
+            ${calloutsHtml}
+            ${renderOverview(ch)}
+            ${renderMatrix(ch)}
+            ${cardsHtml}
+            ${ch.lab ? renderLabHtml(ch.lab) : ''}
+          </div>
+        </section>`;
+      }).join('');
+
+      container.querySelectorAll('[data-toggle]').forEach(head => {
+        head.addEventListener('click', () => {
+          const id = head.dataset.toggle;
+          if (openState.has(id)) openState.delete(id);
+          else openState.add(id);
+          head.parentElement.classList.toggle('open');
+        });
+      });
+
+      document.getElementById('stats').innerHTML = `
+        <span>显示 <strong>${visibleCh}</strong> / ${TREE_DATA.length} 个模块（共 ${totalNodes} 个知识节点）</span>
+        <span>${q ? `当前搜索：“${escapeHtml(q)}”` : '默认展开核心与实验章节，点击标题可折叠 / 展开'}</span>`;
+
+      bindLabs();
+    }
+
+    // SHA-256 (WebCrypto), with a non-crypto fallback for non-secure contexts
+    async function sha256Hex(str) {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      const bytes = new TextEncoder().encode(str);
+      let h = 0x811c9dc5;
+      for (const b of bytes) h = Math.imul(h ^ b, 0x01000193);
+      return (h >>> 0).toString(16).padStart(8, '0').repeat(8);
+    }
+
+    function bindLabs() {
+      const cIn = document.getElementById('caesar-in');
+      const cShift = document.getElementById('caesar-shift');
+      if (cIn && cShift) {
+        const updateCaesar = () => {
+          const s = parseInt(cShift.value, 10);
+          document.getElementById('caesar-shift-val').textContent = s;
+          const out = cIn.value.replace(/[a-zA-Z]/g, ch => {
+            const base = ch <= 'Z' ? 65 : 97;
+            return String.fromCharCode(((ch.charCodeAt(0) - base + s) % 26) + base);
+          });
+          document.getElementById('caesar-out').textContent = out || '（空）';
+        };
+        cIn.addEventListener('input', updateCaesar);
+        cShift.addEventListener('input', updateCaesar);
+        updateCaesar();
+      }
+
+      const sA = document.getElementById('sha-a');
+      const sB = document.getElementById('sha-b');
+      if (sA && sB) {
+        const updateSha = async () => {
+          const [ha, hb] = await Promise.all([sha256Hex(sA.value), sha256Hex(sB.value)]);
+          document.getElementById('sha-out-a').textContent = ha;
+          let diffChars = 0;
+          let hbHtml = '';
+          for (let i = 0; i < hb.length; i++) {
+            if (ha[i] !== hb[i]) { diffChars++; hbHtml += `<span class="hash-diff-hi">${hb[i]}</span>`; }
+            else hbHtml += hb[i];
+          }
+          document.getElementById('sha-out-b').innerHTML = hbHtml;
+          document.getElementById('sha-stat').textContent = `64 位十六进制字符中有 ${diffChars} 位不同（差异率 ${((diffChars / 64) * 100).toFixed(1)}%）`;
+        };
+        sA.addEventListener('input', updateSha);
+        sB.addEventListener('input', updateSha);
+        updateSha();
+      }
+
+      const bdN = document.getElementById('bd-n');
+      const bdK = document.getElementById('bd-k');
+      if (bdN && bdK) {
+        const updateBd = () => {
+          const N = parseInt(bdN.value, 10);
+          const k = parseInt(bdK.value, 10);
+          document.getElementById('bd-n-val').textContent = N;
+          document.getElementById('bd-k-val').textContent = k;
+          let pNo = 1;
+          for (let i = 0; i < k; i++) pNo *= Math.max(0, (N - i) / N);
+          const p = (1 - pNo) * 100;
+          document.getElementById('bd-prob').textContent = p.toFixed(1) + '%';
+          document.getElementById('bd-bar').style.width = Math.min(100, p).toFixed(1) + '%';
+          document.getElementById('bd-hint').textContent = `（50% 碰撞阈值约 1.18√N ≈ ${Math.round(1.18 * Math.sqrt(N))} 次）`;
+        };
+        bdN.addEventListener('input', updateBd);
+        bdK.addEventListener('input', updateBd);
+        updateBd();
+      }
+
+      const jwtIn = document.getElementById('jwt-in');
+      if (jwtIn) {
+        const b64Decode = s => {
+          const pad = s.replace(/-/g, '+').replace(/_/g, '/');
+          const bin = atob(pad + '='.repeat((4 - (pad.length % 4)) % 4));
+          return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+        };
+        const updateJwt = () => {
+          const parts = jwtIn.value.trim().split('.');
+          const hEl = document.getElementById('jwt-h');
+          const pEl = document.getElementById('jwt-p');
+          const sEl = document.getElementById('jwt-s');
+          if (parts.length !== 3) {
+            hEl.textContent = '格式应为 Header.Payload.Signature 三段';
+            pEl.textContent = '';
+            sEl.textContent = '';
+            return;
+          }
+          try { hEl.textContent = JSON.stringify(JSON.parse(b64Decode(parts[0])), null, 2); }
+          catch { hEl.textContent = 'Header Base64 解码失败'; }
+          try { pEl.textContent = JSON.stringify(JSON.parse(b64Decode(parts[1])), null, 2); }
+          catch { pEl.textContent = 'Payload Base64 解码失败'; }
+          sEl.innerHTML = `<strong style="color:#0284c7">Signature（签名段）</strong>：<code>${escapeHtml(parts[2].slice(0, 48))}${parts[2].length > 48 ? '...' : ''}</code> — 服务端用密钥验证，改动载荷任意 1 字符即验签失败。`;
+        };
+        jwtIn.addEventListener('input', updateJwt);
+        updateJwt();
+      }
+    }
+
+    // Panorama tabs & jumps
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.pane).classList.add('active');
+      });
+    });
+    document.querySelectorAll('[data-jump]').forEach(el => {
+      el.addEventListener('click', () => jumpToChapter(el.dataset.jump));
+    });
+
+    // Theme
+    const savedTheme = localStorage.getItem('crypto_tree_theme');
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      localStorage.setItem('crypto_tree_theme', isDark ? 'light' : 'dark');
+    });
+
+    document.getElementById('expandAll').addEventListener('click', () => {
+      TREE_DATA.forEach(c => openState.add(c.id));
+      renderChapters();
+    });
+    document.getElementById('collapseAll').addEventListener('click', () => {
+      openState.clear();
+      renderChapters();
+    });
+
+    const searchEl = document.getElementById('search');
+    const clearEl = document.getElementById('clearSearch');
+    searchEl.addEventListener('input', e => {
+      query = e.target.value;
+      clearEl.classList.toggle('visible', query.length > 0);
+      renderChapters();
+    });
+    clearEl.addEventListener('click', () => {
+      query = ''; searchEl.value = ''; clearEl.classList.remove('visible');
+      renderChapters(); searchEl.focus();
+    });
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      if (e.key === '/' && document.activeElement !== searchEl && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault(); searchEl.focus();
+      } else if (e.key === 'Escape' && document.activeElement === searchEl) {
+        clearEl.click();
+      }
+    });
+
+    renderSidebar();
+    renderPillars();
+    renderChapters();
+  </script>
+</body>
+</html>

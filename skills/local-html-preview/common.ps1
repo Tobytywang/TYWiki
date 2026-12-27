@@ -19,7 +19,7 @@ function Resolve-RepoRoot {
   foreach ($c in $candidates) {
     if (-not $c -or -not (Test-Path $c)) { continue }
     $full = (Resolve-Path $c).Path
-    if ((Test-Path (Join-Path $full ".git")) -or (Test-Path (Join-Path $full "docs"))) {
+    if ((Test-Path (Join-Path $full ".git")) -or (Test-Path (Join-Path $full "sites"))) {
       return $full
     }
   }
@@ -58,10 +58,10 @@ function Get-PreviewPlatform {
   $isWin = ($IsWindows -eq $true) -or ($null -ne $env:OS -and $env:OS -eq 'Windows_NT')
   $candidates = @(80, 8080, 8086)
   if ($Cfg -and $Cfg.portCandidates) { $candidates = @($Cfg.portCandidates | ForEach-Object { [int]$_ }) }
-  $docsDir = if ($Cfg -and $Cfg.docsDir) { $Cfg.docsDir } else { "docs" }
+  $siteDir = if ($Cfg -and $Cfg.siteDir) { $Cfg.siteDir } else { "sites" }
   $pagesDir = if ($Cfg -and $Cfg.pagesDir) { $Cfg.pagesDir } else { "pages" }
   $repoRoot = Resolve-RepoRoot -Cfg $Cfg -RepoArg $RepoArg
-  $webRoot = if ($repoRoot) { Join-Path $repoRoot $docsDir } else { "" }
+  $webRoot = if ($repoRoot) { Join-Path $repoRoot $siteDir } else { "" }
   if ($isWin) {
     $dir = if ($env:NGINX_DIR) { $env:NGINX_DIR } elseif ($Cfg -and $Cfg.windows -and $Cfg.windows.nginxDir) { $Cfg.windows.nginxDir } else { "" }
     $exe = if ($dir) { Join-Path $dir "nginx.exe" } else { "" }
@@ -80,7 +80,7 @@ function Get-PreviewPlatform {
     Prefix       = $prefix
     ConfDir      = $confDir
     RepoRoot     = $repoRoot
-    DocsDir      = $docsDir
+    SiteDir      = $siteDir
     PagesDir     = $pagesDir
     WebRoot      = $webRoot
     PagesRoot    = if ($webRoot) { Join-Path $webRoot $pagesDir } else { "" }
