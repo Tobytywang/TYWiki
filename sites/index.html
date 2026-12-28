@@ -26,7 +26,7 @@ html.light{
   --ink:#16161a; --ink-2:#3d3d45; --muted:#686872;
   --line:#e2e0d9; --line-2:#c9c6bd;
   --accent:#d62f26; --mark:#ffe58a;
-  --c-storage:#0f766e; --c-tools:#b45309; --c-lang:#be185d; --c-system:#6d28d9; --c-app:#1d4ed8; --c-misc:#57534e;
+  --c-storage:#0f766e; --c-tools:#b45309; --c-lang:#be185d; --c-code:#15803d; --c-system:#6d28d9; --c-app:#1d4ed8; --c-misc:#57534e;
 }
 html.dark{
   color-scheme:dark;
@@ -35,7 +35,7 @@ html.dark{
   --ink:#ececee; --ink-2:#c3c4ca; --muted:#8d8f99;
   --line:#262931; --line-2:#3a3e48;
   --accent:#ff5a4f; --mark:#6b5a12;
-  --c-storage:#2dd4bf; --c-tools:#fbbf24; --c-lang:#f472b6; --c-system:#a78bfa; --c-app:#60a5fa; --c-misc:#a8a29e;
+  --c-storage:#2dd4bf; --c-tools:#fbbf24; --c-lang:#f472b6; --c-code:#4ade80; --c-system:#a78bfa; --c-app:#60a5fa; --c-misc:#a8a29e;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -100,13 +100,13 @@ main.wrap{padding-top:28px;padding-bottom:56px}
 .sec-h i{width:8px;height:8px;border-radius:2px;background:var(--c,var(--ink))}
 .sec-h em{font-style:normal;font-weight:500;color:var(--muted)}
 .sec-h::after{content:"";flex:1;height:1px;background:var(--line-2)}
-.sec-storage{--c:var(--c-storage)} .sec-tools{--c:var(--c-tools)} .sec-lang{--c:var(--c-lang)} .sec-system{--c:var(--c-system)} .sec-app{--c:var(--c-app)} .sec-misc{--c:var(--c-misc)}
+.sec-storage{--c:var(--c-storage)} .sec-tools{--c:var(--c-tools)} .sec-lang{--c:var(--c-lang)} .sec-code{--c:var(--c-code)} .sec-system{--c:var(--c-system)} .sec-app{--c:var(--c-app)} .sec-misc{--c:var(--c-misc)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 
 .el{--c:var(--c-misc);position:relative;display:flex;flex-direction:column;min-height:214px;padding:14px 16px 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 3px 0 var(--c);transition:border-color .15s,background-color .15s}
 .el:hover{border-color:var(--c);background:var(--card-h)}
 .el:has(.el-link:focus-visible){border-color:var(--c);outline:2px solid var(--accent);outline-offset:2px}
-.cat-storage{--c:var(--c-storage)} .cat-tools{--c:var(--c-tools)} .cat-lang{--c:var(--c-lang)} .cat-system{--c:var(--c-system)} .cat-app{--c:var(--c-app)} .cat-misc{--c:var(--c-misc)}
+.cat-storage{--c:var(--c-storage)} .cat-tools{--c:var(--c-tools)} .cat-lang{--c:var(--c-lang)} .cat-code{--c:var(--c-code)} .cat-system{--c:var(--c-system)} .cat-app{--c:var(--c-app)} .cat-misc{--c:var(--c-misc)}
 .el-top{display:flex;justify-content:space-between;align-items:center;font:600 11px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
 .el-cat{color:var(--c);text-transform:uppercase}
 .el-sym{display:flex;align-items:flex-end;height:56px;margin:10px 0 8px;font:750 var(--sz,46px)/1.2 var(--font);letter-spacing:-.035em;color:var(--c);white-space:nowrap}
@@ -210,7 +210,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 10:11:43</span>
+      <span class="mast-gen">生成于 2026-12-28 10:14:59</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -281,7 +281,8 @@ footer kbd{margin:0 2px}
     { key: 'storage', name: '存储', re: /ssd|nvme|nand|fio|disk|flash|硬盘|闪存|存储/i },
     { key: 'tools',   name: '工具', re: /git|package|cheatsheet|速查|包管理|命令/i },
     { key: 'lang',    name: '语言', re: /hanzi|francais|汉字|字谱|法语/i },
-    { key: 'system',  name: '系统', re: /kernel|linux|内核|系统|嵌入|gpu|全栈|工具链|lang-tool|正交表|密码学|编译/i },
+    { key: 'code',    name: '编程', re: /compiler|编译|gpu|全栈|工具链|lang-tool|正交表/i },
+    { key: 'system',  name: '系统', re: /kernel|linux|内核|系统|嵌入|密码学/i },
     { key: 'app',     name: '应用', re: /autocamphortree|workbench|dashboard|工作台/i },
     { key: 'misc',    name: '其他', re: /[\s\S]/ }
   ];
