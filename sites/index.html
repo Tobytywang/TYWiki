@@ -117,6 +117,7 @@ main.wrap{padding-top:28px;padding-bottom:56px}
 
 .el{--c:var(--c-misc);position:relative;display:flex;flex-direction:column;min-height:214px;padding:14px 16px 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 3px 0 var(--c);transition:border-color .15s,background-color .15s}
 .el:hover{border-color:var(--c);background:var(--card-h)}
+.el.drag-armed{opacity:.45;outline:2px dashed var(--accent);outline-offset:3px;cursor:grabbing}
 .el.dragging{opacity:.4}
 .el.drop-before{box-shadow:inset 0 3px 0 var(--c),-5px 0 0 -1px var(--accent)}
 .el.drop-after{box-shadow:inset 0 3px 0 var(--c),5px 0 0 -1px var(--accent)}
@@ -227,7 +228,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 11:55:50</span>
+      <span class="mast-gen">生成于 2026-12-28 12:29:57</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -727,35 +728,49 @@ footer kbd{margin:0 2px}
     }
     return { el: hit, after: after };
   }
+  function cancelDrag() {
+    if (!drag) return;
+    clearTimeout(drag.timer);
+    clearDrop();
+    if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+    if (drag.el) drag.el.classList.remove('dragging', 'drag-armed');
+    document.removeEventListener('pointermove', onDragMove);
+    document.removeEventListener('pointerup', onDragUp);
+    document.removeEventListener('pointercancel', onDragUp);
+    drag = null;
+  }
   function onDragMove(e) {
     if (!drag) return;
-    if (!drag.active && Math.abs(e.clientX - drag.startX) + Math.abs(e.clientY - drag.startY) < 5) return;
-    if (!drag.active) {
-      drag.active = true;
-      if (drag.el) drag.el.classList.add('dragging');
-      drag.ghost = document.createElement('div');
-      drag.ghost.className = drag.mode === 'chip' ? 'chip-drag-ghost' : 'card-drag-ghost';
-      drag.ghost.textContent = drag.label;
-      document.body.appendChild(drag.ghost);
+    var d = drag, dist = Math.abs(e.clientX - d.startX) + Math.abs(e.clientY - d.startY);
+    d.lastX = e.clientX; d.lastY = e.clientY;
+    if (!d.armed) {
+      /* 卡片长按未到阈值：快速移动即放弃拖动，保留正常点击与页面滚动 */
+      if (d.mode === 'card' && dist > 8) { cancelDrag(); return; }
+      if (dist < 5) return;
+    }
+    if (!d.active && dist < (d.mode === 'card' ? 4 : 5)) return;
+    if (!d.active) {
+      d.active = true;
+      if (d.el) d.el.classList.add('dragging');
+    }
+    if (!d.ghost) {
+      d.ghost = document.createElement('div');
+      d.ghost.className = d.mode === 'chip' ? 'chip-drag-ghost' : 'card-drag-ghost';
+      d.ghost.textContent = d.label;
+      document.body.appendChild(d.ghost);
     }
     e.preventDefault();
-    drag.ghost.style.left = (e.clientX + 12) + 'px';
-    drag.ghost.style.top = (e.clientY - 15) + 'px';
-    var spot = drag.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(e.clientX, e.clientY);
+    d.ghost.style.left = (e.clientX + 12) + 'px';
+    d.ghost.style.top = (e.clientY - 15) + 'px';
+    var spot = d.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(e.clientX, e.clientY);
     showDrop(spot ? spot.el : null, spot ? spot.after : false);
   }
   function onDragUp() {
     if (!drag) return;
     var d = drag, spot = d.dropEl ? { el: d.dropEl, after: d.dropAfter } : null;
-    var wasActive = d.active;
-    clearDrop();
-    if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
-    if (d.el) d.el.classList.remove('dragging');
-    document.removeEventListener('pointermove', onDragMove);
-    document.removeEventListener('pointerup', onDragUp);
-    document.removeEventListener('pointercancel', onDragUp);
-    drag = null;
-    if (wasActive) {
+    var wasActive = d.active, wasArmed = d.armed;
+    cancelDrag();
+    if (wasActive || wasArmed) {
       suppressClick = true;
       setTimeout(function () { suppressClick = false; }, 0);
     }
@@ -791,12 +806,28 @@ footer kbd{margin:0 2px}
     }
   }
   function beginDrag(mode, e, opts) {
-    drag = {
+    var d = {
       mode: mode, key: opts.key, id: opts.id, group: opts.group,
       label: opts.label, el: opts.el,
-      startX: e.clientX, startY: e.clientY,
-      active: false, dropEl: null, dropAfter: false, ghost: null
+      startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
+      armed: mode !== 'card', active: false,
+      dropEl: null, dropAfter: false, ghost: null, timer: null
     };
+    drag = d;
+    if (mode === 'card') {
+      /* 卡片需长按 350ms 才拿起，避免轻碰/点击卡片时瞬移 */
+      d.timer = setTimeout(function () {
+        if (drag !== d || d.active) return;
+        d.armed = true;
+        if (d.el) d.el.classList.add('drag-armed');
+        d.ghost = document.createElement('div');
+        d.ghost.className = 'card-drag-ghost';
+        d.ghost.textContent = d.label;
+        d.ghost.style.left = (d.lastX + 12) + 'px';
+        d.ghost.style.top = (d.lastY - 15) + 'px';
+        document.body.appendChild(d.ghost);
+      }, 350);
+    }
     document.addEventListener('pointermove', onDragMove, { passive: false });
     document.addEventListener('pointerup', onDragUp);
     document.addEventListener('pointercancel', onDragUp);
