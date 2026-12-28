@@ -230,7 +230,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 14:01:39</span>
+      <span class="mast-gen">生成于 2026-12-28 14:04:07</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -789,9 +789,7 @@ footer kbd{margin:0 2px}
     var hy = e.clientY + (window.scrollY - (d.scrollY || 0));
     var spot = d.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(hx, hy);
     if (d.mode === 'chip') {
-      var nextChips = spot ? chipOrderWith(d, spot) : null;
-      var noChange = nextChips && d.chipOrder && nextChips.join(',') === d.chipOrder.join(',');
-      showDrop(spot && !noChange ? spot.el : null, spot ? spot.after : false);
+      showDrop(spot ? spot.el : null, spot ? spot.after : false);
     } else if (spot) {
       d.previewIds = spot.ids;
       showDrop(spot.el, spot.after);

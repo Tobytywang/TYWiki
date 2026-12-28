@@ -789,9 +789,7 @@ footer kbd{margin:0 2px}
     var hy = e.clientY + (window.scrollY - (d.scrollY || 0));
     var spot = d.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(hx, hy);
     if (d.mode === 'chip') {
-      var nextChips = spot ? chipOrderWith(d, spot) : null;
-      var noChange = nextChips && d.chipOrder && nextChips.join(',') === d.chipOrder.join(',');
-      showDrop(spot && !noChange ? spot.el : null, spot ? spot.after : false);
+      showDrop(spot ? spot.el : null, spot ? spot.after : false);
     } else if (spot) {
       d.previewIds = spot.ids;
       showDrop(spot.el, spot.after);
