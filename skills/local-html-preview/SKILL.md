@@ -43,10 +43,10 @@ description: 将任意工作区的 HTML 成品分两个独立阶段发布：发�
 - **缺少 nginx**：只提醒用户自行安装 nginx，并通过 `-NginxDir` / `--prefix`、环境变量 `NGINX_DIR` 或 `config.json` 提供路径；除非用户显式要求，不代为安装。
 - **端口选择**：优先复用有同源身份的预览服务（`preview.local.conf` 端口优先，再按 `80 -> 8080 -> 8086` 顺序），否则取第一个空闲候选端口并启动独立 nginx；非同源端口一律跳过，全被占用则报错（macOS 非 root 自动跳过 `<1024`）。选定端口写入独立 `preview.local.conf`，其 `root` 指向本机 Web 根。
 - **Windows**：`.\setup.ps1 [-LocalRoot <本机Web根>]` 生成独立 `conf/preview.nginx.conf` 并启动 nginx 独立实例；`-InstallStartup` / `-ApplyConfig` 为显式可选。生成的 `preview.local.conf` 在 `conf/preview.extra.conf` 存在时会 `include` 它（用于机器特有的额外路由，如本机 80 上的 `/api/` 反代与 `/autocamphortree/`），不写死在模板里。
-- **macOS 假设**：nginx 由 Homebrew 安装（Apple Silicon `/opt/homebrew`、Intel `/usr/local`），Web 根默认 `<nginx前缀>/html`，`./setup.sh [--local-root <路径>]` 生成独立 `preview.nginx.conf` 并启动；`--install` / `--apply` 为显式可选；`./setup.sh -h` 看完整说明。
+- **macOS 假设**：nginx 由 Homebrew 安装（Apple Silicon `/opt/homebrew`、Intel `/usr/local`），Web 根默认 `<nginx前缀>/html`，`./setup.sh [--local-root <路径>]` 生成独立 `preview.nginx.conf` 并启动；`--install` / `--apply` 为显式可选；`./setup.sh -h` 看完整说明。与 Windows 一致：`preview.extra.conf` 存在时也会在 `preview.local.conf` 的 server 块内 `include` 它。
 - **自动分派与同源保护**：`publish-local.ps1` 按平台自动调用初始化脚本——Windows 调 `setup.ps1`，macOS 调 `setup.sh`（传 `--config` / `--prefix` / `--local-root` / `-p`）。两端共用 `<日志目录>/preview.lock` 原子目录锁与 `<本机Web根>/preview-identity.json` 身份文件（含 `skill` / `webRoot` / `nginxDir` / `conf` / `port` / `instanceId` / `createdAt`）；身份校验要求 `skill` / `webRoot` / `nginxDir` / `port` 一致，非同源端口一律跳过，不复用也不覆盖。从端口选择、初始化、拷成品、写 `.meta.json` 到重生成 `<本机Web根>/index.html`，全过程持同一把锁；调用初始化脚本时分别传 `-SkipLock` / `--no-lock` 避免重入，独立运行 `setup.ps1` / `setup.sh` 时仍自行拿锁。锁只回收「持有者进程已不存在」的僵锁（按 `owner.json` 的 pid 判定），活进程的锁一律不抢，超时报错并打印持有者 pid 与获取时间。
 - **首次 git clone 部署顺序**：`git clone <TYWIKI仓库>` → `setx TYWIKI_REPO <仓库路径>`（三处副本统一配置源，三份 `config.json` 的 `repoRoot` 均留空）→ `.\setup.ps1`（起服务、写身份文件）→ 可选 `.\import-repo.ps1`（把 `<repo>/sites/pages/*` 单向回填 `<本机Web根>` 并重建本机门户；不启服务、不写仓库，同名默认按 `.meta.json` 的 `updated` 保留较新者，`-Force` 才覆盖，不改写 `.meta.json`）。
-- **多 agent 约定**：多个 agent 共用同一台 nginx、同一个本机 Web 根与同一套 `preview-identity.json` / `preview.lock`，靠 `-Name` 前缀区分落点（如 `workbuddy-<项目>` / `codex-<项目>`），不要为每个 agent 单独起 nginx 实例；skill 分发以 TYWiki 归档为唯一权威，唯二物理目标是 `~\.cc-switch\skills\local-html-preview`（由 cc-switch Junction 分发到 5 个 agent）与 `~\.agent\skills\local-html-preview`（`.workbuddy\skills\local-html-preview` 为指向它的 Junction）；禁止在目标内改配置或脚本，归档 commit 后运行 `./sync-skill.ps1` 单向全量镜像（不比时间戳、不做自动覆盖）。`./sync-skill.ps1 -Check` 为只读核对：输出归档 HEAD、工作区是否脏、上次同步记录（`%LOCALAPPDATA%\local-html-preview\sync-state.json`，同步成功时写入、不入库）与两个物理目标的逐文件差异；一致返回 0，有差异或 HEAD 已前进返回 1。
+- **多 agent 约定**：多个 agent 共用同一台 nginx、同一个本机 Web 根与同一套 `preview-identity.json` / `preview.lock`，靠 `-Name` 前缀区分落点（如 `workbuddy-<项目>` / `codex-<项目>`），不要为每个 agent 单独起 nginx 实例；skill 分发以 TYWiki 归档为唯一权威，唯二物理目标是 `~\.cc-switch\skills\local-html-preview`（由 cc-switch Junction 分发到 5 个 agent）与 `~\.agent\skills\local-html-preview`（`.workbuddy\skills\local-html-preview` 为指向它的 Junction）；禁止在目标内改配置或脚本，归档 commit 后运行 `./sync-skill.ps1` 单向全量镜像（不比时间戳、不做自动覆盖）。`./sync-skill.ps1 -Check` 为只读核对：输出归档 HEAD、工作区是否脏、上次同步记录（`%LOCALAPPDATA%\local-html-preview\sync-state.json`，同步成功时写入、不入库）与两个物理目标的逐文件差异；一致返回 0，有差异或 HEAD 已前进返回 1。固定收尾流程：改归档 → commit → `./sync-skill.ps1` → `./sync-skill.ps1 -Check`（返回 0 才算分发完成）。
 - 静态网站托管：GitHub Pages 选 `main` 分支 `/sites`，无需构建；仓库门户全为相对链接，放到任意静态网站子路径同样可用。
 
 ## 阶段 A：发布到本机（不进仓库）
@@ -64,11 +64,15 @@ powershell -ExecutionPolicy Bypass -File "./publish-repo.ps1" -Path "<源路径>
 
 检查源工作区是否已变更、需要重发：`./publish-repo.ps1 -Check`（只读，比对 `manifest.json` 中每个 `sourceHash`，输出「已变更 / 一致 / 源不存在 / 无来源记录」数量账）。跨机时源路径不存在的条目自动跳过。
 
-## 页面差异核对（本机 vs 仓库，只读）
+## 页面差异核对与收敛（本机 vs 仓库）
 ```
-powershell -ExecutionPolicy Bypass -File "./reconcile-pages.ps1" [-LocalRoot "<本机Web根>"] [-Repo "<仓库>"]
+powershell -ExecutionPolicy Bypass -File "./reconcile-pages.ps1" [-LocalRoot "<本机Web根>"] [-Repo "<仓库>"]            # 默认只读核对
+powershell -ExecutionPolicy Bypass -File "./reconcile-pages.ps1" -InitBaseline                                        # 写机器级基线
+powershell -ExecutionPolicy Bypass -File "./reconcile-pages.ps1" -Push                                               # 本机新 -> 仓库
+powershell -ExecutionPolicy Bypass -File "./reconcile-pages.ps1" -Pull                                               # 仓库新 -> 本机
+powershell -ExecutionPolicy Bypass -File "./reconcile-pages.ps1" -PullMeta                                           # 仅元数据差异：补 source/sourceHash/symbol
 ```
-只读比较 `<本机Web根>` 与 `<TYWIKI>/sites/pages` 的目录名并集，输出数量账与清单：`一致 / 仅元数据差异 / 本机新 / 仓库新 / 冲突 / 无基线差异 / 仅本机未归档 / 仅仓库`；全部一致返回 0，否则 1。口径：内容指纹 = 目录树哈希（排除 `.meta.json`，文本类文件先把 CRLF 归一为 LF，避免行尾误报），元数据指纹 = `.meta.json` 的 SHA256；`本机新 / 仓库新 / 冲突` 依据机器级基线 `%LOCALAPPDATA%\local-html-preview\pages-state.json`，没有基线时只归入「无基线差异」并列出两侧 `updated`，不自动判定谁新。核对期间短暂持 `preview.lock`，不写任何文件、不启服务。
+默认只读比较 `<本机Web根>` 与 `<TYWIKI>/sites/pages` 的目录名并集，输出数量账与清单：`一致 / 仅元数据差异 / 本机新 / 仓库新 / 冲突 / 无基线差异 / 仅本机未归档 / 仅仓库`，并检查两份门户指纹（`index.html` 首行 `<!-- build-fp: ... -->` 与「模板 + 配置 + 条目清单」重算值比对）；全部一致且门户一致返回 0，否则 1。口径：内容指纹 = 目录树哈希（排除 `.meta.json`，文本类文件先把 CRLF 归一为 LF，避免行尾误报）；元数据差异 = `title/description/symbol/source/sourceHash` 任一不同（忽略 `created/updated`）；`本机新/仓库新/冲突` 依据机器级基线 `%LOCALAPPDATA%\local-html-preview\pages-state.json`，无基线（或基线记录时两侧已分叉）时按 `updated` 推断较新者并标注「按 updated 推断」。`-Push` 只推 `source` 存在且与 `sourceHash` 一致的页面（内部调 `publish-repo.ps1 -Path <source>`，不污染来源账），其余列「需人工」；`-Pull` 拷目录不改写 `.meta.json` 并重建本机门户；`-PullMeta` 只补缺失字段不覆盖已有值；每次动作后刷新基线。核对/动作期间短暂持 `preview.lock`。
 
 ## 主页（`<本机Web根>/index.html` 与 `<TYWIKI>/sites/index.html`，均由 `home.template.html` 生成）
 **改样式/交互请改模板，再跑 `build_index.ps1`**，直接改 `index.html` 会被下次生成覆盖。两份门户分别读取各自根下目录的 `.meta.json`，`build_index.ps1` 注入 `{{TILES_JSON}}` / `{{GROUPS_JSON}}` / `{{BASE_URL}}` / `{{COUNT}}` / `{{GENERATED}}`，页面由前端 JS 渲染。

@@ -42,8 +42,11 @@ $dirs = Get-ChildItem -Path $PAGES_ROOT -Directory |
   Sort-Object LastWriteTime -Descending
 
 $tiles = @()
+$itemFps = @()
 foreach ($d in $dirs) {
   $metaPath = Join-Path $d.FullName ".meta.json"
+  $metaHash = if (Test-Path $metaPath) { (Get-FileHash -LiteralPath $metaPath -Algorithm SHA256).Hash } else { "" }
+  $itemFps += ("{0}|{1}|{2}" -f $d.Name, (Get-TreeHash $d.FullName), $metaHash)
   $title = $d.Name
   $desc  = ""
   $symbol = ""
@@ -95,7 +98,9 @@ $tpl = $tpl.Replace('{{GROUPS_JSON}}', $groupsJson)
 $tpl = $tpl.Replace('{{BASE_URL}}', './')
 $tpl = $tpl.Replace('{{COUNT}}', [string]$count)
 $tpl = $tpl.Replace('{{GENERATED}}', $generated)
+$fp = Get-PortalFingerprint -TemplatePath $template -ConfigPath $cfg.Path -ItemFingerprints $itemFps
+$tpl = "<!-- build-fp: $fp -->`n" + $tpl
 
 $out = Join-Path $HtmlRoot "index.html"
 [System.IO.File]::WriteAllText($out, $tpl, (New-Object System.Text.UTF8Encoding $false))
-Write-Host "主页已生成: $out (范围: $Scope，共 $count 个发布项)"
+Write-Host "主页已生成: $out (范围: $Scope，共 $count 个发布项，fp $fp)"

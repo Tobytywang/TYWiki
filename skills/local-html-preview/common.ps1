@@ -269,3 +269,20 @@ function Test-PreviewIdentity {
     return $true
   } catch { return $false }
 }
+
+function Get-PortalFingerprint {
+  # 门户指纹：模板 + 配置 + 条目清单（name|内容哈希|meta哈希）的 SHA256 前 16 位
+  param([string]$TemplatePath, [string]$ConfigPath, [string[]]$ItemFingerprints)
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $parts = @()
+    if ($TemplatePath -and (Test-Path -LiteralPath $TemplatePath)) { $parts += [System.IO.File]::ReadAllText($TemplatePath) }
+    if ($ConfigPath -and (Test-Path -LiteralPath $ConfigPath)) { $parts += [System.IO.File]::ReadAllText($ConfigPath) }
+    $parts += ((@($ItemFingerprints) | Sort-Object) -join "`n")
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($parts -join "`n"))
+    $h = $sha.ComputeHash($bytes)
+    return ([BitConverter]::ToString($h) -replace '-', '').ToLowerInvariant().Substring(0, 16)
+  } finally {
+    $sha.Dispose()
+  }
+}

@@ -174,12 +174,16 @@ if curl --noproxy '*' -fsS "$BASE_URL/" >/dev/null 2>&1; then
   exit 1
 fi
 
+EXTRA_CONF="$(dirname "$PREVIEW_CONF")/preview.extra.conf"
+EXTRA_LINE=""
+[ -f "$EXTRA_CONF" ] && EXTRA_LINE="    include $EXTRA_CONF;"
 cat > "$PREVIEW_CONF" <<EOF
 server {
     listen $PORT;
     server_name localhost;
     root $HTML_ROOT;
     index index.html;
+$EXTRA_LINE
     location ~ /\. { deny all; return 404; }
 }
 EOF
