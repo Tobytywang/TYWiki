@@ -230,7 +230,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 13:56:29</span>
+      <span class="mast-gen">生成于 2026-12-28 14:01:39</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -693,6 +693,14 @@ footer kbd{margin:0 2px}
     }
     return { el: chips[chips.length - 1], after: true };
   }
+  function chipOrderWith(d, spot) {
+    var visible = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"])'))
+      .map(function (b) { return b.getAttribute('data-cat'); })
+      .filter(function (k) { return k !== d.key; });
+    var pos = visible.indexOf(spot.el.getAttribute('data-cat'));
+    visible.splice(pos + (spot.after ? 1 : 0), 0, d.key);
+    return visible;
+  }
   function cardDropAt(x, y) {
     var d = drag, sec = d.sec;
     if (!sec) return null;
@@ -781,7 +789,9 @@ footer kbd{margin:0 2px}
     var hy = e.clientY + (window.scrollY - (d.scrollY || 0));
     var spot = d.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(hx, hy);
     if (d.mode === 'chip') {
-      showDrop(spot ? spot.el : null, spot ? spot.after : false);
+      var nextChips = spot ? chipOrderWith(d, spot) : null;
+      var noChange = nextChips && d.chipOrder && nextChips.join(',') === d.chipOrder.join(',');
+      showDrop(spot && !noChange ? spot.el : null, spot ? spot.after : false);
     } else if (spot) {
       d.previewIds = spot.ids;
       showDrop(spot.el, spot.after);
@@ -801,12 +811,8 @@ footer kbd{margin:0 2px}
     }
     if (!wasActive || !spot) return;
     if (d.mode === 'chip') {
-      var target = spot.el.getAttribute('data-cat');
-      var visible = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"])'))
-        .map(function (b) { return b.getAttribute('data-cat'); })
-        .filter(function (k) { return k !== d.key; });
-      var pos = visible.indexOf(target);
-      visible.splice(pos + (spot.after ? 1 : 0), 0, d.key);
+      var visible = chipOrderWith(d, spot);
+      if (d.chipOrder && visible.join(',') === d.chipOrder.join(',')) return;
       state.groupOrder.forEach(function (k) { if (visible.indexOf(k) < 0) visible.push(k); });
       state.groupOrder = visible;
       store('lh_groupOrder', JSON.stringify(visible));
@@ -833,6 +839,10 @@ footer kbd{margin:0 2px}
       dropEl: null, dropAfter: false, ghost: null, timer: null
     };
     drag = d;
+    if (mode === 'chip') {
+      d.chipOrder = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"])'))
+        .map(function (b) { return b.getAttribute('data-cat'); });
+    }
     d.srcRect = d.el ? d.el.getBoundingClientRect() : null;
     d.offsetX = d.srcRect ? e.clientX - d.srcRect.left : 0;
     d.offsetY = d.srcRect ? e.clientY - d.srcRect.top : 0;
