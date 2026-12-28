@@ -27,6 +27,7 @@ html.light{
   --line:#e2e0d9; --line-2:#c9c6bd;
   --accent:#d62f26; --mark:#ffe58a;
   --c-storage:#0f766e; --c-tools:#b45309; --c-lang:#be185d; --c-code:#15803d; --c-system:#6d28d9; --c-app:#1d4ed8; --c-misc:#57534e;
+  --c-samanea-fw:#b91c1c; --c-samanea-script:#0369a1;
 }
 html.dark{
   color-scheme:dark;
@@ -36,6 +37,7 @@ html.dark{
   --line:#262931; --line-2:#3a3e48;
   --accent:#ff5a4f; --mark:#6b5a12;
   --c-storage:#2dd4bf; --c-tools:#fbbf24; --c-lang:#f472b6; --c-code:#4ade80; --c-system:#a78bfa; --c-app:#60a5fa; --c-misc:#a8a29e;
+  --c-samanea-fw:#f87171; --c-samanea-script:#38bdf8;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -75,11 +77,12 @@ h1 sup{font:600 .24em/1 var(--mono);letter-spacing:0;color:var(--accent);vertica
 .chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font-size:13px;cursor:pointer}
 .chip i{width:8px;height:8px;border-radius:2px;background:var(--c,var(--ink))}
 .chip em{font:normal 11px var(--mono);color:var(--muted)}
+.chip.chip-pin{--c:var(--accent)}
 .chip:hover{border-color:var(--ink-2)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip[aria-pressed="true"] em{color:inherit;opacity:.65}
-.chip[data-cat]:not([data-cat="all"]){cursor:grab;user-select:none;touch-action:none}
-.chip[data-cat]:active{cursor:grabbing}
+.chip[data-cat]:not([data-cat="all"]):not([data-cat="pinned"]){cursor:grab;user-select:none;touch-action:none}
+.chip[data-cat]:not([data-cat="pinned"]):active{cursor:grabbing}
 .chip.dragging{opacity:.45}
 .chip.drop-before{box-shadow:-5px 0 0 -1px var(--accent)}
 .chip.drop-after{box-shadow:5px 0 0 -1px var(--accent)}
@@ -111,7 +114,7 @@ main.wrap{padding-top:28px;padding-bottom:56px}
 .sec-h i{width:8px;height:8px;border-radius:2px;background:var(--c,var(--ink))}
 .sec-h em{font-style:normal;font-weight:500;color:var(--muted)}
 .sec-h::after{content:"";flex:1;height:1px;background:var(--line-2)}
-.sec-storage{--c:var(--c-storage)} .sec-tools{--c:var(--c-tools)} .sec-lang{--c:var(--c-lang)} .sec-code{--c:var(--c-code)} .sec-system{--c:var(--c-system)} .sec-app{--c:var(--c-app)} .sec-misc{--c:var(--c-misc)}
+.sec-storage{--c:var(--c-storage)} .sec-tools{--c:var(--c-tools)} .sec-lang{--c:var(--c-lang)} .sec-code{--c:var(--c-code)} .sec-system{--c:var(--c-system)} .sec-app{--c:var(--c-app)} .sec-misc{--c:var(--c-misc)} .sec-samanea-fw{--c:var(--c-samanea-fw)} .sec-samanea-script{--c:var(--c-samanea-script)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 
 .el{--c:var(--c-misc);position:relative;display:flex;flex-direction:column;min-height:214px;padding:14px 16px 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 3px 0 var(--c);transition:border-color .15s,background-color .15s}
@@ -123,7 +126,7 @@ main.wrap{padding-top:28px;padding-bottom:56px}
 .el.drop-after{box-shadow:inset 0 3px 0 var(--c),5px 0 0 -1px var(--accent)}
 .el.drop-target,.el.drop-target:hover{border-color:var(--ink-2);background:var(--card-h)}
 .el:has(.el-link:focus-visible){border-color:var(--c);outline:2px solid var(--accent);outline-offset:2px}
-.cat-storage{--c:var(--c-storage)} .cat-tools{--c:var(--c-tools)} .cat-lang{--c:var(--c-lang)} .cat-code{--c:var(--c-code)} .cat-system{--c:var(--c-system)} .cat-app{--c:var(--c-app)} .cat-misc{--c:var(--c-misc)}
+.cat-storage{--c:var(--c-storage)} .cat-tools{--c:var(--c-tools)} .cat-lang{--c:var(--c-lang)} .cat-code{--c:var(--c-code)} .cat-system{--c:var(--c-system)} .cat-app{--c:var(--c-app)} .cat-misc{--c:var(--c-misc)} .cat-samanea-fw{--c:var(--c-samanea-fw)} .cat-samanea-script{--c:var(--c-samanea-script)}
 .el-top{display:flex;justify-content:space-between;align-items:center;font:600 11px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
 .el-cat{color:var(--c);text-transform:uppercase}
 .el-sym{display:flex;align-items:flex-end;height:56px;margin:10px 0 8px;font:750 var(--sz,46px)/1.2 var(--font);letter-spacing:-.035em;color:var(--c);white-space:nowrap}
@@ -230,7 +233,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 14:04:07</span>
+      <span class="mast-gen">生成于 2026-12-28 15:43:25</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -288,8 +291,8 @@ footer kbd{margin:0 2px}
   </div>
 </div>
 
-<script id="groups-data" type="application/json">["tools","lang","code","system","storage","app","misc"]</script>
-<script id="tiles-data" type="application/json">[{"id":"francais-atlas","title":"法语入门展板","desc":"A1–A2 法语 1,200 词入门展板（A1 500 / A2 700，12 主题各 100 词）：法国浪漫主义视觉，含 IPA、词性、释义、例句、名词阴阳性与单复数、形容词四格、动词变位与代词性数形式；下方 Hanzi 式 1,200 格密集词墙，支持搜索、级别/主题/词性筛选、六种排列与字母定位、Tab/方向键切词和生词本。","symbol":"法语","url":"./pages/francais-atlas/法语入门展板_v1.0.0.html","date":"2026-12-27 14:46","source":"D:\\Workspace\\Francais"},{"id":"gpu-unified-stack","title":"GPU 图形与计算统一全栈图","desc":"图形渲染 + 计算生态合一全栈关系图：A 层应用 / 2D 库与引擎到 L4 硬件 ISA，79 节点、116 连线、231 条完整路线；悬停高亮、点击按途经点锁定路线、17 张知识卡","symbol":"GPU栈","url":"./pages/gpu-unified-stack/gpu-unified-stack-v1.0.0.html","date":"2026-12-27 14:49","source":"D:/Workspace/WebGL"},{"id":"hanzi-atlas","title":"说文解字 · 汉字图谱","desc":"收录 10803 字，完整覆盖《通用规范汉字表》8105 字；上部展示字源、本义与现代义、古字形、简繁对照及谨慎推理，下部列铺全字缩略图，支持拼音、部件、分级与范围交集筛选。","symbol":"字谱","url":"./pages/hanzi-atlas/","date":"2026-12-27 14:49","source":"D:/Workspace/HanZi"},{"id":"lang-tool-matrix","title":"语言 × 职能工具正交表","desc":"16 种主流语言在 8 类开发职能 + 运行时依赖 + Windows/macOS/Linux/FreeRTOS 四大目标平台上的对照；147 个工具按官方内置/官方生态/第三方三档标注；支持语言聚焦、运行时筛选、平台支持筛选、搜索、列高亮与复制。","symbol":"工具链","url":"./pages/lang-tool-matrix/language-toolchain-matrix_1.html","date":"2026-12-27 14:49","source":"D:/Workspace/Rust"},{"id":"embedded-comm","title":"嵌入式常用通信","desc":"串口、I2C/SPI、JTAG/SWD、minicom、X/Y/ZMODEM、存储与引脚复用笔记","symbol":"嵌入","url":"./pages/embedded-comm/","date":"2026-12-27 14:49","source":"D:/Workspace/Embedded/embedded-comm"},{"id":"cryptography-tree","title":"密码学知识全景","desc":"14章互动知识树：一图看懂、卡片化要点、状态徽章、对照表与4个实时实验","symbol":"Crypto","url":"./pages/cryptography-tree/","date":"2026-12-27 14:49","source":"D:/Workspace/Encrypt"},{"id":"git-guide","title":"Git 主流操作命令行指南","desc":"Git 命令行参考手册：命令一览（按用途分类 178 条）、场景对比与选型、配置别名、gitignore、流转全景图；含导航 / 搜索 / 一键复制 / 暗色模式。","symbol":"git","url":"./pages/git-guide/git-guide.html","date":"2026-12-27 14:49","source":"D:/Workspace/Git"},{"id":"linux-knowledge-map","title":"Linux 使用知识图谱","desc":"9 大领域 47 个知识点 + 6 个排障剧本，可搜索、复制命令、记录掌握进度","symbol":"Linux","url":"./pages/linux-knowledge-map/","date":"2026-12-27 14:49","source":"D:/Workspace/LinuxUser/linux-knowledge-map"},{"id":"mcu-graph","title":"MCU 知识图谱","desc":"94 节点 / 187 边 · 八大维度交互式技术图谱","symbol":"MCU","url":"./pages/mcu-graph/MCU知识图谱_1.html","date":"2026-12-27 14:49","source":"D:/Workspace/MCU"},{"id":"compiler-knowledge-map","title":"编译原理知识图谱","desc":"编译器流水线 49 个知识点，含前置依赖、进度追踪与学习笔记","symbol":"编译","url":"./pages/compiler-knowledge-map/","date":"2026-12-27 14:49","source":"D:/Workspace/compiler/publish/compiler-knowledge-map"},{"id":"llm-tech-guide","title":"大模型技术系统学习指南","desc":"Transformer原理、MHA/GQA/MLA、MoE、训练与对齐、推理工程、各家创新点","symbol":"LLM","url":"./pages/llm-tech-guide/llm-tech-guide.html","date":"2026-12-27 14:49","source":"D:/Workspace/Transformer"},{"id":"linux-trio","title":"Linux 文本三剑客语法速查","desc":"grep / sed / awk 常用语法手册，带导航、搜索与一键复制","symbol":"grep","url":"./pages/linux-trio/linux-text-trio-cheatsheet.html","date":"2026-12-27 14:49","source":"D:/Workspace/AwkSed"},{"id":"package-managers","title":"包管理器命令速查手册","desc":"8 组工具 × 9 类动作 · 294 条命令，带导航 / 搜索 / 一键复制","symbol":"pkg","url":"./pages/package-managers/package-managers-cheatsheet.html","date":"2026-12-27 14:49","source":"D:/Workspace/Package/outputs"}]</script>
+<script id="groups-data" type="application/json">["tools","lang","code","system","storage","samanea-fw","samanea-script","app","misc"]</script>
+<script id="tiles-data" type="application/json">[{"id":"gpu-unified-stack","title":"GPU 图形与计算统一全栈图","desc":"图形渲染 + 计算生态合一全栈关系图：A 层应用 / 2D 库与引擎到 L4 硬件 ISA，79 节点、116 连线、231 条完整路线；悬停高亮、点击按途经点锁定路线、17 张知识卡","symbol":"GPU栈","url":"./pages/gpu-unified-stack/gpu-unified-stack-v1.0.0.html","date":"2026-12-28 15:43","source":"D:\\Workspace\\WebGL\\gpu-unified-stack-v1.0.0.html"},{"id":"francais-atlas","title":"法语入门展板","desc":"A1–A2 法语 1,200 词入门展板（A1 500 / A2 700，12 主题各 100 词）：法国浪漫主义视觉，含 IPA、词性、释义、例句、名词阴阳性与单复数、形容词四格、动词变位与代词性数形式；下方 Hanzi 式 1,200 格密集词墙，支持搜索、级别/主题/词性筛选、六种排列与字母定位、Tab/方向键切词和生词本。","symbol":"法语","url":"./pages/francais-atlas/法语入门展板_v1.0.0.html","date":"2026-12-27 14:46","source":"D:\\Workspace\\Francais"},{"id":"hanzi-atlas","title":"说文解字 · 汉字图谱","desc":"收录 10803 字，完整覆盖《通用规范汉字表》8105 字；上部展示字源、本义与现代义、古字形、简繁对照及谨慎推理，下部列铺全字缩略图，支持拼音、部件、分级与范围交集筛选。","symbol":"字谱","url":"./pages/hanzi-atlas/","date":"2026-12-27 14:49","source":"D:/Workspace/HanZi"},{"id":"lang-tool-matrix","title":"语言 × 职能工具正交表","desc":"16 种主流语言在 8 类开发职能 + 运行时依赖 + Windows/macOS/Linux/FreeRTOS 四大目标平台上的对照；147 个工具按官方内置/官方生态/第三方三档标注；支持语言聚焦、运行时筛选、平台支持筛选、搜索、列高亮与复制。","symbol":"工具链","url":"./pages/lang-tool-matrix/language-toolchain-matrix_1.html","date":"2026-12-27 14:49","source":"D:/Workspace/Rust"},{"id":"embedded-comm","title":"嵌入式常用通信","desc":"串口、I2C/SPI、JTAG/SWD、minicom、X/Y/ZMODEM、存储与引脚复用笔记","symbol":"嵌入","url":"./pages/embedded-comm/","date":"2026-12-27 14:49","source":"D:/Workspace/Embedded/embedded-comm"},{"id":"cryptography-tree","title":"密码学知识全景","desc":"14章互动知识树：一图看懂、卡片化要点、状态徽章、对照表与4个实时实验","symbol":"Crypto","url":"./pages/cryptography-tree/","date":"2026-12-27 14:49","source":"D:/Workspace/Encrypt"},{"id":"git-guide","title":"Git 主流操作命令行指南","desc":"Git 命令行参考手册：命令一览（按用途分类 178 条）、场景对比与选型、配置别名、gitignore、流转全景图；含导航 / 搜索 / 一键复制 / 暗色模式。","symbol":"git","url":"./pages/git-guide/git-guide.html","date":"2026-12-27 14:49","source":"D:/Workspace/Git"},{"id":"linux-knowledge-map","title":"Linux 使用知识图谱","desc":"9 大领域 47 个知识点 + 6 个排障剧本，可搜索、复制命令、记录掌握进度","symbol":"Linux","url":"./pages/linux-knowledge-map/","date":"2026-12-27 14:49","source":"D:/Workspace/LinuxUser/linux-knowledge-map"},{"id":"mcu-graph","title":"MCU 知识图谱","desc":"94 节点 / 187 边 · 八大维度交互式技术图谱","symbol":"MCU","url":"./pages/mcu-graph/MCU知识图谱_1.html","date":"2026-12-27 14:49","source":"D:/Workspace/MCU"},{"id":"compiler-knowledge-map","title":"编译原理知识图谱","desc":"编译器流水线 49 个知识点，含前置依赖、进度追踪与学习笔记","symbol":"编译","url":"./pages/compiler-knowledge-map/","date":"2026-12-27 14:49","source":"D:/Workspace/compiler/publish/compiler-knowledge-map"},{"id":"llm-tech-guide","title":"大模型技术系统学习指南","desc":"Transformer原理、MHA/GQA/MLA、MoE、训练与对齐、推理工程、各家创新点","symbol":"LLM","url":"./pages/llm-tech-guide/llm-tech-guide.html","date":"2026-12-27 14:49","source":"D:/Workspace/Transformer"},{"id":"linux-trio","title":"Linux 文本三剑客语法速查","desc":"grep / sed / awk 常用语法手册，带导航、搜索与一键复制","symbol":"grep","url":"./pages/linux-trio/linux-text-trio-cheatsheet.html","date":"2026-12-27 14:49","source":"D:/Workspace/AwkSed"},{"id":"package-managers","title":"包管理器命令速查手册","desc":"8 组工具 × 9 类动作 · 294 条命令，带导航 / 搜索 / 一键复制","symbol":"pkg","url":"./pages/package-managers/package-managers-cheatsheet.html","date":"2026-12-27 14:49","source":"D:/Workspace/Package/outputs"}]</script>
 <script>
 (function () {
   'use strict';
@@ -300,6 +303,8 @@ footer kbd{margin:0 2px}
 
   /* 领域按顺序匹配 id + 标题，命中即停 */
   var CATS = [
+    { key: 'samanea-fw',     name: 'Samanea框架', re: /Samanea\s*公共库|公共库依赖|pv-?dev|文件变更热力|VU\s*命令|公共函数调用工作台|samanea-vu-commands|samanea-func-workbench|lib-script-deps|pvdev-file-stats/i },
+    { key: 'samanea-script', name: 'Samanea脚本', re: /Samanea|日志导出|FW\s*激活|Label\s*持久|xfersize|功耗检测|run#|FailCount|OPN\s*处理全链路|新增\s*OPN|opn-pipeline|new-opn-support/i },
     { key: 'storage', name: '存储', re: /ssd|nvme|nand|fio|disk|flash|硬盘|闪存|存储/i },
     { key: 'tools',   name: '工具', re: /git|package|cheatsheet|速查|包管理|命令/i },
     { key: 'lang',    name: '语言', re: /hanzi|francais|汉字|字谱|法语/i },
@@ -453,7 +458,11 @@ footer kbd{margin:0 2px}
 
   /* ---------- 领域筛选 ---------- */
   function renderChips() {
+    var pinCount = items.filter(function (it) { return pins.indexOf(it.id) >= 0; }).length;
     var html = '<button class="chip" type="button" data-cat="all" aria-pressed="' + (state.cat === 'all') + '">全部<em>' + items.length + '</em></button>';
+    if (pinCount) {
+      html += '<button class="chip chip-pin" type="button" data-cat="pinned" aria-pressed="' + (state.cat === 'pinned') + '"><i></i>置顶<em>' + pinCount + '</em></button>';
+    }
     state.groupOrder.forEach(function (k) {
       var c = CAT_BY_KEY[k];
       var n = items.filter(function (it) { return it.cat === c; }).length;
@@ -516,7 +525,9 @@ footer kbd{margin:0 2px}
   function render() {
     var toks = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var list = items.filter(function (it) {
-      if (state.cat !== 'all' && it.cat.key !== state.cat) return false;
+      if (state.cat === 'pinned') {
+        if (pins.indexOf(it.id) < 0) return false;
+      } else if (state.cat !== 'all' && it.cat.key !== state.cat) return false;
       if (!toks.length) return true;
       var hay = (it.title + ' ' + it.desc + ' ' + it.id + ' ' + it.sym + ' ' + it.cat.name).toLowerCase();
       return toks.every(function (t) { return hay.indexOf(t) >= 0; });
@@ -536,7 +547,7 @@ footer kbd{margin:0 2px}
 
     if (!list.length) {
       $main.innerHTML = '<div class="empty"><b>∅</b>' +
-        (state.q ? '没有匹配「' + esc(state.q) + '」的条目' : '这个领域还没有内容') + '</div>';
+        (state.q ? '没有匹配「' + esc(state.q) + '」的条目' : (state.cat === 'pinned' ? '还没有置顶条目' : '这个领域还没有内容')) + '</div>';
       syncResetOrder();
       return;
     }
@@ -649,6 +660,8 @@ footer kbd{margin:0 2px}
       var i = pins.indexOf(id);
       if (i >= 0) pins.splice(i, 1); else pins.push(id);
       store('lh_pins', JSON.stringify(pins));
+      if (!pins.length && state.cat === 'pinned') state.cat = 'all';
+      renderChips();
       render();
       toast(i >= 0 ? '已取消置顶' : '已置顶「' + it.title + '」');
     } else if (act === 'vers') {
@@ -681,7 +694,7 @@ footer kbd{margin:0 2px}
   function chipDropAt(x, y) {
     var bar = $chips.getBoundingClientRect();
     if (y < bar.top - 40 || y > bar.bottom + 40) return null;
-    var chips = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"])'))
+    var chips = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"]):not([data-cat="pinned"])'))
       .filter(function (b) { return b.getAttribute('data-cat') !== drag.key; });
     if (!chips.length) return null;
     /* 目标胶囊左半=插到其前，右半或紧邻右侧缝隙=插到其后；前后都给红色外边框 */
@@ -694,7 +707,7 @@ footer kbd{margin:0 2px}
     return { el: chips[chips.length - 1], after: true };
   }
   function chipOrderWith(d, spot) {
-    var visible = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"])'))
+    var visible = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"]):not([data-cat="pinned"])'))
       .map(function (b) { return b.getAttribute('data-cat'); })
       .filter(function (k) { return k !== d.key; });
     var pos = visible.indexOf(spot.el.getAttribute('data-cat'));
@@ -838,7 +851,7 @@ footer kbd{margin:0 2px}
     };
     drag = d;
     if (mode === 'chip') {
-      d.chipOrder = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"])'))
+      d.chipOrder = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"]):not([data-cat="pinned"])'))
         .map(function (b) { return b.getAttribute('data-cat'); });
     }
     d.srcRect = d.el ? d.el.getBoundingClientRect() : null;
@@ -867,7 +880,7 @@ footer kbd{margin:0 2px}
   }
   $chips.addEventListener('pointerdown', function (e) {
     if (e.button !== 0) return;
-    var b = e.target.closest ? e.target.closest('.chip[data-cat]:not([data-cat="all"])') : null;
+    var b = e.target.closest ? e.target.closest('.chip[data-cat]:not([data-cat="all"]):not([data-cat="pinned"])') : null;
     if (!b) return;
     var k = b.getAttribute('data-cat');
     beginDrag('chip', e, { key: k, label: CAT_BY_KEY[k].name, el: b });
