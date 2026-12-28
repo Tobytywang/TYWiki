@@ -23,10 +23,11 @@ function Show-Help {
 
 核对「本机 Web 根」与「<TYWIKI>/sites/pages」的页面差异，输出分类数量账：
   一致 / 仅元数据差异 / 本机新 / 仓库新 / 冲突 / 无基线差异 / 仅本机(未归档) / 仅仓库(本机缺失)
-「仅本机(未归档)」按设计为本地私有页（不上归档），不计入差异，不影响返回码。
+「本机新 / 仓库新 / 仅本机 / 仅仓库」是正常的待同步状态（类似 git 本地未推送/未拉取），不计异常；
+只有「冲突」「仅元数据差异」或门户指纹过期才让返回码为 1。
 
 动作（默认只读核对，不写任何页面）:
-  -Check         只读核对（默认）。输出分类数量账、清单与两份门户指纹状态；全部一致返回 0，否则 1。
+  -Check         只读核对（默认）。输出分类数量账、清单与两份门户指纹状态；有冲突/仅元数据差异或门户过期返回 1，否则 0。
   -InitBaseline  写机器级基线 %LOCALAPPDATA%\local-html-preview\pages-state.json（记录每页两侧内容/元数据哈希），不改页面。
   -Push          把「本机新」页面推送到仓库：仅当本机 .meta.json 的 source 存在且与 sourceHash 一致时，调用
                  publish-repo.ps1 -Path <source>；其余列入「需人工处理」。推送后刷新基线。
@@ -414,15 +415,16 @@ try {
   Write-Host ""
   Write-Host "门户指纹: $($pLocal.Label) $($pLocal.State)（$($pLocal.Detail)） | $($pRepo.Label) $($pRepo.State)（$($pRepo.Detail)）" -ForegroundColor $(if ($pLocal.State -eq '一致' -and $pRepo.State -eq '一致') { 'Green' } else { 'Yellow' })
 
-  $diffCount = $total - $cats.same.Count - $cats.onlyLocal.Count
+  $attention = $cats.conflict.Count + $cats.metaOnly.Count
   $portalOk = ($pLocal.State -eq '一致' -and $pRepo.State -eq '一致')
-  if ($diffCount -eq 0 -and $portalOk) {
+  $pending = "本机新 $($cats.localNew.Count) / 仓库新 $($cats.repoNew.Count) / 仅本机 $($cats.onlyLocal.Count) / 仅仓库 $($cats.onlyRepo.Count)"
+  if ($attention -eq 0 -and $portalOk) {
     Write-Host ""
-    Write-Host "核对结果: 一致 $($cats.same.Count) 项；仅本机 $($cats.onlyLocal.Count) 项按设计未归档（不计入差异）；门户指纹一致。" -ForegroundColor Green
+    Write-Host "核对结果: 无冲突、无元数据差异，门户指纹一致。待同步状态（正常，不计异常）: $pending" -ForegroundColor Green
     exit 0
   }
   Write-Host ""
-  Write-Host "核对结果: 需关注差异 $diffCount 项（不含按设计未归档的仅本机 $($cats.onlyLocal.Count) 项）；门户指纹 $(if ($portalOk) { '一致' } else { '有过期' })。（只读，未修改任何文件）" -ForegroundColor Yellow
+  Write-Host "核对结果: 需关注 $attention 项（冲突 $($cats.conflict.Count) + 仅元数据 $($cats.metaOnly.Count)）；门户指纹 $(if ($portalOk) { '一致' } else { '有过期' })。待同步状态（正常）: $pending（只读，未修改任何文件）" -ForegroundColor Yellow
   exit 1
 } finally {
   if ($locked) { Remove-PreviewLock $lockPath }
