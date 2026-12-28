@@ -83,10 +83,8 @@ h1 sup{font:600 .24em/1 var(--mono);letter-spacing:0;color:var(--accent);vertica
 .chip.dragging{opacity:.45}
 .chip.drop-before{box-shadow:-5px 0 0 -1px var(--accent)}
 .chip.drop-after{box-shadow:5px 0 0 -1px var(--accent)}
-.chip.drop-target{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px}
-.chip-drag-ghost,.card-drag-ghost{position:fixed;z-index:80;pointer-events:none;background:var(--card);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18)}
-.chip-drag-ghost{height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--ink);border-radius:999px;font:600 12.5px/1 var(--font)}
-.card-drag-ghost{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 12px;border:1px solid var(--ink);border-radius:5px;font:600 12.5px/1.3 var(--font)}
+.chip-drag-ghost{position:fixed;z-index:80;pointer-events:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--ink);border-radius:999px;font:600 12.5px/1 var(--font);background:var(--card);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.card-drag-follow{position:fixed;z-index:90;pointer-events:none;margin:0;opacity:.96;box-shadow:0 14px 36px rgba(0,0,0,.22),inset 0 3px 0 var(--c);transition:none}
 .tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex:1 1 380px;justify-content:flex-end}
 .search{position:relative;flex:1 1 220px;max-width:380px}
 .search input{width:100%;height:32px;padding:0 40px 0 32px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px}
@@ -228,7 +226,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 12:52:53</span>
+      <span class="mast-gen">生成于 2026-12-28 12:56:33</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -667,7 +665,7 @@ footer kbd{margin:0 2px}
     $resetOrder.hidden = !store('lh_groupOrder') && !store('lh_itemOrder');
   }
   function clearDrop() {
-    if (drag && drag.dropEl) drag.dropEl.classList.remove('drop-before', 'drop-after', 'drop-target');
+    if (drag && drag.dropEl) drag.dropEl.classList.remove('drop-before', 'drop-after');
     if (drag) { drag.dropEl = null; drag.dropAfter = false; }
   }
   function showDrop(el, after) {
@@ -675,7 +673,6 @@ footer kbd{margin:0 2px}
     if (!el) return;
     drag.dropEl = el; drag.dropAfter = after;
     el.classList.add(after ? 'drop-after' : 'drop-before');
-    if (drag.mode === 'chip') el.classList.add('drop-target');
   }
   function chipDropAt(x, y) {
     var bar = $chips.getBoundingClientRect();
@@ -745,6 +742,7 @@ footer kbd{margin:0 2px}
     clearDrop();
     clearPreview(drag.sec);
     if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+    if (drag.dragCard && drag.dragCard.parentNode) drag.dragCard.parentNode.removeChild(drag.dragCard);
     if (drag.el) drag.el.classList.remove('dragging', 'drag-armed');
     document.removeEventListener('pointermove', onDragMove);
     document.removeEventListener('pointerup', onDragUp);
@@ -765,15 +763,21 @@ footer kbd{margin:0 2px}
       d.active = true;
       if (d.el) d.el.classList.add('dragging');
     }
-    if (!d.ghost) {
+    if (d.mode === 'chip' && !d.ghost) {
       d.ghost = document.createElement('div');
-      d.ghost.className = d.mode === 'chip' ? 'chip-drag-ghost' : 'card-drag-ghost';
+      d.ghost.className = 'chip-drag-ghost';
       d.ghost.textContent = d.label;
       document.body.appendChild(d.ghost);
     }
     e.preventDefault();
-    d.ghost.style.left = (e.clientX + 12) + 'px';
-    d.ghost.style.top = (e.clientY - 15) + 'px';
+    if (d.ghost) {
+      d.ghost.style.left = (e.clientX + 12) + 'px';
+      d.ghost.style.top = (e.clientY - 15) + 'px';
+    }
+    if (d.dragCard) {
+      d.dragCard.style.left = (e.clientX - d.offsetX) + 'px';
+      d.dragCard.style.top = (e.clientY - d.offsetY) + 'px';
+    }
     var spot = d.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(e.clientX, e.clientY);
     if (d.mode === 'chip') {
       showDrop(spot ? spot.el : null, spot ? spot.after : false);
@@ -842,17 +846,21 @@ footer kbd{margin:0 2px}
         return { id: c.getAttribute('data-id'), left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height };
       });
       d.previewIds = null;
-      /* 卡片需长按 350ms 才拿起，避免轻碰/点击卡片时瞬移 */
+      d.offsetX = d.srcRect ? d.startX - d.srcRect.left : 0;
+      d.offsetY = d.srcRect ? d.startY - d.srcRect.top : 0;
+      d.dragCard = null;
+      /* 卡片需长按 350ms 才拿起：整张卡片克隆跟随指针，源位留虚线占位 */
       d.timer = setTimeout(function () {
-        if (drag !== d || d.active) return;
+        if (drag !== d || d.active || !d.el) return;
         d.armed = true;
-        if (d.el) d.el.classList.add('drag-armed');
-        d.ghost = document.createElement('div');
-        d.ghost.className = 'card-drag-ghost';
-        d.ghost.textContent = d.label;
-        d.ghost.style.left = (d.lastX + 12) + 'px';
-        d.ghost.style.top = (d.lastY - 15) + 'px';
-        document.body.appendChild(d.ghost);
+        d.el.classList.add('drag-armed');
+        d.dragCard = d.el.cloneNode(true);
+        d.dragCard.classList.remove('dragging', 'drag-armed', 'drop-before', 'drop-after');
+        d.dragCard.classList.add('card-drag-follow');
+        d.dragCard.style.width = (d.srcRect ? d.srcRect.width : 260) + 'px';
+        d.dragCard.style.left = (d.lastX - d.offsetX) + 'px';
+        d.dragCard.style.top = (d.lastY - d.offsetY) + 'px';
+        document.body.appendChild(d.dragCard);
       }, 350);
     }
     document.addEventListener('pointermove', onDragMove, { passive: false });
