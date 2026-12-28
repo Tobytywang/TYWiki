@@ -845,7 +845,7 @@ footer kbd{margin:0 2px}
       d.groupIds = els.map(function (c) { return c.getAttribute('data-id'); });
       d.cardRects = els.map(function (c) {
         var r = c.getBoundingClientRect();
-        return { id: c.getAttribute('data-id'), left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height };
+        return { id: c.getAttribute('data-id'), left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
       });
       d.previewIds = null;
       d.scrollX = window.scrollX; d.scrollY = window.scrollY;
