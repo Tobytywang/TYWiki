@@ -84,7 +84,7 @@ h1 sup{font:600 .24em/1 var(--mono);letter-spacing:0;color:var(--accent);vertica
 .chip.drop-before{box-shadow:-5px 0 0 -1px var(--accent)}
 .chip.drop-after{box-shadow:5px 0 0 -1px var(--accent)}
 .chip.drop-target{border-color:var(--ink-2)}
-.chip-drag-ghost{position:fixed;z-index:80;pointer-events:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--ink);border-radius:999px;font:600 12.5px/1 var(--font);background:var(--card);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.chip.chip-drag-ghost{position:fixed;z-index:80;pointer-events:none;margin:0;opacity:.96;box-shadow:0 8px 24px rgba(0,0,0,.22);transition:none;cursor:grabbing}
 .el.card-drag-follow{position:fixed;z-index:200;pointer-events:none;margin:0;opacity:.96;box-shadow:0 14px 36px rgba(0,0,0,.22),inset 0 3px 0 var(--c);transition:none}
 .card-drop-line{position:fixed;z-index:210;pointer-events:none;background:var(--accent);border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
 .tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex:1 1 380px;justify-content:flex-end}
@@ -759,10 +759,11 @@ footer kbd{margin:0 2px}
       d.active = true;
       if (d.el) d.el.classList.add('dragging');
     }
-    if (d.mode === 'chip' && !d.ghost) {
-      d.ghost = document.createElement('div');
-      d.ghost.className = 'chip-drag-ghost';
-      d.ghost.textContent = d.label;
+    if (d.mode === 'chip' && !d.ghost && d.el) {
+      d.ghost = d.el.cloneNode(true);
+      d.ghost.classList.remove('dragging', 'drop-before', 'drop-after', 'drop-target');
+      d.ghost.classList.add('chip-drag-ghost');
+      d.ghost.style.width = (d.srcRect ? d.srcRect.width : 64) + 'px';
       document.body.appendChild(d.ghost);
     }
     if (d.mode === 'card' && !d.dragCard && d.el) {
@@ -774,8 +775,8 @@ footer kbd{margin:0 2px}
     }
     /* 长按拿起后，第一个 pointermove 起整卡 1:1 跟随指针，无阈值、不重排 */
     if (d.ghost) {
-      d.ghost.style.left = (e.clientX + 12) + 'px';
-      d.ghost.style.top = (e.clientY - 15) + 'px';
+      d.ghost.style.left = (e.clientX - d.offsetX) + 'px';
+      d.ghost.style.top = (e.clientY - d.offsetY) + 'px';
     }
     if (d.dragCard) {
       d.dragCard.style.left = (e.clientX - d.offsetX) + 'px';
@@ -837,6 +838,9 @@ footer kbd{margin:0 2px}
       dropEl: null, dropAfter: false, ghost: null, timer: null
     };
     drag = d;
+    d.srcRect = d.el ? d.el.getBoundingClientRect() : null;
+    d.offsetX = d.srcRect ? e.clientX - d.srcRect.left : 0;
+    d.offsetY = d.srcRect ? e.clientY - d.srcRect.top : 0;
     if (mode === 'card') {
       var sec = d.el ? d.el.closest('.sec[data-group="' + d.group + '"]') : null;
       d.sec = sec;
