@@ -7,6 +7,7 @@ param(
   [int]$Port = 0,
   [switch]$InstallStartup = $false,
   [switch]$ApplyConfig = $false,
+  [switch]$SkipLock = $false,
   [switch]$Help = $false
 )
 
@@ -14,7 +15,7 @@ param(
 
 function Show-Help {
   Write-Host @"
-用法: .\setup.ps1 [-Config <配置>] [-LocalRoot <本机Web根>] [-NginxDir <nginx目录>] [-Port <端口>] [-InstallStartup] [-ApplyConfig] [-h|-Help]
+用法: .\setup.ps1 [-Config <配置>] [-LocalRoot <本机Web根>] [-NginxDir <nginx目录>] [-Port <端口>] [-InstallStartup] [-ApplyConfig] [-SkipLock] [-h|-Help]
 
 在 Windows 上初始化本机私有 HTML 预览服务：依次探测端口 80 -> 8080 -> 8086（占用或
 无权限自动降级），生成独立 preview.nginx.conf 并把 root 指向本机 Web 根目录（默认
@@ -28,6 +29,7 @@ function Show-Help {
   -Port            可选。覆盖端口（也可用环境变量 PREVIEW_PORT）。
   -InstallStartup  可选。把生成的自启 VBS 安装到登录启动文件夹。
   -ApplyConfig     可选。把 server 片段 include 进 conf/nginx.conf（先备份原文件）。
+  -SkipLock        内部用：由 publish-local.ps1 已持 preview.lock 时传入；独立运行勿加。
   -h|-Help         显示本帮助。
 
 默认用独立配置启动，不改动主 conf/nginx.conf 与启动文件夹；
@@ -54,9 +56,6 @@ if (-not (Test-Path $HTML_ROOT)) {
   New-Item -ItemType Directory -Path $HTML_ROOT -Force | Out-Null
   Write-Host "已创建 Web 根目录: $HTML_ROOT"
 }
-if (-not (Test-Path $plat.PagesRoot)) {
-  New-Item -ItemType Directory -Path $plat.PagesRoot -Force | Out-Null
-}
 $forcedPort = if ($Port -gt 0) { $Port } elseif ($env:PREVIEW_PORT) { [int]$env:PREVIEW_PORT } else { 0 }
 $PORT = Select-PreviewPort -Candidates $plat.Candidates -Forced $forcedPort
 $STARTUP_VBS = $plat.StartupVbs
@@ -80,6 +79,27 @@ if (-not $NGINX_EXE -or -not (Test-Path $NGINX_EXE)) {
 $listeners = Get-NetTCPConnection -LocalPort $PORT -State Listen -ErrorAction SilentlyContinue
 if ($listeners) {
   Write-Host "提示: 端口 $PORT 已被监听，若非本预览服务，请用 -Port 换端口。" -ForegroundColor Yellow
+}
+
+$LOCK_PATH = Get-PreviewLockPath -Plat $plat -NginxDir $NGINX_DIR
+if (Test-PreviewHttp $PORT) {
+  if (-not (Test-PreviewIdentity -Port $PORT -ExpectedWebRoot $HTML_ROOT -ExpectedNginxDir $NGINX_DIR)) {
+    throw "端口 $PORT 已有非本 skill 的 HTTP 服务，已停止以免覆盖其配置；请换端口或关闭占用进程。"
+  }
+  Write-Host "端口 $PORT 已存在同源预览服务，跳过重写配置。" -ForegroundColor Green
+  Write-PreviewIdentity -WebRoot $HTML_ROOT -NginxDir $NGINX_DIR -ConfPath $PREVIEW_CONF -Port $PORT | Out-Null
+  exit 0
+}
+if (-not $SkipLock) { New-PreviewLock $LOCK_PATH | Out-Null }
+try {
+# 拿锁后复查，防止等待期间其他 agent 已启动服务
+if (Test-PreviewHttp $PORT) {
+  if (-not (Test-PreviewIdentity -Port $PORT -ExpectedWebRoot $HTML_ROOT -ExpectedNginxDir $NGINX_DIR)) {
+    throw "端口 $PORT 已有非本 skill 的 HTTP 服务，已停止以免覆盖其配置。"
+  }
+  Write-Host "端口 $PORT 已存在同源预览服务，跳过重写配置。" -ForegroundColor Green
+  Write-PreviewIdentity -WebRoot $HTML_ROOT -NginxDir $NGINX_DIR -ConfPath $PREVIEW_CONF -Port $PORT | Out-Null
+  exit 0
 }
 
 # 生成独立 server 片段，root 指向本机 Web 根（不改动主 nginx.conf）
@@ -164,9 +184,13 @@ if (-not $ok) {
   Start-Process -FilePath $NGINX_EXE -ArgumentList @("-p", $NGINX_PREFIX, "-c", "conf/preview.nginx.conf") -WindowStyle Hidden
   Start-Sleep -Seconds 2
 }
+Write-PreviewIdentity -WebRoot $HTML_ROOT -NginxDir $NGINX_DIR -ConfPath $PREVIEW_CONF -Port $PORT | Out-Null
 
 $build = Join-Path $SCRIPT_DIR "build_index.ps1"
 if (Test-Path $build) { & $build -Scope local -LocalRoot $HTML_ROOT -Config $cfgPath -Port $PORT | Out-Null }
+} finally {
+  if (-not $SkipLock) { Remove-PreviewLock $LOCK_PATH }
+}
 
 try {
   $wc = New-Object System.Net.WebClient

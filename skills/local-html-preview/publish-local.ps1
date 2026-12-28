@@ -28,7 +28,7 @@ function Show-Help {
 
 将工作区成品发布到本机 Web 根（默认 <nginx目录>/html），刷新本机门户索引。
 仅本机可见，不写入 TYWiki 仓库，不与 publish-repo.ps1 共享落点。
-不需要管理员/sudo；端口依次探测 80、8080、8086；缺 nginx 时只提示自行安装，不代装。
+不需要管理员/sudo；只复用有同源身份的预览服务，否则按 80、8080、8086 顺序选空闲端口；缺 nginx 时只提示自行安装，不代装。
 
 参数:
   -Path          必填。要发布的 HTML 文件或目录路径。
@@ -38,7 +38,7 @@ function Show-Help {
   -Symbol        可选。卡片大号简称，本机门户内唯一；不填则沿用旧值或由主页推断。
   -Source        可选。源工作区路径，写入 .meta.json 便于后续决定是否入库；默认同 -Path。
   -LocalRoot     可选。本机 Web 根目录；默认环境变量 NGINX_LOCAL_ROOT > config.json 的 windows/macos.localWebRoot。
-  -Port          可选。强制指定端口；默认按 config.json 的 portCandidates 依次探测。
+  -Port          可选。最高优先级端口；已有非同源服务时报错。默认优先复用同源服务，否则按 config.json 的 portCandidates 依次探测空闲端口。
   -Config        可选。配置文件路径，默认同目录 config.json。
   -Open          可选。发布后自动打开默认浏览器访问。
   -Help|-h       显示本帮助。
@@ -78,63 +78,96 @@ if (-not $NGINX_DIR -or -not (Test-Path $NGINX_EXE)) {
   exit 1
 }
 
+$LOCK_PATH = Get-PreviewLockPath -Plat $plat -NginxDir $NGINX_DIR
 $forcedPort = if ($Port -gt 0) { $Port } elseif ($env:PREVIEW_PORT) { [int]$env:PREVIEW_PORT } else { 0 }
 $configuredPort = Get-PreviewPortFromConf $plat.PreviewConf
-$PORT = if ($configuredPort -gt 0 -and (Test-PreviewHttp $configuredPort)) { $configuredPort }
-        else { Select-PreviewPort -Candidates $plat.Candidates -Forced $forcedPort }
-$BASE_URL = Get-PreviewBaseUrl $PORT
 
-if (-not (Test-PreviewHttp $PORT)) {
-  Write-Host "端口 $PORT 无预览服务，启动独立 nginx 实例..." -ForegroundColor Yellow
-  $setup = Join-Path $SCRIPT_DIR "setup.ps1"
-  if (-not (Test-Path $setup)) {
-    Write-Host "错误: 找不到 $setup" -ForegroundColor Red
-    exit 1
+New-PreviewLock $LOCK_PATH | Out-Null
+try {
+  # 端口选择：-Port > PREVIEW_PORT > 同源 conf 端口 > 同源候选端口 > 空闲候选端口；非同源一律跳过
+  $PORT = 0
+  $needSetup = $false
+  if ($forcedPort -gt 0) {
+    if (Test-PreviewIdentity -Port $forcedPort -ExpectedWebRoot $LOCAL_ROOT -ExpectedNginxDir $NGINX_DIR) {
+      $PORT = $forcedPort
+    } elseif (Test-PreviewPort $forcedPort) {
+      $PORT = $forcedPort
+      $needSetup = $true
+    } else {
+      throw "指定端口 $forcedPort 被占用且不是本 skill 的预览服务（身份校验未通过）；请关闭占用进程或换端口。"
+    }
+  } elseif ($configuredPort -gt 0 -and (Test-PreviewIdentity -Port $configuredPort -ExpectedWebRoot $LOCAL_ROOT -ExpectedNginxDir $NGINX_DIR)) {
+    $PORT = $configuredPort
+  } else {
+    $firstFree = 0
+    foreach ($p in $plat.Candidates) {
+      if (Test-PreviewIdentity -Port $p -ExpectedWebRoot $LOCAL_ROOT -ExpectedNginxDir $NGINX_DIR) { $PORT = $p; break }
+      if (-not $firstFree -and (Test-PreviewPort $p)) { $firstFree = $p }
+    }
+    if ($PORT -eq 0 -and $firstFree -gt 0) { $PORT = $firstFree; $needSetup = $true }
+    if ($PORT -eq 0) { throw "候选端口 $($plat.Candidates -join ', ') 均被非本 skill 服务占用或不可用；请关闭占用进程或用 -Port 指定。" }
   }
-  & $setup -Config $cfg.Path -LocalRoot $LOCAL_ROOT -NginxDir $NGINX_DIR -Port $PORT | Out-Null
-}
+  $BASE_URL = Get-PreviewBaseUrl $PORT
 
-if (-not (Test-Path $LOCAL_ROOT)) {
-  New-Item -ItemType Directory -Path $LOCAL_ROOT -Force | Out-Null
-}
-$destDir = Join-Path $LOCAL_ROOT $Name
-$metaPath = Join-Path $destDir ".meta.json"
-$old = $null
-if (Test-Path $metaPath) {
-  try { $old = Get-Content $metaPath -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
-}
-if (Test-Path $destDir) { Remove-Item $destDir -Recurse -Force }
-New-Item -ItemType Directory -Path $destDir -Force | Out-Null
-
-$item = Get-Item $srcAbs
-if ($item.PSIsContainer) {
-  Copy-Item -Path "$srcAbs\*" -Destination $destDir -Recurse -Force
-  $relUrl = "./" + $Name + "/"
-  if (-not (Test-Path (Join-Path $destDir "index.html"))) {
-    Write-Host "提示: 目录内未发现 index.html，直接访问根路径可能 404。" -ForegroundColor Yellow
+  if ($needSetup) {
+    Write-Host "端口 $PORT 无同源预览服务，启动独立 nginx 实例..." -ForegroundColor Yellow
+    if ($plat.IsWindows) {
+      $setup = Join-Path $SCRIPT_DIR "setup.ps1"
+      if (-not (Test-Path $setup)) { throw "找不到 $setup" }
+      & $setup -Config $cfg.Path -LocalRoot $LOCAL_ROOT -NginxDir $NGINX_DIR -Port $PORT -SkipLock | Out-Null
+    } else {
+      $setup = Join-Path $SCRIPT_DIR "setup.sh"
+      if (-not (Test-Path $setup)) { throw "找不到 $setup" }
+      $prefix = if ($env:NGINX_DIR) { $env:NGINX_DIR } elseif ($cfg.Data.macos -and $cfg.Data.macos.nginxPrefix) { $cfg.Data.macos.nginxPrefix } else { "/opt/homebrew" }
+      & bash $setup --config "$($cfg.Path)" --prefix "$prefix" --local-root "$LOCAL_ROOT" -p "$PORT" --no-lock | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "setup.sh 启动失败（退出码 $LASTEXITCODE）" }
+    }
   }
-} else {
-  Copy-Item -Path $srcAbs -Destination $destDir -Force
-  $relUrl = "./" + $Name + "/" + $item.Name
-}
-$localUrl = $BASE_URL + $relUrl.Substring(1)
 
-$created = (Get-Date).ToString("o")
-if ($old -and $old.created) { $created = $old.created }
-if (-not $Symbol -and $old -and $old.symbol) { $Symbol = $old.symbol }
-$meta = [ordered]@{
-  title       = if ($Title) { $Title } else { $Name }
-  description = if ($Description) { $Description } else { "" }
-  symbol      = $Symbol
-  created     = $created
-  updated     = (Get-Date).ToString("o")
-  source      = $sourceAbs
-  sourceHash  = $sourceHash
-}
-[System.IO.File]::WriteAllText($metaPath, ($meta | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding $false))
+  if (-not (Test-Path $LOCAL_ROOT)) {
+    New-Item -ItemType Directory -Path $LOCAL_ROOT -Force | Out-Null
+  }
+  $destDir = Join-Path $LOCAL_ROOT $Name
+  $metaPath = Join-Path $destDir ".meta.json"
+  $old = $null
+  if (Test-Path $metaPath) {
+    try { $old = Get-Content $metaPath -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+  }
+  if (Test-Path $destDir) { Remove-Item $destDir -Recurse -Force }
+  New-Item -ItemType Directory -Path $destDir -Force | Out-Null
 
-$build = Join-Path $SCRIPT_DIR "build_index.ps1"
-if (Test-Path $build) { & $build -Scope local -LocalRoot $LOCAL_ROOT -Config $cfg.Path | Out-Null }
+  $item = Get-Item $srcAbs
+  if ($item.PSIsContainer) {
+    Copy-Item -Path "$srcAbs\*" -Destination $destDir -Recurse -Force
+    $relUrl = "./" + $Name + "/"
+    if (-not (Test-Path (Join-Path $destDir "index.html"))) {
+      Write-Host "提示: 目录内未发现 index.html，直接访问根路径可能 404。" -ForegroundColor Yellow
+    }
+  } else {
+    Copy-Item -Path $srcAbs -Destination $destDir -Force
+    $relUrl = "./" + $Name + "/" + $item.Name
+  }
+  $localUrl = $BASE_URL + $relUrl.Substring(1)
+
+  $created = (Get-Date).ToString("o")
+  if ($old -and $old.created) { $created = $old.created }
+  if (-not $Symbol -and $old -and $old.symbol) { $Symbol = $old.symbol }
+  $meta = [ordered]@{
+    title       = if ($Title) { $Title } else { $Name }
+    description = if ($Description) { $Description } else { "" }
+    symbol      = $Symbol
+    created     = $created
+    updated     = (Get-Date).ToString("o")
+    source      = $sourceAbs
+    sourceHash  = $sourceHash
+  }
+  [System.IO.File]::WriteAllText($metaPath, ($meta | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding $false))
+
+  $build = Join-Path $SCRIPT_DIR "build_index.ps1"
+  if (Test-Path $build) { & $build -Scope local -LocalRoot $LOCAL_ROOT -Config $cfg.Path | Out-Null }
+} finally {
+  Remove-PreviewLock $LOCK_PATH
+}
 
 Write-Host "本机发布成功!" -ForegroundColor Green
 Write-Host "本机成品: $destDir"

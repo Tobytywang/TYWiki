@@ -107,15 +107,16 @@ function Get-PreviewPlatform {
 
 function Test-PreviewPort {
   param([int]$Port)
-  $listener = $null
+  if (Test-PreviewHttp $Port) { return $false }
   try {
-    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $Port)
-    $listener.Start()
+    # Windows 上仅试绑 Any 可能与既有监听共存，需再验证 Loopback 可绑定
+    foreach ($addr in @([System.Net.IPAddress]::Any, [System.Net.IPAddress]::Loopback)) {
+      $listener = [System.Net.Sockets.TcpListener]::new($addr, $Port)
+      try { $listener.Start() } finally { $listener.Stop() }
+    }
     return $true
   } catch {
     return $false
-  } finally {
-    if ($listener) { $listener.Stop() }
   }
 }
 
@@ -123,6 +124,7 @@ function Test-PreviewHttp {
   param([int]$Port)
   try {
     $wc = New-Object System.Net.WebClient
+    $wc.Proxy = $null
     $null = $wc.DownloadString("http://127.0.0.1:$Port/")
     return $true
   } catch { return $false }
@@ -154,4 +156,96 @@ function Get-PreviewPortFromConf {
 function Get-PreviewBaseUrl {
   param([int]$Port)
   return "http://localhost" + $(if ($Port -ne 80) { ":$Port" } else { "" })
+}
+
+function New-PreviewLock {
+  param([string]$LockPath, [int]$TimeoutSec = 10)
+  if (-not $LockPath) { throw "锁路径为空" }
+  $parent = Split-Path -Parent $LockPath
+  if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+  $deadline = (Get-Date).AddSeconds($TimeoutSec)
+  while ($true) {
+    $got = New-Item -ItemType Directory -Path $LockPath -ErrorAction SilentlyContinue
+    if ($got) {
+      $owner = @{ pid = $PID; createdAt = (Get-Date).ToString("o") } | ConvertTo-Json -Compress
+      [System.IO.File]::WriteAllText((Join-Path $LockPath "owner.json"), $owner, (New-Object System.Text.UTF8Encoding $false))
+      return $true
+    }
+    try {
+      $ownerPath = Join-Path $LockPath "owner.json"
+      if (Test-Path $ownerPath) {
+        $created = [datetime]((Get-Content $ownerPath -Raw -Encoding UTF8 | ConvertFrom-Json).createdAt)
+        if (((Get-Date) - $created).TotalSeconds -gt 60) { Remove-Item $LockPath -Recurse -Force -ErrorAction SilentlyContinue }
+      }
+    } catch { }
+    if ((Get-Date) -ge $deadline) { throw "获取预览锁超时: $LockPath" }
+    Start-Sleep -Milliseconds 200
+  }
+}
+
+function Remove-PreviewLock {
+  param([string]$LockPath)
+  if ($LockPath -and (Test-Path $LockPath)) { Remove-Item $LockPath -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+function Get-PreviewLockPath {
+  param($Plat, [string]$NginxDir = "")
+  $base = if ($NginxDir) {
+    if ($Plat.IsWindows) { Join-Path $NginxDir "logs" } else { Join-Path ($NginxDir -replace '\\', '/').TrimEnd('/') "var/log" }
+  } elseif ($Plat.IsWindows) {
+    Join-Path $Plat.NginxDir "logs"
+  } else {
+    Join-Path ($Plat.Prefix.TrimEnd('/')) "var/log"
+  }
+  return Join-Path $base "preview.lock"
+}
+
+function Normalize-PreviewPath {
+  param([string]$Path)
+  if (-not $Path) { return "" }
+  try { $full = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path } catch { $full = $Path }
+  return ($full -replace '\\', '/').TrimEnd('/')
+}
+
+function Write-PreviewIdentity {
+  param([string]$WebRoot, [string]$NginxDir, [string]$ConfPath, [int]$Port)
+  if (-not $WebRoot) { return "" }
+  if (-not (Test-Path $WebRoot)) { New-Item -ItemType Directory -Path $WebRoot -Force | Out-Null }
+  $identPath = Join-Path $WebRoot "preview-identity.json"
+  $prev = $null
+  if (Test-Path $identPath) {
+    try { $prev = Get-Content $identPath -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+  }
+  $instanceId = if ($prev -and $prev.instanceId) { $prev.instanceId } else { [guid]::NewGuid().ToString("N") }
+  $createdAt = if ($prev -and $prev.createdAt) { $prev.createdAt } else { (Get-Date).ToString("o") }
+  $obj = [ordered]@{
+    skill      = "local-html-preview"
+    webRoot    = Normalize-PreviewPath $WebRoot
+    nginxDir   = Normalize-PreviewPath $NginxDir
+    conf       = Normalize-PreviewPath $ConfPath
+    port       = $Port
+    instanceId = $instanceId
+    createdAt  = $createdAt
+  }
+  [System.IO.File]::WriteAllText($identPath, ($obj | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding $false))
+  return $identPath
+}
+
+function Test-PreviewIdentity {
+  param([int]$Port, [string]$ExpectedWebRoot, [string]$ExpectedNginxDir = "")
+  if ($Port -le 0 -or -not $ExpectedWebRoot) { return $false }
+  try {
+    $wc = New-Object System.Net.WebClient
+    $wc.Proxy = $null
+    $wc.CachePolicy = New-Object System.Net.Cache.RequestCachePolicy([System.Net.Cache.RequestCacheLevel]::NoCacheNoStore)
+    $raw = $wc.DownloadString("http://127.0.0.1:$Port/preview-identity.json?t=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())")
+    $id = $raw | ConvertFrom-Json
+    if ($id.skill -ne "local-html-preview") { return $false }
+    if ($id.port -and [int]$id.port -ne $Port) { return $false }
+    if ([string]::Compare((Normalize-PreviewPath $id.webRoot), (Normalize-PreviewPath $ExpectedWebRoot), $true) -ne 0) { return $false }
+    if ($ExpectedNginxDir -and $id.nginxDir) {
+      if ([string]::Compare((Normalize-PreviewPath $id.nginxDir), (Normalize-PreviewPath $ExpectedNginxDir), $true) -ne 0) { return $false }
+    }
+    return $true
+  } catch { return $false }
 }

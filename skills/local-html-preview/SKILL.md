@@ -25,25 +25,28 @@ description: 将任意工作区的 HTML 成品分两个独立阶段发布：发�
 | 分发层 | 本机 nginx 服务本机预览层；GitHub Pages / 静态站服务 `<TYWIKI>/sites/` | 由 `setup` 与静态托管分别读取 | 否 |
 
 五条硬约束（不得违反）：
-1. **落点隔离**：`publish-local.ps1` 只写本机 Web 根，不碰 `<TYWIKI>`；`publish-repo.ps1` 只写 `<TYWIKI>/sites/`，不碰本机 Web 根。两份门户完全独立。
+1. **落点隔离**：`publish-local.ps1` 只写本机 Web 根，不碰 `<TYWIKI>`；`publish-repo.ps1` 只写 `<TYWIKI>/sites/`，不碰本机 Web 根。两份门户完全独立。唯一允许的跨向操作是 `import-repo.ps1` 从 `<TYWIKI>/sites/pages/` 单向回填 `<本机Web根>`；local 侧脚本不得以任何形式写入 `<TYWIKI>`（包括创建 `sites/pages/` 目录），禁止反向写入仓库。
 2. **单向**：工作区 → 各自落点，禁止反向同步工作区，禁止直接在落点内改页面。
 3. **链接相对化**：本机门户链接 `./<名称>/...`，仓库门户链接 `./pages/<名称>/...`，都不含 `localhost`，各自在任意子路径下可用。
 4. **来源账**：仓库侧每次发布写 `.meta.json` 的 `source` / `sourceHash` 与 `sites/manifest.json`；本机侧只写 `.meta.json` 的 `source` / `sourceHash` 供日后决定是否入库。`publish-repo.ps1 -Check` 核对仓库来源账。
-5. **不自动 commit**：`publish-repo.ps1` 只打印 `git add` / `git commit` / `git push` 提示，提交内容由人决定。
+5. **只归档不提交**：`publish-repo.ps1` 只落盘成品与来源账，不启 web 服务、不探测端口、不 `git commit/push`；只打印待提交命令，提交内容由人决定。
 
 ## 路径与配置
-- 命令均相对**本 skill 目录**执行：`./publish-local.ps1`、`./publish-repo.ps1`、`./build_index.ps1`、`./setup.ps1`、`./setup.sh`、`./home.template.html`。
+- 命令均相对**本 skill 目录**执行：`./publish-local.ps1`、`./publish-repo.ps1`、`./import-repo.ps1`、`./sync-skill.ps1`、`./build_index.ps1`、`./setup.ps1`、`./setup.sh`、`./home.template.html`。
 - 唯一配置源是 `./config.json`：`portCandidates`（默认 `[80, 8080, 8086]`）、`groups`（默认组间顺序，元素为 `CATS` 的 key，未列出的 key 追加在末尾）、`siteDir`（`sites`）、`pagesDir`（`pages`）、`repoRoot`、`startupVbs`，以及 `windows.nginxDir` / `windows.localWebRoot` / `windows.startupFolder` 与 `macos.nginxPrefix` / `macos.localWebRoot` / `macos.launchAgent`。
 - 本机 Web 根覆盖优先级：命令行 `-LocalRoot` / `--local-root` > 环境变量 `NGINX_LOCAL_ROOT` > `config.json` 的 `windows.localWebRoot` / `macos.localWebRoot` > `<nginx目录>/html` 推导。
 - 仓库根解析优先级：`-Repo` / `--repo` > 环境变量 `TYWIKI_REPO` > `config.json` 的 `repoRoot` > skill 目录向上两级推导（`<repo>/skills/local-html-preview` → `<repo>`）。解析结果需包含 `.git` 或 `sites`。
-- nginx 路径覆盖优先级：命令行 > 环境变量 `NGINX_DIR` > `config.json`；端口覆盖优先级：命令行 > `PREVIEW_PORT` > 端口探测。`NGINX_DIR` 与仓库可在不同盘，不强行相对互指。
+- nginx 路径覆盖优先级：命令行 > 环境变量 `NGINX_DIR` > `config.json`；端口选择优先级：`-Port` > `PREVIEW_PORT` > 已存活同源实例（`preview.local.conf` 端口优先，再按候选顺序）> 空闲候选端口；非同源端口一律跳过，候选端口全被非同源服务占用则报错退出。`NGINX_DIR` 与仓库可在不同盘，不强行相对互指。
 
 ## 初始化（换机器必须先做）
 - **权限原则**：全程不需要 Windows 管理员或 macOS sudo；不安装软件，不默认改主 `nginx.conf`、启动文件夹或 LaunchAgents。
 - **缺少 nginx**：只提醒用户自行安装 nginx，并通过 `-NginxDir` / `--prefix`、环境变量 `NGINX_DIR` 或 `config.json` 提供路径；除非用户显式要求，不代为安装。
-- **端口选择**：依次尝试 `80 -> 8080 -> 8086`，占用或无绑定权限即降级（macOS 非 root 自动跳过 `<1024`），选定端口写入独立 `preview.local.conf`，其 `root` 指向本机 Web 根。
+- **端口选择**：优先复用有同源身份的预览服务（`preview.local.conf` 端口优先，再按 `80 -> 8080 -> 8086` 顺序），否则取第一个空闲候选端口并启动独立 nginx；非同源端口一律跳过，全被占用则报错（macOS 非 root 自动跳过 `<1024`）。选定端口写入独立 `preview.local.conf`，其 `root` 指向本机 Web 根。
 - **Windows**：`.\setup.ps1 [-LocalRoot <本机Web根>]` 生成独立 `conf/preview.nginx.conf` 并启动 nginx 独立实例；`-InstallStartup` / `-ApplyConfig` 为显式可选。
 - **macOS 假设**：nginx 由 Homebrew 安装（Apple Silicon `/opt/homebrew`、Intel `/usr/local`），Web 根默认 `<nginx前缀>/html`，`./setup.sh [--local-root <路径>]` 生成独立 `preview.nginx.conf` 并启动；`--install` / `--apply` 为显式可选；`./setup.sh -h` 看完整说明。
+- **自动分派与同源保护**：`publish-local.ps1` 按平台自动调用初始化脚本——Windows 调 `setup.ps1`，macOS 调 `setup.sh`（传 `--config` / `--prefix` / `--local-root` / `-p`）。两端共用 `<日志目录>/preview.lock` 原子目录锁与 `<本机Web根>/preview-identity.json` 身份文件（含 `skill` / `webRoot` / `nginxDir` / `conf` / `port` / `instanceId` / `createdAt`）；身份校验要求 `skill` / `webRoot` / `nginxDir` / `port` 一致，非同源端口一律跳过，不复用也不覆盖。从端口选择、初始化、拷成品、写 `.meta.json` 到重生成 `<本机Web根>/index.html`，全过程持同一把锁；调用初始化脚本时分别传 `-SkipLock` / `--no-lock` 避免重入，独立运行 `setup.ps1` / `setup.sh` 时仍自行拿锁。
+- **首次 git clone 部署顺序**：`git clone <TYWIKI仓库>` → `setx TYWIKI_REPO <仓库路径>`（三处副本统一配置源，三份 `config.json` 的 `repoRoot` 均留空）→ `.\setup.ps1`（起服务、写身份文件）→ 可选 `.\import-repo.ps1`（把 `<repo>/sites/pages/*` 单向回填 `<本机Web根>` 并重建本机门户；不启服务、不写仓库，同名默认按 `.meta.json` 的 `updated` 保留较新者，`-Force` 才覆盖，不改写 `.meta.json`）。
+- **多 agent 约定**：多个 agent 共用同一台 nginx、同一个本机 Web 根与同一套 `preview-identity.json` / `preview.lock`，靠 `-Name` 前缀区分落点（如 `workbuddy-<项目>` / `codex-<项目>`），不要为每个 agent 单独起 nginx 实例；skill 分发以 TYWiki 归档为唯一权威，唯二物理目标是 `~\.cc-switch\skills\local-html-preview`（由 cc-switch Junction 分发到 5 个 agent）与 `~\.agent\skills\local-html-preview`（`.workbuddy\skills\local-html-preview` 为指向它的 Junction）；禁止在目标内改配置或脚本，归档 commit 后运行 `./sync-skill.ps1` 单向全量镜像（不比时间戳、不做自动覆盖）。
 - 静态网站托管：GitHub Pages 选 `main` 分支 `/sites`，无需构建；仓库门户全为相对链接，放到任意静态网站子路径同样可用。
 
 ## 阶段 A：发布到本机（不进仓库）
@@ -57,7 +60,7 @@ macOS 装 PowerShell 7 时用 `pwsh -NoProfile -File "./publish-local.ps1" ...`�
 ```
 powershell -ExecutionPolicy Bypass -File "./publish-repo.ps1" -Path "<源路径>" -Name "<发布名>" [-Source "<源工作区>"] [-Title "<标题>"] [-Description "<描述>"] [-Symbol "<简称>"] [-Repo "<仓库>"] [-Config "<配置>"]
 ```
-脚本做：计算 `sourceHash` → 清理 `<repo>/sites/pages/<名称>/` → 拷入成品与全部依赖 → 写 `.meta.json` 与 `sites/manifest.json` → 重生成 `sites/index.html` → 输出相对链接与待提交命令。**不依赖本机 nginx，不写本机 Web 根，不自动 commit/push**；`git push` 后静态网站自动更新。
+脚本做：计算 `sourceHash` → 持 `<repo>/sites/.archive.lock`（已在 `.gitignore`）→ 清理 `<repo>/sites/pages/<名称>/` → 拷入成品与全部依赖 → 写 `.meta.json` 与 `sites/manifest.json` → 重生成 `sites/index.html` → 输出相对链接与待提交命令。**不启 web 服务、不探测端口、不写本机 Web 根，不自动 commit/push**；`git push` 后静态网站自动更新。
 
 检查源工作区是否已变更、需要重发：`./publish-repo.ps1 -Check`（只读，比对 `manifest.json` 中每个 `sourceHash`，输出「已变更 / 一致 / 源不存在 / 无来源记录」数量账）。跨机时源路径不存在的条目自动跳过。
 
@@ -92,7 +95,7 @@ powershell -ExecutionPolicy Bypass -File "./build_index.ps1" -Scope repo  [-Repo
 - **重复发布同名会覆盖更新**（先删后拷），URL 与入口保持不变。
 - 若本机 nginx 未运行，阶段 A 会按配置自动启动；Windows 自启 VBS 由 `setup.ps1` 生成，macOS launchd plist 由 `setup.sh` 生成。阶段 B 不依赖本机 nginx。
 - 本机若有系统代理（如 Cloudflare WARP），命令行 `curl localhost` 可能被拐走误报 502；验证用 `curl --noproxy '*' <BASE_URL>/`，浏览器访问通常 bypass 代理。
-- **编码坑（Windows PowerShell 5.1）**：五个 `.ps1` 脚本（`publish-local.ps1` / `publish-repo.ps1` / `build_index.ps1` / `setup.ps1` / `common.ps1`）含中文，均保存为 **UTF-8 BOM**，否则 5.1 按 GBK 读会报"表达式或语句中包含意外的标记 }""字符串缺少终止符"。改写脚本务必保留 BOM；`start-nginx.template.vbs` 与生成的 VBS 必须 **UTF-8 无 BOM**（WSH 不认 BOM）。`.meta.json`、`manifest.json`、`index.html` 统一 **UTF-8 无 BOM**。
+- **编码坑（Windows PowerShell 5.1）**：七个 `.ps1` 脚本（`publish-local.ps1` / `publish-repo.ps1` / `import-repo.ps1` / `sync-skill.ps1` / `build_index.ps1` / `setup.ps1` / `common.ps1`）含中文，均保存为 **UTF-8 BOM**，否则 5.1 按 GBK 读会报"表达式或语句中包含意外的标记 }""字符串缺少终止符"。改写脚本务必保留 BOM；`start-nginx.template.vbs` 与生成的 VBS 必须 **UTF-8 无 BOM**（WSH 不认 BOM）。`.meta.json`、`manifest.json`、`index.html` 统一 **UTF-8 无 BOM**。
 - **调用建议**：PowerShell 7（`pwsh`）下直接用 `& "./publish-local.ps1" -参数` 或 `pwsh -NoProfile -File "./publish-local.ps1" ...`，无需再套一层 `powershell`（多套一层反而踩上面的 5.1 编码坑）。
 - 部分环境**回显被抑制**（命令成功但拿不到 stdout）：把输出重定向到临时文件（`*> $log`），再读日志拿"访问地址"行。
 - **主页 favicon**：模板 `<head>` 内嵌 SVG data-URI favicon，浏览器不再请求 `/favicon.ico`，避免 nginx `error.log` 出现 `CreateFile() "favicon.ico" failed`。

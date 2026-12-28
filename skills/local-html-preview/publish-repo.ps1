@@ -27,7 +27,7 @@ function Show-Help {
 
 将工作区成品单向发布到 TYWiki 仓库 <仓库>/sites/pages/<名称>/，
 写 .meta.json 与 sites/manifest.json 来源账，并刷新静态主页索引。
-只操作仓库文件，不依赖本机 nginx，不自动 git commit/push；提交由人决定。
+只操作仓库文件：不启 web 服务、不探测端口、不写本机 Web 根、不自动 git commit/push；提交由人决定。
 仅发布到本机的临时/私有内容请用 .\publish-local.ps1。
 
 参数:
@@ -106,6 +106,10 @@ if ($Name -eq "") {
 }
 $Name = $Name -replace '[^A-Za-z0-9_\-]', '_'
 
+# 归档侧独立锁：只保护 <repo>/sites 内的写入，与 local 侧 preview.lock 完全分离
+$ARCHIVE_LOCK = Join-Path $plat.WebRoot ".archive.lock"
+New-PreviewLock $ARCHIVE_LOCK | Out-Null
+try {
 if (-not (Test-Path $PAGES_ROOT)) {
   New-Item -ItemType Directory -Path $PAGES_ROOT -Force | Out-Null
 }
@@ -170,3 +174,6 @@ Write-Host "仓库成品: $destDir"
 Write-Host "相对链接: $relUrl"
 Write-Host "静态主页: $($plat.WebRoot)\index.html (已自动刷新)"
 Write-Host "待提交: git -C `"$($plat.RepoRoot)`" add `"$($plat.SiteDir)/`"  &&  git -C `"$($plat.RepoRoot)`" commit -m `"Publish $Name`"  &&  git -C `"$($plat.RepoRoot)`" push" -ForegroundColor Cyan
+} finally {
+  Remove-PreviewLock $ARCHIVE_LOCK
+}

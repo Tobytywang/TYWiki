@@ -10,6 +10,7 @@ PREFIX_ARG=""
 PORT_ARG=""
 INSTALL=0
 APPLY=0
+NO_LOCK=0
 
 show_help() {
   cat <<'EOF'
@@ -32,6 +33,7 @@ show_help() {
   -p, --port <端口>       覆盖端口（也可用环境变量 PREVIEW_PORT）
   -i, --install           把 launchd plist 安装到 ~/Library/LaunchAgents
   -a, --apply             可选：额外把 server 片段 include 进主 nginx.conf（先备份）
+      --no-lock           内部用：由 publish-local.ps1 已持 preview.lock 时传入；独立运行勿加
   -h, --help              显示本帮助
 
 默认不改动主 nginx.conf 与 LaunchAgents，直接用独立配置启动；
@@ -51,6 +53,7 @@ while [ $# -gt 0 ]; do
     -p|--port) PORT_ARG="$2"; shift 2 ;;
     -i|--install) INSTALL=1; shift ;;
     -a|--apply) APPLY=1; shift ;;
+    --no-lock) NO_LOCK=1; shift ;;
     -h|--help) show_help; exit 0 ;;
     *) echo "未知参数: $1（用 -h 查看帮助）" >&2; exit 1 ;;
   esac
@@ -94,6 +97,20 @@ else
   HTML_ROOT="${HTML_ROOT:-$NGINX_PREFIX/html}"
 fi
 mkdir -p "$HTML_ROOT"
+LOCK_DIR="$NGINX_PREFIX/var/log/preview.lock"
+mkdir -p "$NGINX_PREFIX/var/log"
+if [ "$NO_LOCK" -eq 0 ]; then
+  for _i in $(seq 1 50); do
+    if mkdir "$LOCK_DIR" 2>/dev/null; then break; fi
+    sleep 0.2
+  done
+  if [ ! -d "$LOCK_DIR" ]; then
+    echo "错误: 获取预览锁超时: $LOCK_DIR" >&2
+    exit 1
+  fi
+  cleanup_lock() { rm -rf "$LOCK_DIR"; }
+  trap cleanup_lock EXIT
+fi
 LABEL="$(json_get launchAgent macos)"; LABEL="${LABEL:-com.local-html-preview.nginx}"
 NGINX_CONF="$NGINX_PREFIX/etc/nginx/nginx.conf"
 PREVIEW_CONF="$NGINX_PREFIX/etc/nginx/preview.local.conf"
@@ -141,6 +158,21 @@ if [ -z "$NGINX_BIN" ]; then
 fi
 
 mkdir -p "$NGINX_PREFIX/var/log"
+
+# 目标端口若已有 HTTP 服务，必须通过同源身份校验，否则拒绝覆盖配置
+if curl --noproxy '*' -fsS "$BASE_URL/" >/dev/null 2>&1; then
+  IDENT_JSON="$(curl --noproxy '*' -fsS "$BASE_URL/preview-identity.json" 2>/dev/null || true)"
+  MATCH="0"
+  if [ -n "$IDENT_JSON" ] && command -v python3 >/dev/null 2>&1; then
+    MATCH="$(printf '%s' "$IDENT_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("1" if d.get("skill")=="local-html-preview" and (not d.get("port") or int(d.get("port"))==int(sys.argv[2])) and d.get("webRoot","").replace("\\","/").rstrip("/")==sys.argv[1].replace("\\","/").rstrip("/") else "0")' "$HTML_ROOT" "$PORT" 2>/dev/null || echo 0)"
+  fi
+  if [ "$MATCH" = "1" ]; then
+    echo "端口 $PORT 已存在同源预览服务，跳过重写配置。" >&2
+    exit 0
+  fi
+  echo "错误: 端口 $PORT 已有非本 skill 的 HTTP 服务，已停止以免覆盖其配置。" >&2
+  exit 1
+fi
 
 cat > "$PREVIEW_CONF" <<EOF
 server {
@@ -224,6 +256,36 @@ if [ "$INSTALL" -eq 1 ]; then
   launchctl kickstart -k "gui/$(id -u)/$LABEL"
 else
   "$NGINX_BIN" -p "$NGINX_PREFIX/" -c "$PREVIEW_FULL"
+fi
+
+IDENT_FILE="$HTML_ROOT/preview-identity.json"
+if command -v python3 >/dev/null 2>&1; then
+  PREV_ID=""
+  PREV_CREATED=""
+  if [ -f "$IDENT_FILE" ]; then
+    PREV_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("instanceId",""))' "$IDENT_FILE" 2>/dev/null || true)"
+    PREV_CREATED="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("createdAt",""))' "$IDENT_FILE" 2>/dev/null || true)"
+  fi
+  [ -n "$PREV_ID" ] || PREV_ID="$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+  [ -n "$PREV_CREATED" ] || PREV_CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  python3 - "$IDENT_FILE" "$PREV_ID" "$PREV_CREATED" "$HTML_ROOT" "$NGINX_PREFIX" "$PREVIEW_CONF" "$PORT" <<'PY'
+import json, sys
+p, iid, created, root, prefix, conf, port = sys.argv[1:8]
+norm = lambda s: s.replace('\\', '/').rstrip('/')
+data = {
+  "skill": "local-html-preview",
+  "webRoot": norm(root),
+  "nginxDir": norm(prefix),
+  "conf": norm(conf),
+  "port": int(port),
+  "instanceId": iid,
+  "createdAt": created,
+}
+with open(p, 'w', encoding='utf-8') as f:
+  json.dump(data, f, ensure_ascii=False, indent=2)
+PY
+else
+  echo "警告: 未检测到 python3，跳过写 preview-identity.json（同源识别不可用）。" >&2
 fi
 
 if command -v pwsh >/dev/null 2>&1 || command -v powershell >/dev/null 2>&1; then
