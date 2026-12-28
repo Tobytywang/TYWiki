@@ -86,7 +86,6 @@ h1 sup{font:600 .24em/1 var(--mono);letter-spacing:0;color:var(--accent);vertica
 .chip.drop-target{border-color:var(--ink-2)}
 .chip.chip-drag-ghost{position:fixed;z-index:80;pointer-events:none;margin:0;opacity:.96;box-shadow:0 8px 24px rgba(0,0,0,.22);transition:none;cursor:grabbing}
 .el.card-drag-follow{position:fixed;z-index:200;pointer-events:none;margin:0;opacity:.96;box-shadow:0 14px 36px rgba(0,0,0,.22),inset 0 3px 0 var(--c);transition:none}
-.card-drop-line{position:fixed;z-index:210;pointer-events:none;background:var(--accent);border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
 .tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex:1 1 380px;justify-content:flex-end}
 .search{position:relative;flex:1 1 220px;max-width:380px}
 .search input{width:100%;height:32px;padding:0 40px 0 32px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px}
@@ -120,6 +119,8 @@ main.wrap{padding-top:28px;padding-bottom:56px}
 .el[data-group]{touch-action:none;user-select:none}
 .el-link{-webkit-user-drag:none;user-select:none}
 .el.dragging{opacity:.4;outline:2px dashed var(--accent);outline-offset:3px;cursor:grabbing}
+.el.drop-before{box-shadow:inset 0 3px 0 var(--c),-5px 0 0 -1px var(--accent)}
+.el.drop-after{box-shadow:inset 0 3px 0 var(--c),5px 0 0 -1px var(--accent)}
 .el.drop-target,.el.drop-target:hover{border-color:var(--ink-2);background:var(--card-h)}
 .el:has(.el-link:focus-visible){border-color:var(--c);outline:2px solid var(--accent);outline-offset:2px}
 .cat-storage{--c:var(--c-storage)} .cat-tools{--c:var(--c-tools)} .cat-lang{--c:var(--c-lang)} .cat-code{--c:var(--c-code)} .cat-system{--c:var(--c-system)} .cat-app{--c:var(--c-app)} .cat-misc{--c:var(--c-misc)}
@@ -152,6 +153,8 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .grid.list{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line-2)}
 .list .el{display:grid;grid-template-columns:40px 96px minmax(0,1fr) 64px 300px;grid-template-areas:"no sym title cat foot" "no sym desc cat foot";column-gap:16px;row-gap:2px;align-items:center;min-height:0;padding:12px 8px 12px 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:inset 3px 0 0 var(--c)}
 .list .el:hover{background:var(--card)}
+.list .el.drop-before{box-shadow:inset 3px 0 0 var(--c),0 -4px 0 -1px var(--accent)}
+.list .el.drop-after{box-shadow:inset 3px 0 0 var(--c),0 4px 0 -1px var(--accent)}
 .list .el.drop-target,.list .el.drop-target:hover{border-bottom-color:var(--ink-2);background:var(--card)}
 .list .el-top{display:contents}
 .list .el-no{grid-area:no}
@@ -227,7 +230,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 13:48:48</span>
+      <span class="mast-gen">生成于 2026-12-28 13:51:56</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -259,7 +262,6 @@ footer kbd{margin:0 2px}
   </div>
 </nav>
 
-<div id="cardDropLine" class="card-drop-line" hidden></div>
 <main class="wrap" id="main"></main>
 
 <footer>
@@ -662,7 +664,6 @@ footer kbd{margin:0 2px}
 
   /* ---------- 拖动排序（Pointer Events：顶部胶囊调组序 / 组内卡片调前后） ---------- */
   var $resetOrder = document.getElementById('resetOrder');
-  var $cardDropLine = document.getElementById('cardDropLine');
   var drag = null, suppressClick = false;
   function syncResetOrder() {
     $resetOrder.hidden = !store('lh_groupOrder') && !store('lh_itemOrder');
@@ -670,24 +671,12 @@ footer kbd{margin:0 2px}
   function clearDrop() {
     if (drag && drag.dropEl) drag.dropEl.classList.remove('drop-before', 'drop-after', 'drop-target');
     if (drag) { drag.dropEl = null; drag.dropAfter = false; }
-    $cardDropLine.hidden = true;
   }
   function showDrop(el, after) {
     clearDrop();
     if (!el) return;
     drag.dropEl = el; drag.dropAfter = after;
     el.classList.add(after ? 'drop-after' : 'drop-before', 'drop-target');
-    if (drag.mode === 'card') {
-      var r = el.getBoundingClientRect(), s = $cardDropLine.style;
-      if (drag.isList) {
-        s.left = r.left + 'px'; s.width = r.width + 'px';
-        s.top = (after ? r.bottom + 4 : r.top - 8) + 'px'; s.height = '4px';
-      } else {
-        s.top = r.top + 'px'; s.height = r.height + 'px';
-        s.left = (after ? r.right + 4 : r.left - 8) + 'px'; s.width = '4px';
-      }
-      $cardDropLine.hidden = false;
-    }
   }
   function chipDropAt(x, y) {
     var bar = $chips.getBoundingClientRect();
@@ -705,34 +694,40 @@ footer kbd{margin:0 2px}
     return { el: chips[chips.length - 1], after: true };
   }
   function cardDropAt(x, y) {
-    var d = drag, sec = d.sec, box = d.secBox;
-    if (!sec || !box) return null;
-    /* 按浮起卡的中心而非鼠标抓取点判定落点，视觉上放到哪就插到哪 */
+    var d = drag, sec = d.sec;
+    if (!sec) return null;
+    /* 与胶囊一致：按浮起卡中心判定，目标卡左/上半=插前、右/下半=插后，前后提示都依附目标卡 */
     var cr = d.dragCard ? d.dragCard.getBoundingClientRect() : null;
     var ax = cr ? cr.left + cr.width / 2 : x;
     var ay = cr ? cr.top + cr.height / 2 : y;
-    if (ay < box.top - 60 || ay > box.bottom + 60) return null;
     var rects = d.cardRects.filter(function (c) { return c.id !== d.id; });
     if (!rects.length) return null;
-    var hit = null;
-    for (var i = 0; i < rects.length; i++) {
-      var r = rects[i];
-      if (ax >= r.left && ax <= r.right && ay >= r.top && ay <= r.bottom) { hit = r; break; }
-    }
-    if (!hit) {
+    var rows = [];
+    rects.forEach(function (r) {
+      var row = rows.filter(function (g) { return Math.abs(g[0].top - r.top) < 40; })[0];
+      if (row) row.push(r); else rows.push([r]);
+    });
+    var row = rows[0], bestRow = Math.abs((row[0].top + row[0].bottom) / 2 - ay);
+    rows.forEach(function (g) {
+      var dist = Math.abs((g[0].top + g[0].bottom) / 2 - ay);
+      if (dist < bestRow) { bestRow = dist; row = g; }
+    });
+    var hit = null, after = false;
+    if (d.isList) {
       var best = Infinity;
-      for (var j = 0; j < rects.length; j++) {
-        var rr = rects[j];
-        var dx = Math.max(rr.left - ax, 0, ax - rr.right);
-        var dy = Math.max(rr.top - ay, 0, ay - rr.bottom);
-        var d2 = dx * dx + dy * dy;
-        if (d2 < best) { best = d2; hit = rr; }
+      row.forEach(function (r) {
+        var dist = Math.abs((r.top + r.bottom) / 2 - ay);
+        if (dist < best) { best = dist; hit = r; }
+      });
+      after = ay >= hit.top + hit.height / 2;
+    } else {
+      for (var i = 0; i < row.length; i++) {
+        var r = row[i], next = row[i + 1];
+        var edge = next ? (r.right + next.left) / 2 : r.right + 40;
+        if (ax < edge) { hit = r; after = ax >= r.left + r.width / 2; break; }
       }
+      if (!hit) { hit = row[row.length - 1]; after = true; }
     }
-    /* 浮起卡中心在目标卡左/上半=插前，右/下半=插后 */
-    var after = d.isList
-      ? ay >= hit.top + hit.height / 2
-      : ax >= hit.left + hit.width / 2;
     var ids = d.groupIds.filter(function (id) { return id !== d.id; });
     ids.splice(ids.indexOf(hit.id) + (after ? 1 : 0), 0, d.id);
     return { el: sec.querySelector('.el[data-id="' + hit.id + '"]'), after: after, ids: ids };
@@ -844,7 +839,6 @@ footer kbd{margin:0 2px}
     if (mode === 'card') {
       var sec = d.el ? d.el.closest('.sec[data-group="' + d.group + '"]') : null;
       d.sec = sec;
-      d.secBox = sec ? sec.getBoundingClientRect() : null;
       d.isList = !!(sec && sec.querySelector('.grid.list'));
       d.srcRect = d.el ? d.el.getBoundingClientRect() : null;
       var els = sec ? Array.prototype.slice.call(sec.querySelectorAll('.el')) : [];
