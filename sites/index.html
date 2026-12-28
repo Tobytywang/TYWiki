@@ -78,6 +78,12 @@ h1 sup{font:600 .24em/1 var(--mono);letter-spacing:0;color:var(--accent);vertica
 .chip:hover{border-color:var(--ink-2)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip[aria-pressed="true"] em{color:inherit;opacity:.65}
+.chip[data-cat]:not([data-cat="all"]){cursor:grab;user-select:none;touch-action:none}
+.chip[data-cat]:active{cursor:grabbing}
+.chip.dragging{opacity:.45}
+.chip.drop-before{box-shadow:-4px 0 0 -2px var(--accent)}
+.chip.drop-after{box-shadow:4px 0 0 -2px var(--accent)}
+.chip-drag-ghost{position:fixed;z-index:80;pointer-events:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--ink);border-radius:999px;background:var(--card);color:var(--ink);font:600 12.5px/1 var(--font);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex:1 1 380px;justify-content:flex-end}
 .search{position:relative;flex:1 1 220px;max-width:380px}
 .search input{width:100%;height:32px;padding:0 40px 0 32px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px}
@@ -100,16 +106,9 @@ kbd{font:11px/1.4 var(--mono);padding:0 6px;border:1px solid var(--line-2);borde
 main.wrap{padding-top:28px;padding-bottom:56px}
 .sec{margin:0 0 36px}
 .sec-h{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
-.sec-h[data-group]{cursor:grab;user-select:none}
-.sec-h[data-group]:active{cursor:grabbing}
 .sec-h i{width:8px;height:8px;border-radius:2px;background:var(--c,var(--ink))}
-.sec-h .sec-grip{font:11px/1 var(--mono);letter-spacing:-2px;color:var(--line-2)}
-.sec-h[data-group]:hover .sec-grip{color:var(--muted)}
 .sec-h em{font-style:normal;font-weight:500;color:var(--muted)}
 .sec-h::after{content:"";flex:1;height:1px;background:var(--line-2)}
-.sec.dragging{opacity:.45}
-.sec.drop-before .sec-h{box-shadow:0 -4px 0 -2px var(--accent)}
-.sec.drop-after .sec-h{box-shadow:0 4px 0 -2px var(--accent)}
 .sec-storage{--c:var(--c-storage)} .sec-tools{--c:var(--c-tools)} .sec-lang{--c:var(--c-lang)} .sec-code{--c:var(--c-code)} .sec-system{--c:var(--c-system)} .sec-app{--c:var(--c-app)} .sec-misc{--c:var(--c-misc)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 
@@ -220,7 +219,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 11:40:12</span>
+      <span class="mast-gen">生成于 2026-12-28 11:47:12</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -444,7 +443,7 @@ footer kbd{margin:0 2px}
       var c = CAT_BY_KEY[k];
       var n = items.filter(function (it) { return it.cat === c; }).length;
       if (!n) return;
-      html += '<button class="chip cat-' + c.key + '" type="button" data-cat="' + c.key + '" aria-pressed="' + (state.cat === c.key) + '"><i></i>' + c.name + '<em>' + n + '</em></button>';
+      html += '<button class="chip cat-' + c.key + '" type="button" data-cat="' + c.key + '" title="拖动调整分组顺序" aria-pressed="' + (state.cat === c.key) + '"><i></i>' + c.name + '<em>' + n + '</em></button>';
     });
     $chips.innerHTML = html;
   }
@@ -500,9 +499,8 @@ footer kbd{margin:0 2px}
     var cls = 'grid' + (state.view === 'list' ? ' list' : '');
 
     function section(title, arr, key) {
-      var dot = key ? '<i></i><span class="sec-grip" aria-hidden="true">⋮⋮</span>' : '';
-      var attrs = key ? ' data-group="' + key + '" draggable="true" title="拖动调整分组顺序"' : '';
-      return '<section class="sec' + (key ? ' sec-' + key : '') + '"><h2 class="sec-h"' + attrs + '>' + dot + title + '<em>' + arr.length + '</em></h2>' +
+      var dot = key ? '<i></i>' : '';
+      return '<section class="sec' + (key ? ' sec-' + key : '') + '"><h2 class="sec-h">' + dot + title + '<em>' + arr.length + '</em></h2>' +
         '<div class="' + cls + '">' + arr.map(function (it) { return card(it, toks); }).join('') + '</div></section>';
     }
 
@@ -634,65 +632,92 @@ footer kbd{margin:0 2px}
     }
   });
 
-  /* ---------- 组间拖动排序 ---------- */
+  /* ---------- 组间拖动排序（Pointer Events，按下→移动→松手即放置） ---------- */
   var $resetOrder = document.getElementById('resetOrder');
-  var dragKey = null, dropEl = null, dropAfter = false;
+  var dragKey = null, startX = 0, startY = 0, active = false;
+  var dropEl = null, dropAfter = false, ghost = null, suppressClick = false;
   function syncResetOrder() { $resetOrder.hidden = !store('lh_groupOrder'); }
   function clearDrop() {
     if (dropEl) dropEl.classList.remove('drop-before', 'drop-after');
     dropEl = null;
   }
-  function clearDrag() {
+  function endDrag() {
     clearDrop();
-    document.querySelectorAll('.sec.dragging').forEach(function (s) { s.classList.remove('dragging'); });
-    dragKey = null; dropAfter = false;
+    if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    ghost = null;
+    document.querySelectorAll('.chip.dragging').forEach(function (c) { c.classList.remove('dragging'); });
+    document.removeEventListener('pointermove', onDragMove);
+    document.removeEventListener('pointerup', onDragUp);
+    document.removeEventListener('pointercancel', onDragUp);
+    dragKey = null; active = false; dropAfter = false;
   }
-  $main.addEventListener('dragstart', function (e) {
-    var h = e.target.closest('.sec-h[data-group]');
-    if (!h) return;
-    dragKey = h.getAttribute('data-group');
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', dragKey);
-    h.closest('.sec').classList.add('dragging');
-  });
-  $main.addEventListener('dragover', function (e) {
-    if (!dragKey) return;
-    var h = e.target.closest('.sec-h[data-group]');
-    if (!h || h.getAttribute('data-group') === dragKey) { clearDrop(); return; }
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    var rect = h.getBoundingClientRect();
-    var after = e.clientY > rect.top + rect.height / 2;
-    if (dropEl !== h || dropAfter !== after) {
-      clearDrop();
-      dropEl = h; dropAfter = after;
-      h.classList.add(after ? 'drop-after' : 'drop-before');
+  function dragTarget(el) {
+    return el && el.closest ? el.closest('.chip[data-cat]:not([data-cat="all"])') : null;
+  }
+  function hitChip(x, y) {
+    var els = document.elementsFromPoint(x, y);
+    for (var i = 0; i < els.length; i++) {
+      var b = dragTarget(els[i]);
+      if (b) return b;
     }
-  });
-  $main.addEventListener('dragleave', function (e) {
-    if (dragKey && !$main.contains(e.relatedTarget)) clearDrop();
-  });
-  $main.addEventListener('drop', function (e) {
+    return null;
+  }
+  function onDragMove(e) {
     if (!dragKey) return;
+    if (!active && Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) < 5) return;
+    if (!active) {
+      active = true;
+      var src = $chips.querySelector('.chip[data-cat="' + dragKey + '"]');
+      if (src) src.classList.add('dragging');
+      ghost = document.createElement('div');
+      ghost.className = 'chip-drag-ghost';
+      ghost.textContent = CAT_BY_KEY[dragKey].name;
+      document.body.appendChild(ghost);
+    }
     e.preventDefault();
-    var h = e.target.closest('.sec-h[data-group]');
-    var target = h ? h.getAttribute('data-group') : null;
-    var after = dropAfter;
-    var src = dragKey;
+    ghost.style.left = (e.clientX + 12) + 'px';
+    ghost.style.top = (e.clientY - 15) + 'px';
+    var b = hitChip(e.clientX, e.clientY);
+    if (!b || b.getAttribute('data-cat') === dragKey) { clearDrop(); return; }
+    var rect = b.getBoundingClientRect();
+    var after = e.clientX > rect.left + rect.width / 2;
+    if (dropEl !== b || dropAfter !== after) {
+      clearDrop();
+      dropEl = b; dropAfter = after;
+      b.classList.add(after ? 'drop-after' : 'drop-before');
+    }
+  }
+  function onDragUp() {
+    if (!dragKey) return;
+    var src = dragKey, target = dropEl ? dropEl.getAttribute('data-cat') : null;
+    var after = dropAfter, wasActive = active;
     var order = state.groupOrder.slice();
-    clearDrag();
-    if (!target || target === src) return;
+    endDrag();
+    if (wasActive) {
+      suppressClick = true;
+      setTimeout(function () { suppressClick = false; }, 0);
+    }
+    if (!wasActive || !target || target === src) return;
     var from = order.indexOf(src);
     if (from < 0) return;
     order.splice(from, 1);
-    var to = order.indexOf(target);
-    order.splice(after ? to + 1 : to, 0, src);
+    order.splice(order.indexOf(target) + (after ? 1 : 0), 0, src);
     state.groupOrder = order;
     store('lh_groupOrder', JSON.stringify(order));
-    render();
+    renderChips(); render();
     toast('已调整分组顺序');
+  }
+  $chips.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    var b = dragTarget(e.target);
+    if (!b) return;
+    dragKey = b.getAttribute('data-cat');
+    startX = e.clientX; startY = e.clientY;
+    active = false; dropEl = null; dropAfter = false;
+    document.addEventListener('pointermove', onDragMove, { passive: false });
+    document.addEventListener('pointerup', onDragUp);
+    document.addEventListener('pointercancel', onDragUp);
   });
-  $main.addEventListener('dragend', clearDrag);
   $resetOrder.addEventListener('click', function () {
     store('lh_groupOrder', '');
     state.groupOrder = loadGroupOrder();
@@ -701,6 +726,7 @@ footer kbd{margin:0 2px}
   });
 
   $chips.addEventListener('click', function (e) {
+    if (suppressClick) { suppressClick = false; return; }
     var b = e.target.closest('[data-cat]');
     if (!b) return;
     state.cat = b.getAttribute('data-cat');
