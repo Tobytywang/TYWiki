@@ -116,10 +116,13 @@ main.wrap{padding-top:28px;padding-bottom:56px}
 
 .el{--c:var(--c-misc);position:relative;display:flex;flex-direction:column;min-height:214px;padding:14px 16px 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 3px 0 var(--c);transition:border-color .15s,background-color .15s}
 .el:hover{border-color:var(--c);background:var(--card-h)}
+.el[data-group]{touch-action:none;user-select:none}
+.el-link{-webkit-user-drag:none;user-select:none}
 .el.drag-armed{opacity:.45;outline:2px dashed var(--accent);outline-offset:3px;cursor:grabbing}
 .el.dragging{opacity:.4}
 .el.drop-before{box-shadow:inset 0 3px 0 var(--c),-5px 0 0 -1px var(--accent)}
 .el.drop-after{box-shadow:inset 0 3px 0 var(--c),5px 0 0 -1px var(--accent)}
+.el.drop-target,.el.drop-target:hover{border-color:var(--ink-2);background:var(--card-h)}
 .el:has(.el-link:focus-visible){border-color:var(--c);outline:2px solid var(--accent);outline-offset:2px}
 .cat-storage{--c:var(--c-storage)} .cat-tools{--c:var(--c-tools)} .cat-lang{--c:var(--c-lang)} .cat-code{--c:var(--c-code)} .cat-system{--c:var(--c-system)} .cat-app{--c:var(--c-app)} .cat-misc{--c:var(--c-misc)}
 .el-top{display:flex;justify-content:space-between;align-items:center;font:600 11px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
@@ -153,6 +156,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .list .el:hover{background:var(--card)}
 .list .el.drop-before{box-shadow:inset 3px 0 0 var(--c),0 -4px 0 -1px var(--accent)}
 .list .el.drop-after{box-shadow:inset 3px 0 0 var(--c),0 4px 0 -1px var(--accent)}
+.list .el.drop-target,.list .el.drop-target:hover{border-bottom-color:var(--ink-2);background:var(--card)}
 .list .el-top{display:contents}
 .list .el-no{grid-area:no}
 .list .el-cat{grid-area:cat}
@@ -474,8 +478,8 @@ footer kbd{margin:0 2px}
       ? '<span class="el-vers"><button class="vers-btn" type="button" data-act="vers" aria-haspopup="dialog" aria-label="选择版本：' + it.vers.length + ' 个冻结快照">' + ICON.vers + it.vers.length + ' 个版本</button></span>'
       : '';
     var head = hasVers
-      ? '<a class="el-link" href="' + esc(it.url) + '" target="_blank" rel="noopener" data-act="vers" aria-haspopup="dialog" title="选择版本 · Ctrl/⌘+点击直接打开当前页">' + hl(it.title, toks) + '</a>'
-      : '<a class="el-link" href="' + esc(it.url) + '" target="_blank" rel="noopener" title="' + esc(it.url) + '">' + hl(it.title, toks) + '</a>';
+      ? '<a class="el-link" draggable="false"href="' + esc(it.url) + '" target="_blank" rel="noopener" data-act="vers" aria-haspopup="dialog" title="选择版本 · Ctrl/⌘+点击直接打开当前页">' + hl(it.title, toks) + '</a>'
+      : '<a class="el-link" draggable="false"href="' + esc(it.url) + '" target="_blank" rel="noopener" title="' + esc(it.url) + '">' + hl(it.title, toks) + '</a>';
     return '<article class="el cat-' + it.cat.key + '" data-id="' + esc(it.id) + '"' + (key ? ' data-group="' + key + '"' : '') + '>' +
       '<div class="el-top"><span class="el-no">' + it.noStr + '</span><span class="el-cat">' + it.cat.name + '</span></div>' +
       '<div class="el-sym" aria-hidden="true" style="--sz:' + it.symSize + 'px">' + esc(it.sym) + '</div>' +
@@ -673,8 +677,7 @@ footer kbd{margin:0 2px}
     clearDrop();
     if (!el) return;
     drag.dropEl = el; drag.dropAfter = after;
-    el.classList.add(after ? 'drop-after' : 'drop-before');
-    if (drag.mode === 'chip') el.classList.add('drop-target');
+    el.classList.add(after ? 'drop-after' : 'drop-before', 'drop-target');
   }
   function chipDropAt(x, y) {
     var bar = $chips.getBoundingClientRect();
@@ -876,6 +879,7 @@ footer kbd{margin:0 2px}
     var k = b.getAttribute('data-cat');
     beginDrag('chip', e, { key: k, label: CAT_BY_KEY[k].name, el: b });
   });
+  $main.addEventListener('dragstart', function (e) { e.preventDefault(); });
   $main.addEventListener('pointerdown', function (e) {
     if (e.button !== 0) return;
     if (e.target.closest('button')) return;
