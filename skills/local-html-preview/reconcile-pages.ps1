@@ -8,6 +8,9 @@ param(
   [switch]$Push = $false,
   [switch]$Pull = $false,
   [switch]$PullMeta = $false,
+  [ValidateSet('local', 'repo')]
+  [string]$Resolve = "",
+  [string]$Name = "",
   [switch]$Help = $false
 )
 
@@ -34,12 +37,18 @@ function Show-Help {
   -Pull          把「仓库新」页面拉回本机（拷目录、不改写 .meta.json），重建本机门户，刷新基线。
   -PullMeta      对「仅元数据差异」页面，把仓库有而本机缺的 source / sourceHash / symbol 补到本机 .meta.json
                  （不覆盖已有非空值、不改 title/description/updated），重建本机门户，刷新基线。
+  -Resolve <local|repo> -Name <页面>
+                 冲突处理（类似 git merge 冲突：不自动合并，逐页显式选边）：
+                 local = 以本机为准，走 publish-repo（要求本机 source 可信）推送到仓库；
+                 repo  = 以仓库为准，先把本机版本备份到 <本机Web根>\.conflicts\<页面>.<时间戳>\ 再拷仓库版并重建本机门户。
   -Help|-h       显示本帮助。
 
 判定口径:
   内容指纹 = 目录树哈希（排除 .meta.json，文本类文件先把 CRLF 归一为 LF）；
   元数据差异 = title / description / symbol / source / sourceHash 任一不同（忽略 created/updated 时间戳）；
   本机新 / 仓库新 / 冲突 依据基线判断；无基线（或基线记录时两侧已分叉）时按 .meta.json 的 updated 推断较新者并标注「按 updated 推断」。
+  冲突（两边都改）按 git merge 规则人工解决：不自动合并，-Check 报红并列出两侧 updated，用 -Resolve local|repo -Name <页面> 逐页选边；
+  选 repo 时本机旧版备份到 <本机Web根>\.conflicts\<页面>.<时间戳>\（不进门户），选 local 时仓库旧版留在 git 历史。
   门户指纹 = index.html 首行 <!-- build-fp: ... -->，与「模板 + 配置 + 条目清单」重算值比对，判 local / repo 门户是否过期。
 
 示例:
@@ -52,8 +61,9 @@ function Show-Help {
 if ($Help -or $PSBoundParameters.ContainsKey('Help')) { Show-Help; exit 0 }
 
 $actionCount = @($InitBaseline, $Push, $Pull, $PullMeta | Where-Object { $_ }).Count
+if ($Resolve) { $actionCount++ }
 if ($actionCount -gt 1) {
-  Write-Host "错误: -InitBaseline / -Push / -Pull / -PullMeta 一次只能指定一个。" -ForegroundColor Red
+  Write-Host "错误: -InitBaseline / -Push / -Pull / -PullMeta / -Resolve 一次只能指定一个。" -ForegroundColor Red
   exit 1
 }
 
@@ -384,6 +394,66 @@ try {
     exit 0
   }
 
+  # ---------- Resolve（冲突逐页选边，类似 git merge 冲突人工解决） ----------
+  if ($Resolve) {
+    if (-not $Name) {
+      Write-Host "错误: -Resolve 需要同时指定 -Name <页面名>。" -ForegroundColor Red
+      exit 1
+    }
+    if (-not (Test-Path -LiteralPath $statePath)) {
+      Write-Host "错误: 缺少基线 $statePath；请先运行 .\reconcile-pages.ps1 -InitBaseline。" -ForegroundColor Red
+      exit 1
+    }
+    $cats = Get-Categories
+    if ($cats.conflict -notcontains $Name) {
+      $list = if ($cats.conflict.Count) { $cats.conflict -join "、" } else { "无" }
+      Write-Host "错误: $Name 当前不是冲突项（当前冲突: $list）。" -ForegroundColor Red
+      exit 1
+    }
+    $ld = Join-Path $LOCAL_ROOT $Name
+    $rd = Join-Path $plat.PagesRoot $Name
+    if ($Resolve -eq 'local') {
+      $m = Get-MetaObj $ld
+      $src = if ($m -and $m.source) { [string]$m.source } else { "" }
+      $srcHash = if ($m -and $m.sourceHash) { [string]$m.sourceHash } else { "" }
+      if (-not $src -or -not $srcHash -or -not (Test-Path -LiteralPath $src)) {
+        Write-Host "错误: 本机 .meta.json 无可用的 source，无法以本机为准推送到仓库；请先从源重新 publish-local，或手工 publish-repo -Path `"$ld`" -Name $Name。" -ForegroundColor Red
+        exit 1
+      }
+      $cur = ""
+      try { $cur = Get-TreeHash $src } catch { $cur = "" }
+      if ($cur -ne $srcHash) {
+        Write-Host "错误: source 已变化，与 sourceHash 不一致；请先从源重新 publish-local。" -ForegroundColor Red
+        exit 1
+      }
+      $pargs = @{ Path = $src; Name = $Name; Config = $cfg.Path }
+      if ($m.title) { $pargs.Title = [string]$m.title }
+      if ($m.description) { $pargs.Description = [string]$m.description }
+      if ($m.symbol) { $pargs.Symbol = [string]$m.symbol }
+      & (Join-Path $PSScriptRoot "publish-repo.ps1") @pargs | Out-Host
+      if (-not $?) { Write-Host "错误: publish-repo 失败。" -ForegroundColor Red; exit 1 }
+      $null = Write-Baseline
+      Write-Host "冲突已解决: $Name 以本机为准（已推送到仓库，仓库旧版可在 git 历史中找回）。" -ForegroundColor Green
+      exit 0
+    } else {
+      # repo 为准：先备份本机版本（含 .meta.json），再覆盖
+      $bakRoot = Join-Path $LOCAL_ROOT ".conflicts"
+      $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+      $bak = Join-Path $bakRoot ("{0}.{1}" -f $Name, $stamp)
+      if (-not (Test-Path -LiteralPath $bakRoot)) { New-Item -ItemType Directory -Path $bakRoot -Force | Out-Null }
+      New-Item -ItemType Directory -Path $bak -Force | Out-Null
+      Get-ChildItem -LiteralPath $ld -Force | Copy-Item -Destination $bak -Recurse -Force
+      Remove-Item -LiteralPath $ld -Recurse -Force
+      New-Item -ItemType Directory -Path $ld -Force | Out-Null
+      Get-ChildItem -LiteralPath $rd -Force | Copy-Item -Destination $ld -Recurse -Force
+      $build = Join-Path $PSScriptRoot "build_index.ps1"
+      if (Test-Path $build) { & $build -Scope local -LocalRoot $LOCAL_ROOT -Config $cfg.Path | Out-Null }
+      $null = Write-Baseline
+      Write-Host "冲突已解决: $Name 以仓库为准（本机旧版已备份到 $bak）。" -ForegroundColor Green
+      exit 0
+    }
+  }
+
   # ---------- Check（默认，只读） ----------
   $cats = Get-Categories
   $total = (Get-AllNames).Count
@@ -401,6 +471,14 @@ try {
   Show-List "本机新（可 -Push）" $cats.localNew "Green"
   Show-List "仓库新（可 -Pull）" $cats.repoNew "Yellow"
   Show-List "冲突（两边都改，不自动）" $cats.conflict "Red"
+  if ($cats.conflict.Count) {
+    Write-Host "  明细（逐页用 -Resolve local|repo -Name <页面> 解决）:" -ForegroundColor Red
+    foreach ($n in $cats.conflict) {
+      $lu = Get-MetaUpdated (Join-Path $LOCAL_ROOT $n)
+      $ru = Get-MetaUpdated (Join-Path $plat.PagesRoot $n)
+      Write-Host "    $n（本机 updated=$lu / 仓库 updated=$ru）" -ForegroundColor Red
+    }
+  }
   Show-List "无基线差异" $cats.noBase "Yellow"
   Show-List "仅仓库（本机缺失，可 -Pull）" $cats.onlyRepo "Yellow"
   Show-List "仅本机（未归档）" $cats.onlyLocal "DarkGray"
