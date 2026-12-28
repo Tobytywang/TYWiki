@@ -83,6 +83,7 @@ h1 sup{font:600 .24em/1 var(--mono);letter-spacing:0;color:var(--accent);vertica
 .chip.dragging{opacity:.45}
 .chip.drop-before{box-shadow:-5px 0 0 -1px var(--accent)}
 .chip.drop-after{box-shadow:5px 0 0 -1px var(--accent)}
+.chip.drop-target{border-color:var(--ink-2)}
 .chip-drag-ghost{position:fixed;z-index:80;pointer-events:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--ink);border-radius:999px;font:600 12.5px/1 var(--font);background:var(--card);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .card-drag-follow{position:fixed;z-index:90;pointer-events:none;margin:0;opacity:.96;box-shadow:0 14px 36px rgba(0,0,0,.22),inset 0 3px 0 var(--c);transition:none}
 .tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex:1 1 380px;justify-content:flex-end}
@@ -665,7 +666,7 @@ footer kbd{margin:0 2px}
     $resetOrder.hidden = !store('lh_groupOrder') && !store('lh_itemOrder');
   }
   function clearDrop() {
-    if (drag && drag.dropEl) drag.dropEl.classList.remove('drop-before', 'drop-after');
+    if (drag && drag.dropEl) drag.dropEl.classList.remove('drop-before', 'drop-after', 'drop-target');
     if (drag) { drag.dropEl = null; drag.dropAfter = false; }
   }
   function showDrop(el, after) {
@@ -673,6 +674,7 @@ footer kbd{margin:0 2px}
     if (!el) return;
     drag.dropEl = el; drag.dropAfter = after;
     el.classList.add(after ? 'drop-after' : 'drop-before');
+    if (drag.mode === 'chip') el.classList.add('drop-target');
   }
   function chipDropAt(x, y) {
     var bar = $chips.getBoundingClientRect();
