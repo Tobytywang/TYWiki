@@ -118,8 +118,7 @@ main.wrap{padding-top:28px;padding-bottom:56px}
 .el:hover{border-color:var(--c);background:var(--card-h)}
 .el[data-group]{touch-action:none;user-select:none}
 .el-link{-webkit-user-drag:none;user-select:none}
-.el.drag-armed{opacity:.45;outline:2px dashed var(--accent);outline-offset:3px;cursor:grabbing}
-.el.dragging{opacity:.4}
+.el.dragging{opacity:.4;outline:2px dashed var(--accent);outline-offset:3px;cursor:grabbing}
 .el.drop-before{box-shadow:inset 0 3px 0 var(--c),-5px 0 0 -1px var(--accent)}
 .el.drop-after{box-shadow:inset 0 3px 0 var(--c),5px 0 0 -1px var(--accent)}
 .el.drop-target,.el.drop-target:hover{border-color:var(--ink-2);background:var(--card-h)}
@@ -231,7 +230,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 13:28:47</span>
+      <span class="mast-gen">生成于 2026-12-28 13:38:13</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -738,11 +737,7 @@ footer kbd{margin:0 2px}
     if (!drag) return;
     var d = drag, dist = Math.abs(e.clientX - d.startX) + Math.abs(e.clientY - d.startY);
     d.lastX = e.clientX; d.lastY = e.clientY;
-    if (!d.armed) {
-      /* 卡片长按未到阈值：快速移动即放弃拖动，保留正常点击与页面滚动 */
-      if (d.mode === 'card' && dist > 8) { cancelDrag(); return; }
-      if (dist < 5) return;
-    }
+    if (!d.active && dist < 5) return;
     e.preventDefault();
     if (!d.active) {
       d.active = true;
@@ -753,6 +748,13 @@ footer kbd{margin:0 2px}
       d.ghost.className = 'chip-drag-ghost';
       d.ghost.textContent = d.label;
       document.body.appendChild(d.ghost);
+    }
+    if (d.mode === 'card' && !d.dragCard && d.el) {
+      d.dragCard = d.el.cloneNode(true);
+      d.dragCard.classList.remove('dragging', 'drag-armed', 'drop-before', 'drop-after', 'drop-target');
+      d.dragCard.classList.add('card-drag-follow');
+      d.dragCard.style.width = (d.srcRect ? d.srcRect.width : 260) + 'px';
+      document.body.appendChild(d.dragCard);
     }
     /* 长按拿起后，第一个 pointermove 起整卡 1:1 跟随指针，无阈值、不重排 */
     if (d.ghost) {
@@ -779,9 +781,9 @@ footer kbd{margin:0 2px}
   function onDragUp() {
     if (!drag) return;
     var d = drag, spot = d.dropEl ? { el: d.dropEl, after: d.dropAfter } : null;
-    var wasActive = d.active, wasArmed = d.armed;
+    var wasActive = d.active;
     cancelDrag();
-    if (wasActive || wasArmed) {
+    if (wasActive) {
       suppressClick = true;
       setTimeout(function () { suppressClick = false; }, 0);
     }
@@ -815,7 +817,7 @@ footer kbd{margin:0 2px}
       mode: mode, key: opts.key, id: opts.id, group: opts.group,
       label: opts.label, el: opts.el,
       startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
-      armed: mode !== 'card', active: false,
+      armed: true, active: false,
       dropEl: null, dropAfter: false, ghost: null, timer: null
     };
     drag = d;
@@ -836,19 +838,6 @@ footer kbd{margin:0 2px}
       d.offsetX = d.srcRect ? d.startX - d.srcRect.left : 0;
       d.offsetY = d.srcRect ? d.startY - d.srcRect.top : 0;
       d.dragCard = null;
-      /* 卡片需长按 350ms 才拿起：整张卡片克隆跟随指针，源位留虚线占位 */
-      d.timer = setTimeout(function () {
-        if (drag !== d || d.active || !d.el) return;
-        d.armed = true;
-        d.el.classList.add('drag-armed');
-        d.dragCard = d.el.cloneNode(true);
-        d.dragCard.classList.remove('dragging', 'drag-armed', 'drop-before', 'drop-after');
-        d.dragCard.classList.add('card-drag-follow');
-        d.dragCard.style.width = (d.srcRect ? d.srcRect.width : 260) + 'px';
-        d.dragCard.style.left = (d.lastX - d.offsetX) + 'px';
-        d.dragCard.style.top = (d.lastY - d.offsetY) + 'px';
-        document.body.appendChild(d.dragCard);
-      }, 350);
     }
     document.addEventListener('pointermove', onDragMove, { passive: false });
     document.addEventListener('pointerup', onDragUp);
