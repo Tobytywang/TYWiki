@@ -44,23 +44,23 @@ description: 将任意工作区的 HTML 成品分两个独立阶段发布：发�
 - **端口选择**：优先复用有同源身份的预览服务（`preview.local.conf` 端口优先，再按 `80 -> 8080 -> 8086` 顺序），否则取第一个空闲候选端口并启动独立 nginx；非同源端口一律跳过，全被占用则报错（macOS 非 root 自动跳过 `<1024`）。选定端口写入独立 `preview.local.conf`，其 `root` 指向本机 Web 根。
 - **Windows**：`.\setup.ps1 [-LocalRoot <本机Web根>]` 生成独立 `conf/preview.nginx.conf` 并启动 nginx 独立实例；`-InstallStartup` / `-ApplyConfig` 为显式可选。生成的 `preview.local.conf` 在 `conf/preview.extra.conf` 存在时会 `include` 它（用于机器特有的额外路由，如本机 80 上的 `/api/` 反代与 `/autocamphortree/`），不写死在模板里。
 - **macOS 假设**：nginx 由 Homebrew 安装（Apple Silicon `/opt/homebrew`、Intel `/usr/local`），Web 根默认 `<nginx前缀>/html`，`./setup.sh [--local-root <路径>]` 生成独立 `preview.nginx.conf` 并启动；`--install` / `--apply` 为显式可选；`./setup.sh -h` 看完整说明。
-- **自动分派与同源保护**：`publish-local.ps1` 按平台自动调用初始化脚本——Windows 调 `setup.ps1`，macOS 调 `setup.sh`（传 `--config` / `--prefix` / `--local-root` / `-p`）。两端共用 `<日志目录>/preview.lock` 原子目录锁与 `<本机Web根>/preview-identity.json` 身份文件（含 `skill` / `webRoot` / `nginxDir` / `conf` / `port` / `instanceId` / `createdAt`）；身份校验要求 `skill` / `webRoot` / `nginxDir` / `port` 一致，非同源端口一律跳过，不复用也不覆盖。从端口选择、初始化、拷成品、写 `.meta.json` 到重生成 `<本机Web根>/index.html`，全过程持同一把锁；调用初始化脚本时分别传 `-SkipLock` / `--no-lock` 避免重入，独立运行 `setup.ps1` / `setup.sh` 时仍自行拿锁。
+- **自动分派与同源保护**：`publish-local.ps1` 按平台自动调用初始化脚本——Windows 调 `setup.ps1`，macOS 调 `setup.sh`（传 `--config` / `--prefix` / `--local-root` / `-p`）。两端共用 `<日志目录>/preview.lock` 原子目录锁与 `<本机Web根>/preview-identity.json` 身份文件（含 `skill` / `webRoot` / `nginxDir` / `conf` / `port` / `instanceId` / `createdAt`）；身份校验要求 `skill` / `webRoot` / `nginxDir` / `port` 一致，非同源端口一律跳过，不复用也不覆盖。从端口选择、初始化、拷成品、写 `.meta.json` 到重生成 `<本机Web根>/index.html`，全过程持同一把锁；调用初始化脚本时分别传 `-SkipLock` / `--no-lock` 避免重入，独立运行 `setup.ps1` / `setup.sh` 时仍自行拿锁。锁只回收「持有者进程已不存在」的僵锁（按 `owner.json` 的 pid 判定），活进程的锁一律不抢，超时报错并打印持有者 pid 与获取时间。
 - **首次 git clone 部署顺序**：`git clone <TYWIKI仓库>` → `setx TYWIKI_REPO <仓库路径>`（三处副本统一配置源，三份 `config.json` 的 `repoRoot` 均留空）→ `.\setup.ps1`（起服务、写身份文件）→ 可选 `.\import-repo.ps1`（把 `<repo>/sites/pages/*` 单向回填 `<本机Web根>` 并重建本机门户；不启服务、不写仓库，同名默认按 `.meta.json` 的 `updated` 保留较新者，`-Force` 才覆盖，不改写 `.meta.json`）。
 - **多 agent 约定**：多个 agent 共用同一台 nginx、同一个本机 Web 根与同一套 `preview-identity.json` / `preview.lock`，靠 `-Name` 前缀区分落点（如 `workbuddy-<项目>` / `codex-<项目>`），不要为每个 agent 单独起 nginx 实例；skill 分发以 TYWiki 归档为唯一权威，唯二物理目标是 `~\.cc-switch\skills\local-html-preview`（由 cc-switch Junction 分发到 5 个 agent）与 `~\.agent\skills\local-html-preview`（`.workbuddy\skills\local-html-preview` 为指向它的 Junction）；禁止在目标内改配置或脚本，归档 commit 后运行 `./sync-skill.ps1` 单向全量镜像（不比时间戳、不做自动覆盖）。`./sync-skill.ps1 -Check` 为只读核对：输出归档 HEAD、工作区是否脏、上次同步记录（`%LOCALAPPDATA%\local-html-preview\sync-state.json`，同步成功时写入、不入库）与两个物理目标的逐文件差异；一致返回 0，有差异或 HEAD 已前进返回 1。
 - 静态网站托管：GitHub Pages 选 `main` 分支 `/sites`，无需构建；仓库门户全为相对链接，放到任意静态网站子路径同样可用。
 
 ## 阶段 A：发布到本机（不进仓库）
 ```
-powershell -ExecutionPolicy Bypass -File "./publish-local.ps1" -Path "<源路径>" -Name "<发布名>" [-Source "<源工作区>"] [-Title "<标题>"] [-Description "<描述>"] [-Symbol "<简称>"] [-LocalRoot "<本机Web根>"] [-Port <端口>] [-Open]
+powershell -ExecutionPolicy Bypass -File "./publish-local.ps1" -Path "<源路径>" -Name "<发布名>" [-Source "<源工作区>"] [-Title "<标题>"] [-Description "<描述>"] [-Symbol "<简称>"] [-LocalRoot "<本机Web根>"] [-Port <端口>] [-ResetMeta] [-Open]
 ```
 macOS 装 PowerShell 7 时用 `pwsh -NoProfile -File "./publish-local.ps1" ...`。`-Name` 默认取文件名/目录名（清洗为 `A-Za-z0-9_-`）。
-脚本做：计算 `sourceHash` → 必要时探测端口并启动本机独立 nginx → 清理 `<本机Web根>/<名称>/` → 拷入成品与全部依赖 → 写 `.meta.json` → 重生成 `<本机Web根>/index.html` → 输出本机访问地址。**不写 `<TYWIKI>`，不做 git 操作**。
+脚本做：计算 `sourceHash` → 必要时探测端口并启动本机独立 nginx → 清理 `<本机Web根>/<名称>/` → 拷入成品与全部依赖 → 写 `.meta.json` → 重生成 `<本机Web根>/index.html` → 输出本机访问地址。**不写 `<TYWIKI>`，不做 git 操作**。重发时 `-Title` / `-Description` 不填会沿用旧 `.meta.json` 的值（输出打印「继承标题/继承描述」；内容变了但沿用旧描述会黄字提示），要清空重写传 `-ResetMeta`。
 
 ## 阶段 B：发布到 TYWiki（入库，由人提交）
 ```
-powershell -ExecutionPolicy Bypass -File "./publish-repo.ps1" -Path "<源路径>" -Name "<发布名>" [-Source "<源工作区>"] [-Title "<标题>"] [-Description "<描述>"] [-Symbol "<简称>"] [-Repo "<仓库>"] [-Config "<配置>"]
+powershell -ExecutionPolicy Bypass -File "./publish-repo.ps1" -Path "<源路径>" -Name "<发布名>" [-Source "<源工作区>"] [-Title "<标题>"] [-Description "<描述>"] [-Symbol "<简称>"] [-Repo "<仓库>"] [-Config "<配置>"] [-ResetMeta]
 ```
-脚本做：计算 `sourceHash` → 持 `<repo>/sites/.archive.lock`（已在 `.gitignore`）→ 清理 `<repo>/sites/pages/<名称>/` → 拷入成品与全部依赖 → 写 `.meta.json` 与 `sites/manifest.json` → 重生成 `sites/index.html` → 输出相对链接与待提交命令。**不启 web 服务、不探测端口、不写本机 Web 根，不自动 commit/push**；`git push` 后静态网站自动更新。
+脚本做：计算 `sourceHash` → 持 `<repo>/sites/.archive.lock`（已在 `.gitignore`）→ 清理 `<repo>/sites/pages/<名称>/` → 拷入成品与全部依赖 → 写 `.meta.json` 与 `sites/manifest.json` → 重生成 `sites/index.html` → 输出相对链接与待提交命令。**不启 web 服务、不探测端口、不写本机 Web 根，不自动 commit/push**；`git push` 后静态网站自动更新。重发时 `-Title` / `-Description` 不填会沿用旧 `.meta.json` 的值（输出打印「继承标题/继承描述」），要清空重写传 `-ResetMeta`。
 
 检查源工作区是否已变更、需要重发：`./publish-repo.ps1 -Check`（只读，比对 `manifest.json` 中每个 `sourceHash`，输出「已变更 / 一致 / 源不存在 / 无来源记录」数量账）。跨机时源路径不存在的条目自动跳过。
 

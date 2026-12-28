@@ -10,6 +10,7 @@ param(
   [string]$Source = "",
   [string]$Config = "",
   [switch]$Check = $false,
+  [switch]$ResetMeta = $false,
   [switch]$Help = $false
 )
 
@@ -23,7 +24,7 @@ $MANIFEST    = $plat.ManifestPath
 
 function Show-Help {
   Write-Host @"
-用法: publish-repo.ps1 -Path <源路径> [-Name <发布名>] [-Title <标题>] [-Description <描述>] [-Symbol <简称>] [-Repo <仓库>] [-Source <工作区>] [-Config <配置>] [-Check] [-Help|-h]
+用法: publish-repo.ps1 -Path <源路径> [-Name <发布名>] [-Title <标题>] [-Description <描述>] [-Symbol <简称>] [-Repo <仓库>] [-Source <工作区>] [-Config <配置>] [-Check] [-ResetMeta] [-Help|-h]
 
 将工作区成品单向发布到 TYWiki 仓库 <仓库>/sites/pages/<名称>/，
 写 .meta.json 与 sites/manifest.json 来源账，并刷新静态主页索引。
@@ -33,13 +34,14 @@ function Show-Help {
 参数:
   -Path          必填（除 -Check / -Help）。要发布的 HTML 文件或目录路径。
   -Name          可选。发布名(URL 子路径)。默认取文件名/目录名(自动清理为安全字符)。
-  -Title         可选。主页卡片标题，默认同发布名。
-  -Description   可选。主页卡片描述文字（内容摘要，不写开发流水）。
+  -Title         可选。主页卡片标题；不填则沿用旧 .meta.json 的标题，没有旧值才用发布名。
+  -Description   可选。主页卡片描述文字（内容摘要，不写开发流水）；不填则沿用旧 .meta.json 的描述。
   -Symbol        可选。卡片大号简称，全局唯一；不填则沿用旧值或由主页推断。
   -Repo          可选。TYWiki 仓库根目录；默认环境变量 TYWIKI_REPO > config.json > skill 上级目录推导（需含 .git 或 sites）。
   -Source        可选。源工作区路径，写入来源账用于 -Check 比对；默认同 -Path。
   -Config        可选。配置文件路径，默认同目录 config.json。
   -Check         只比对 manifest.json 记录的源哈希，列出「已变更/一致/源不存在」，不写文件。
+  -ResetMeta     可选。不继承旧 .meta.json 的 title/description，按本次参数（或发布名/空）重写。
   -Help|-h       显示本帮助。
 
 示例:
@@ -139,6 +141,12 @@ if ($item.PSIsContainer) {
 $created = (Get-Date).ToString("o")
 if ($old -and $old.created) { $created = $old.created }
 if (-not $Symbol -and $old -and $old.symbol) { $Symbol = $old.symbol }
+$inheritedTitle = $false
+$inheritedDesc = $false
+if (-not $ResetMeta) {
+  if (-not $Title -and $old -and $old.title) { $Title = [string]$old.title; $inheritedTitle = $true }
+  if (-not $Description -and $old -and $old.description) { $Description = [string]$old.description; $inheritedDesc = $true }
+}
 $meta = [ordered]@{
   title       = if ($Title) { $Title } else { $Name }
   description = if ($Description) { $Description } else { "" }
@@ -149,6 +157,14 @@ $meta = [ordered]@{
   sourceHash  = $sourceHash
 }
 [System.IO.File]::WriteAllText($metaPath, ($meta | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding $false))
+if ($inheritedTitle) { Write-Host "继承标题: $Title" -ForegroundColor DarkGray }
+if ($inheritedDesc) {
+  $preview = if ($Description.Length -gt 40) { $Description.Substring(0, 40) + "…" } else { $Description }
+  Write-Host "继承描述: $preview" -ForegroundColor DarkGray
+  if ($old -and $old.sourceHash -and ([string]$old.sourceHash -ne $sourceHash)) {
+    Write-Host "警告: 内容已变更但沿用了旧描述；需要更新请传 -Description。" -ForegroundColor Yellow
+  }
+}
 
 $entries = [ordered]@{}
 if (Test-Path $MANIFEST) {

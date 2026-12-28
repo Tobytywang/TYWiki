@@ -164,6 +164,7 @@ function New-PreviewLock {
   $parent = Split-Path -Parent $LockPath
   if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
   $deadline = (Get-Date).AddSeconds($TimeoutSec)
+  $ownerInfo = ""
   while ($true) {
     $got = New-Item -ItemType Directory -Path $LockPath -ErrorAction SilentlyContinue
     if ($got) {
@@ -171,14 +172,33 @@ function New-PreviewLock {
       [System.IO.File]::WriteAllText((Join-Path $LockPath "owner.json"), $owner, (New-Object System.Text.UTF8Encoding $false))
       return $true
     }
+    # 只回收「持有者进程已不存在」的僵锁；活进程的锁一律不抢
     try {
       $ownerPath = Join-Path $LockPath "owner.json"
       if (Test-Path $ownerPath) {
-        $created = [datetime]((Get-Content $ownerPath -Raw -Encoding UTF8 | ConvertFrom-Json).createdAt)
-        if (((Get-Date) - $created).TotalSeconds -gt 60) { Remove-Item $LockPath -Recurse -Force -ErrorAction SilentlyContinue }
+        $owner = Get-Content $ownerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $ownerPid = 0
+        [void][int]::TryParse([string]$owner.pid, [ref]$ownerPid)
+        $ownerInfo = "pid=$($owner.pid) since=$($owner.createdAt)"
+        if ($ownerPid -gt 0) {
+          $alive = $false
+          try { $null = Get-Process -Id $ownerPid -ErrorAction Stop; $alive = $true }
+          catch {
+            if ($_.Exception.Message -match 'Access is denied|拒绝访问') { $alive = $true } else { $alive = $false }
+          }
+          if (-not $alive) { Remove-Item $LockPath -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+      } elseif ((Get-Item -LiteralPath $LockPath -Force -ErrorAction SilentlyContinue) -and
+                (((Get-Date) - (Get-Item -LiteralPath $LockPath -Force).LastWriteTime).TotalSeconds -gt 60)) {
+        # 锁目录存在但 owner.json 缺失（崩溃在写入前），超过 60s 视为僵锁
+        Remove-Item $LockPath -Recurse -Force -ErrorAction SilentlyContinue
       }
     } catch { }
-    if ((Get-Date) -ge $deadline) { throw "获取预览锁超时: $LockPath" }
+    if ((Get-Date) -ge $deadline) {
+      $msg = "获取预览锁超时: $LockPath"
+      if ($ownerInfo) { $msg += "（持有者 $ownerInfo；确认其已卡死可手动删除该目录）" }
+      throw $msg
+    }
     Start-Sleep -Milliseconds 200
   }
 }

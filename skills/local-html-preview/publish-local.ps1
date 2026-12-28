@@ -10,6 +10,7 @@ param(
   [string]$LocalRoot = "",
   [int]$Port = 0,
   [string]$Config = "",
+  [switch]$ResetMeta = $false,
   [switch]$Open = $false,
   [switch]$Help = $false
 )
@@ -24,7 +25,7 @@ $NGINX_EXE = $plat.NginxExe
 
 function Show-Help {
   Write-Host @"
-用法: publish-local.ps1 -Path <源路径> [-Name <发布名>] [-Title <标题>] [-Description <描述>] [-Symbol <简称>] [-Source <工作区>] [-LocalRoot <本机Web根>] [-Port <端口>] [-Config <配置>] [-Open] [-Help|-h]
+用法: publish-local.ps1 -Path <源路径> [-Name <发布名>] [-Title <标题>] [-Description <描述>] [-Symbol <简称>] [-Source <工作区>] [-LocalRoot <本机Web根>] [-Port <端口>] [-Config <配置>] [-ResetMeta] [-Open] [-Help|-h]
 
 将工作区成品发布到本机 Web 根（默认 <nginx目录>/html），刷新本机门户索引。
 仅本机可见，不写入 TYWiki 仓库，不与 publish-repo.ps1 共享落点。
@@ -33,13 +34,14 @@ function Show-Help {
 参数:
   -Path          必填。要发布的 HTML 文件或目录路径。
   -Name          可选。发布名(URL 子路径)。默认取文件名/目录名(自动清理为安全字符)。
-  -Title         可选。本机门户卡片标题，默认同发布名。
-  -Description   可选。本机门户卡片描述文字。
+  -Title         可选。本机门户卡片标题；不填则沿用旧 .meta.json 的标题，没有旧值才用发布名。
+  -Description   可选。本机门户卡片描述文字；不填则沿用旧 .meta.json 的描述。
   -Symbol        可选。卡片大号简称，本机门户内唯一；不填则沿用旧值或由主页推断。
   -Source        可选。源工作区路径，写入 .meta.json 便于后续决定是否入库；默认同 -Path。
   -LocalRoot     可选。本机 Web 根目录；默认环境变量 NGINX_LOCAL_ROOT > config.json 的 windows/macos.localWebRoot。
   -Port          可选。最高优先级端口；已有非同源服务时报错。默认优先复用同源服务，否则按 config.json 的 portCandidates 依次探测空闲端口。
   -Config        可选。配置文件路径，默认同目录 config.json。
+  -ResetMeta     可选。不继承旧 .meta.json 的 title/description，按本次参数（或发布名/空）重写。
   -Open          可选。发布后自动打开默认浏览器访问。
   -Help|-h       显示本帮助。
 
@@ -152,6 +154,12 @@ try {
   $created = (Get-Date).ToString("o")
   if ($old -and $old.created) { $created = $old.created }
   if (-not $Symbol -and $old -and $old.symbol) { $Symbol = $old.symbol }
+  $inheritedTitle = $false
+  $inheritedDesc = $false
+  if (-not $ResetMeta) {
+    if (-not $Title -and $old -and $old.title) { $Title = [string]$old.title; $inheritedTitle = $true }
+    if (-not $Description -and $old -and $old.description) { $Description = [string]$old.description; $inheritedDesc = $true }
+  }
   $meta = [ordered]@{
     title       = if ($Title) { $Title } else { $Name }
     description = if ($Description) { $Description } else { "" }
@@ -162,6 +170,14 @@ try {
     sourceHash  = $sourceHash
   }
   [System.IO.File]::WriteAllText($metaPath, ($meta | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding $false))
+  if ($inheritedTitle) { Write-Host "继承标题: $Title" -ForegroundColor DarkGray }
+  if ($inheritedDesc) {
+    $preview = if ($Description.Length -gt 40) { $Description.Substring(0, 40) + "…" } else { $Description }
+    Write-Host "继承描述: $preview" -ForegroundColor DarkGray
+    if ($old -and $old.sourceHash -and ([string]$old.sourceHash -ne $sourceHash)) {
+      Write-Host "警告: 内容已变更但沿用了旧描述；需要更新请传 -Description。" -ForegroundColor Yellow
+    }
+  }
 
   $build = Join-Path $SCRIPT_DIR "build_index.ps1"
   if (Test-Path $build) { & $build -Scope local -LocalRoot $LOCAL_ROOT -Config $cfg.Path | Out-Null }
