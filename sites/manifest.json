@@ -85,9 +85,9 @@
   },
   "gpu-unified-stack": {
     "title": "GPU 图形与计算统一全栈图",
-    "source": "D:/Workspace/WebGL",
-    "sourceHash": "8ecf6c26f87e6e1e4a1a21dc214fd78de6fdf748e361ac02877b16f88947ae04",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
+    "source": "D:\\Workspace\\WebGL\\gpu-unified-stack-v1.0.0.html",
+    "sourceHash": "830c2c1b5ddf2a0fd01f3a735b2fd7e278dd2845378fb0e99947e3a4bfa7ee36",
+    "publishedAt": "2026-12-28T15:43:24.9781186+08:00",
     "url": "./pages/gpu-unified-stack/gpu-unified-stack-v1.0.0.html"
   }
 }
