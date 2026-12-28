@@ -81,11 +81,17 @@ foreach ($d in $dirs) {
 }
 
 $tilesJson = if ($tiles.Count -eq 0) { '[]' } else { $tiles | ConvertTo-Json -Compress -Depth 3 }
+$groups    = @()
+if ($cfg.Data.PSObject.Properties['groups'] -and $cfg.Data.groups) {
+  $groups = @($cfg.Data.groups | ForEach-Object { [string]$_ })
+}
+$groupsJson = if ($groups.Count -eq 0) { '[]' } else { $groups | ConvertTo-Json -Compress }
 $count     = $tiles.Count
 $generated = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
 
 $tpl = Get-Content $template -Raw -Encoding UTF8
 $tpl = $tpl.Replace('{{TILES_JSON}}', $tilesJson)
+$tpl = $tpl.Replace('{{GROUPS_JSON}}', $groupsJson)
 $tpl = $tpl.Replace('{{BASE_URL}}', './')
 $tpl = $tpl.Replace('{{COUNT}}', [string]$count)
 $tpl = $tpl.Replace('{{GENERATED}}', $generated)

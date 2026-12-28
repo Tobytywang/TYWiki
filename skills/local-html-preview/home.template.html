@@ -92,14 +92,24 @@ kbd{font:11px/1.4 var(--mono);padding:0 6px;border:1px solid var(--line-2);borde
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .seg svg{width:14px;height:14px}
+.reset-order{height:30px;padding:0 10px;border:1px solid var(--line-2);border-radius:6px;background:transparent;color:var(--ink-2);font:11.5px/1 var(--mono);white-space:nowrap;cursor:pointer}
+.reset-order:hover{border-color:var(--ink-2);color:var(--ink)}
+.reset-order[hidden]{display:none}
 
 /* ---------- 条目 ---------- */
 main.wrap{padding-top:28px;padding-bottom:56px}
 .sec{margin:0 0 36px}
 .sec-h{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.sec-h[data-group]{cursor:grab;user-select:none}
+.sec-h[data-group]:active{cursor:grabbing}
 .sec-h i{width:8px;height:8px;border-radius:2px;background:var(--c,var(--ink))}
+.sec-h .sec-grip{font:11px/1 var(--mono);letter-spacing:-2px;color:var(--line-2)}
+.sec-h[data-group]:hover .sec-grip{color:var(--muted)}
 .sec-h em{font-style:normal;font-weight:500;color:var(--muted)}
 .sec-h::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.sec.dragging{opacity:.45}
+.sec.drop-before .sec-h{box-shadow:0 -4px 0 -2px var(--accent)}
+.sec.drop-after .sec-h{box-shadow:0 4px 0 -2px var(--accent)}
 .sec-storage{--c:var(--c-storage)} .sec-tools{--c:var(--c-tools)} .sec-lang{--c:var(--c-lang)} .sec-code{--c:var(--c-code)} .sec-system{--c:var(--c-system)} .sec-app{--c:var(--c-app)} .sec-misc{--c:var(--c-misc)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 
@@ -237,6 +247,7 @@ footer kbd{margin:0 2px}
         <button type="button" data-view="grid" title="卡片"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span class="t">卡片</span></button>
         <button type="button" data-view="list" title="列表"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="t">列表</span></button>
       </div>
+      <button class="reset-order" id="resetOrder" type="button" hidden title="清除本机拖动顺序，恢复 config.json 的组序">恢复组序</button>
     </div>
   </div>
 </nav>
@@ -267,6 +278,7 @@ footer kbd{margin:0 2px}
   </div>
 </div>
 
+<script id="groups-data" type="application/json">{{GROUPS_JSON}}</script>
 <script id="tiles-data" type="application/json">{{TILES_JSON}}</script>
 <script>
 (function () {
@@ -286,6 +298,32 @@ footer kbd{margin:0 2px}
     { key: 'app',     name: '应用', re: /autocamphortree|workbench|dashboard|工作台/i },
     { key: 'misc',    name: '其他', re: /[\s\S]/ }
   ];
+
+  /* 组间顺序：config.json 的 groups 定默认；localStorage 的 lh_groupOrder 可覆盖 */
+  var groupsRaw;
+  try { groupsRaw = JSON.parse(document.getElementById('groups-data').textContent); } catch (e) { groupsRaw = []; }
+  if (!Array.isArray(groupsRaw)) groupsRaw = [];
+  var CAT_BY_KEY = {};
+  CATS.forEach(function (c) { CAT_BY_KEY[c.key] = c; });
+  function configCatOrder() {
+    var out = [], seen = {};
+    groupsRaw.forEach(function (k) {
+      if (CAT_BY_KEY[k] && !seen[k]) { out.push(CAT_BY_KEY[k]); seen[k] = true; }
+    });
+    CATS.forEach(function (c) { if (!seen[c.key]) out.push(c); });
+    return out;
+  }
+  function loadGroupOrder() {
+    var saved = [];
+    try { saved = JSON.parse(store('lh_groupOrder') || '[]'); } catch (e) {}
+    if (!Array.isArray(saved)) saved = [];
+    var out = [], seen = {};
+    saved.forEach(function (k) {
+      if (CAT_BY_KEY[k] && !seen[k]) { out.push(k); seen[k] = true; }
+    });
+    configCatOrder().forEach(function (c) { if (!seen[c.key]) out.push(c.key); });
+    return out;
+  }
 
   var ICON = {
     pin:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
@@ -377,7 +415,8 @@ footer kbd{margin:0 2px}
     q: '',
     cat: 'all',
     sort: store('lh_sort') || 'date',
-    view: store('lh_view') || 'grid'
+    view: store('lh_view') || 'grid',
+    groupOrder: loadGroupOrder()
   };
 
   var $main = document.getElementById('main');
@@ -401,7 +440,8 @@ footer kbd{margin:0 2px}
   /* ---------- 领域筛选 ---------- */
   function renderChips() {
     var html = '<button class="chip" type="button" data-cat="all" aria-pressed="' + (state.cat === 'all') + '">全部<em>' + items.length + '</em></button>';
-    CATS.forEach(function (c) {
+    state.groupOrder.forEach(function (k) {
+      var c = CAT_BY_KEY[k];
       var n = items.filter(function (it) { return it.cat === c; }).length;
       if (!n) return;
       html += '<button class="chip cat-' + c.key + '" type="button" data-cat="' + c.key + '" aria-pressed="' + (state.cat === c.key) + '"><i></i>' + c.name + '<em>' + n + '</em></button>';
@@ -460,23 +500,27 @@ footer kbd{margin:0 2px}
     var cls = 'grid' + (state.view === 'list' ? ' list' : '');
 
     function section(title, arr, key) {
-      var dot = key ? '<i></i>' : '';
-      return '<section class="sec' + (key ? ' sec-' + key : '') + '"><h2 class="sec-h">' + dot + title + '<em>' + arr.length + '</em></h2>' +
+      var dot = key ? '<i></i><span class="sec-grip" aria-hidden="true">⋮⋮</span>' : '';
+      var attrs = key ? ' data-group="' + key + '" draggable="true" title="拖动调整分组顺序"' : '';
+      return '<section class="sec' + (key ? ' sec-' + key : '') + '"><h2 class="sec-h"' + attrs + '>' + dot + title + '<em>' + arr.length + '</em></h2>' +
         '<div class="' + cls + '">' + arr.map(function (it) { return card(it, toks); }).join('') + '</div></section>';
     }
 
     if (!list.length) {
       $main.innerHTML = '<div class="empty"><b>∅</b>' +
         (state.q ? '没有匹配「' + esc(state.q) + '」的条目' : '这个领域还没有内容') + '</div>';
+      syncResetOrder();
       return;
     }
-    /* 按领域固定顺序分节；组内沿用当前排序，置顶独立成节在最前 */
+    /* 按组序分节；组内沿用当前排序，置顶独立成节在最前 */
     var html = pinned.length ? section('置顶', pinned) : '';
-    CATS.forEach(function (c) {
+    state.groupOrder.forEach(function (k) {
+      var c = CAT_BY_KEY[k];
       var arr = rest.filter(function (it) { return it.cat === c; });
       if (arr.length) html += section(c.name, arr, c.key);
     });
     $main.innerHTML = html;
+    syncResetOrder();
   }
 
   /* ---------- 交互 ---------- */
@@ -588,6 +632,72 @@ footer kbd{margin:0 2px}
         toast('已复制 ' + it.url);
       }, function () { toast('复制失败，请手动复制'); });
     }
+  });
+
+  /* ---------- 组间拖动排序 ---------- */
+  var $resetOrder = document.getElementById('resetOrder');
+  var dragKey = null, dropEl = null, dropAfter = false;
+  function syncResetOrder() { $resetOrder.hidden = !store('lh_groupOrder'); }
+  function clearDrop() {
+    if (dropEl) dropEl.classList.remove('drop-before', 'drop-after');
+    dropEl = null;
+  }
+  function clearDrag() {
+    clearDrop();
+    document.querySelectorAll('.sec.dragging').forEach(function (s) { s.classList.remove('dragging'); });
+    dragKey = null; dropAfter = false;
+  }
+  $main.addEventListener('dragstart', function (e) {
+    var h = e.target.closest('.sec-h[data-group]');
+    if (!h) return;
+    dragKey = h.getAttribute('data-group');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragKey);
+    h.closest('.sec').classList.add('dragging');
+  });
+  $main.addEventListener('dragover', function (e) {
+    if (!dragKey) return;
+    var h = e.target.closest('.sec-h[data-group]');
+    if (!h || h.getAttribute('data-group') === dragKey) { clearDrop(); return; }
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    var rect = h.getBoundingClientRect();
+    var after = e.clientY > rect.top + rect.height / 2;
+    if (dropEl !== h || dropAfter !== after) {
+      clearDrop();
+      dropEl = h; dropAfter = after;
+      h.classList.add(after ? 'drop-after' : 'drop-before');
+    }
+  });
+  $main.addEventListener('dragleave', function (e) {
+    if (dragKey && !$main.contains(e.relatedTarget)) clearDrop();
+  });
+  $main.addEventListener('drop', function (e) {
+    if (!dragKey) return;
+    e.preventDefault();
+    var h = e.target.closest('.sec-h[data-group]');
+    var target = h ? h.getAttribute('data-group') : null;
+    var after = dropAfter;
+    var src = dragKey;
+    var order = state.groupOrder.slice();
+    clearDrag();
+    if (!target || target === src) return;
+    var from = order.indexOf(src);
+    if (from < 0) return;
+    order.splice(from, 1);
+    var to = order.indexOf(target);
+    order.splice(after ? to + 1 : to, 0, src);
+    state.groupOrder = order;
+    store('lh_groupOrder', JSON.stringify(order));
+    render();
+    toast('已调整分组顺序');
+  });
+  $main.addEventListener('dragend', clearDrag);
+  $resetOrder.addEventListener('click', function () {
+    store('lh_groupOrder', '');
+    state.groupOrder = loadGroupOrder();
+    renderChips(); render();
+    toast('已恢复配置文件组序');
   });
 
   $chips.addEventListener('click', function (e) {

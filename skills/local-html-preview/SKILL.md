@@ -33,7 +33,7 @@ description: 将任意工作区的 HTML 成品分两个独立阶段发布：发�
 
 ## 路径与配置
 - 命令均相对**本 skill 目录**执行：`./publish-local.ps1`、`./publish-repo.ps1`、`./build_index.ps1`、`./setup.ps1`、`./setup.sh`、`./home.template.html`。
-- 唯一配置源是 `./config.json`：`portCandidates`（默认 `[80, 8080, 8086]`）、`siteDir`（`sites`）、`pagesDir`（`pages`）、`repoRoot`、`startupVbs`，以及 `windows.nginxDir` / `windows.localWebRoot` / `windows.startupFolder` 与 `macos.nginxPrefix` / `macos.localWebRoot` / `macos.launchAgent`。
+- 唯一配置源是 `./config.json`：`portCandidates`（默认 `[80, 8080, 8086]`）、`groups`（默认组间顺序，元素为 `CATS` 的 key，未列出的 key 追加在末尾）、`siteDir`（`sites`）、`pagesDir`（`pages`）、`repoRoot`、`startupVbs`，以及 `windows.nginxDir` / `windows.localWebRoot` / `windows.startupFolder` 与 `macos.nginxPrefix` / `macos.localWebRoot` / `macos.launchAgent`。
 - 本机 Web 根覆盖优先级：命令行 `-LocalRoot` / `--local-root` > 环境变量 `NGINX_LOCAL_ROOT` > `config.json` 的 `windows.localWebRoot` / `macos.localWebRoot` > `<nginx目录>/html` 推导。
 - 仓库根解析优先级：`-Repo` / `--repo` > 环境变量 `TYWIKI_REPO` > `config.json` 的 `repoRoot` > skill 目录向上两级推导（`<repo>/skills/local-html-preview` → `<repo>`）。解析结果需包含 `.git` 或 `sites`。
 - nginx 路径覆盖优先级：命令行 > 环境变量 `NGINX_DIR` > `config.json`；端口覆盖优先级：命令行 > `PREVIEW_PORT` > 端口探测。`NGINX_DIR` 与仓库可在不同盘，不强行相对互指。
@@ -62,11 +62,12 @@ powershell -ExecutionPolicy Bypass -File "./publish-repo.ps1" -Path "<源路径>
 检查源工作区是否已变更、需要重发：`./publish-repo.ps1 -Check`（只读，比对 `manifest.json` 中每个 `sourceHash`，输出「已变更 / 一致 / 源不存在 / 无来源记录」数量账）。跨机时源路径不存在的条目自动跳过。
 
 ## 主页（`<本机Web根>/index.html` 与 `<TYWIKI>/sites/index.html`，均由 `home.template.html` 生成）
-**改样式/交互请改模板，再跑 `build_index.ps1`**，直接改 `index.html` 会被下次生成覆盖。两份门户分别读取各自根下目录的 `.meta.json`，`build_index.ps1` 注入 `{{TILES_JSON}}` / `{{BASE_URL}}` / `{{COUNT}}` / `{{GENERATED}}`，页面由前端 JS 渲染。
+**改样式/交互请改模板，再跑 `build_index.ps1`**，直接改 `index.html` 会被下次生成覆盖。两份门户分别读取各自根下目录的 `.meta.json`，`build_index.ps1` 注入 `{{TILES_JSON}}` / `{{GROUPS_JSON}}` / `{{BASE_URL}}` / `{{COUNT}}` / `{{GENERATED}}`，页面由前端 JS 渲染。
 - **元素卡**：每个目录是一张卡 —— 编号（按 id 字母序）、大号项目简称、领域色、标题、描述、更新时间。简称取 `.meta.json` 的 `symbol`（发布时 `-Symbol <简称>` 指定，重发不填则沿用旧值），缺省时取标题里第一个英文词或前两个汉字；建议 ≤3 汉字 / 6 字符。
-- **领域**：前端按 id + 标题关键词自动归类为 存储 / 工具 / 语言 / 编程 / 系统 / 应用 / 其他（规则在模板 JS 的 `CATS`，按顺序命中即停；「语言」收汉字/法语，「编程」收编译/GPU 全栈/工具链，「系统」另收嵌入/MCU/密码学），顶部胶囊按领域筛选；正文按领域固定顺序分节显示（带领域色标与数量，组内沿用当前排序，置顶独立成节在最前）。
+- **领域**：前端按 id + 标题关键词自动归类为 存储 / 工具 / 语言 / 编程 / 系统 / 应用 / 其他（规则在模板 JS 的 `CATS`，按顺序命中即停；「语言」收汉字/法语，「编程」收编译/GPU 全栈/工具链，「系统」另收嵌入/MCU/密码学），顶部胶囊按领域筛选；正文按领域分节显示（带领域色标与数量，组内沿用当前排序，置顶独立成节在最前）。
+- **组间顺序**：`config.json` 的 `groups` 定义默认分组顺序（key 列表，未列出的 key 按 `CATS` 顺序补在末尾），改动后重跑 `build_index.ps1` 生效；页面上拖动分组标题（⋮⋮）可临时调整，结果写入浏览器 `lh_groupOrder`，优先级高于配置文件，点工具条「恢复组序」清除本机覆盖、回到配置文件顺序。两者按 origin 独立：本机门户与静态站各存各的，不跨机同步。
 - **版本快照折叠 + 版本选择框**：目录名形如 `<主名>-vX_Y_Z` 且 `<主名>` 目录存在时，不单独成卡；主卡底部显示「N 个版本」按钮，点击整张卡片或该按钮弹出模态框，逐行列出当前页 + N 个冻结快照（版本号 / 目录名 / 日期），点整行在新标签打开。Esc / 点遮罩关闭，↑↓ 切换版本，Tab 锁焦点；Ctrl/⌘+点击卡片绕过弹框直达当前页。
-- **置顶 / 排序 / 视图**：☆ 置顶（`lh_pins`）；最近 / 名称 / 编号（`lh_sort`）；卡片 / 列表（`lh_view`）。
+- **置顶 / 排序 / 视图**：☆ 置顶（`lh_pins`）；最近 / 名称 / 编号（`lh_sort`，管组内条目顺序）；卡片 / 列表（`lh_view`）。
 - **搜索与键盘**：匹配标题/描述/目录名/符号/领域并高亮；`/` 或 `Ctrl+K` 聚焦、`↑↓` 移动、`Enter` 打开、`Esc` 清空。
 - **主题**：右上按钮在 跟随系统 / 亮 / 暗 间循环（`lh_theme`）。
 
