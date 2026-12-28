@@ -104,13 +104,16 @@ if (Test-PreviewHttp $PORT) {
 
 # 生成独立 server 片段，root 指向本机 Web 根（不改动主 nginx.conf）
 $rootUnix = ($HTML_ROOT -replace '\\', '/')
+# 可选站点扩展：conf/preview.extra.conf 存在时 include 进 server 块（机器特有路由，不写死进本模板）
+$extraConf = Join-Path $NGINX_DIR "conf\preview.extra.conf"
+$extraLine = if (Test-Path $extraConf) { "    include $(($extraConf -replace '\\', '/'));`n" } else { "" }
 $confText = @"
 server {
     listen $PORT;
     server_name localhost;
     root $rootUnix;
     index index.html;
-    location ~ /\. { deny all; return 404; }
+$extraLine    location ~ /\. { deny all; return 404; }
 }
 "@
 [System.IO.File]::WriteAllText($PREVIEW_CONF, $confText, (New-Object System.Text.UTF8Encoding $false))
