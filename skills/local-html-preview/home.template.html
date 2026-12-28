@@ -694,18 +694,6 @@ footer kbd{margin:0 2px}
     }
     return { el: chips[chips.length - 1], after: true };
   }
-  function applyPreview(sec, ids) {
-    if (!sec) return;
-    var els = sec.querySelectorAll('.el');
-    for (var i = 0; i < els.length; i++) {
-      els[i].style.order = String(ids.indexOf(els[i].getAttribute('data-id')));
-    }
-  }
-  function clearPreview(sec) {
-    if (!sec) return;
-    var els = sec.querySelectorAll('.el');
-    for (var i = 0; i < els.length; i++) els[i].style.order = '';
-  }
   function cardDropAt(x, y) {
     var d = drag, sec = d.sec, box = d.secBox;
     if (!sec || !box || y < box.top - 60 || y > box.bottom + 60) return null;
@@ -726,17 +714,10 @@ footer kbd{margin:0 2px}
         if (d2 < best) { best = d2; hit = rr; }
       }
     }
-    var src = d.srcRect, after;
-    if (d.isList) {
-      after = y >= hit.top + hit.height / 2;
-    } else if (src) {
-      /* 并排网格：按拖动来源相对目标的方向决定插前/插后，保证拖到目标卡上必换序 */
-      var sx = src.left + src.width / 2, tx = hit.left + hit.width / 2;
-      if (Math.abs(sx - tx) > 8) after = sx < tx;
-      else after = (src.top + src.height / 2) < (hit.top + hit.height / 2);
-    } else {
-      after = x >= hit.left + hit.width / 2;
-    }
+    /* 拖动中不做实时重排，落点按指针相对目标卡中线判定：左/上半=插前，右/下半=插后 */
+    var after = d.isList
+      ? y >= hit.top + hit.height / 2
+      : x >= hit.left + hit.width / 2;
     var ids = d.groupIds.filter(function (id) { return id !== d.id; });
     ids.splice(ids.indexOf(hit.id) + (after ? 1 : 0), 0, d.id);
     return { el: sec.querySelector('.el[data-id="' + hit.id + '"]'), after: after, ids: ids };
@@ -745,7 +726,6 @@ footer kbd{margin:0 2px}
     if (!drag) return;
     clearTimeout(drag.timer);
     clearDrop();
-    clearPreview(drag.sec);
     if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
     if (drag.dragCard && drag.dragCard.parentNode) drag.dragCard.parentNode.removeChild(drag.dragCard);
     if (drag.el) drag.el.classList.remove('dragging', 'drag-armed');
@@ -763,7 +743,7 @@ footer kbd{margin:0 2px}
       if (d.mode === 'card' && dist > 8) { cancelDrag(); return; }
       if (dist < 5) return;
     }
-    if (!d.active && dist < (d.mode === 'card' ? 12 : 5)) return;
+    e.preventDefault();
     if (!d.active) {
       d.active = true;
       if (d.el) d.el.classList.add('dragging');
@@ -774,7 +754,7 @@ footer kbd{margin:0 2px}
       d.ghost.textContent = d.label;
       document.body.appendChild(d.ghost);
     }
-    e.preventDefault();
+    /* 长按拿起后，第一个 pointermove 起整卡 1:1 跟随指针，无阈值、不重排 */
     if (d.ghost) {
       d.ghost.style.left = (e.clientX + 12) + 'px';
       d.ghost.style.top = (e.clientY - 15) + 'px';
@@ -783,12 +763,13 @@ footer kbd{margin:0 2px}
       d.dragCard.style.left = (e.clientX - d.offsetX) + 'px';
       d.dragCard.style.top = (e.clientY - d.offsetY) + 'px';
     }
-    var spot = d.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(e.clientX, e.clientY);
+    var hx = e.clientX + (window.scrollX - (d.scrollX || 0));
+    var hy = e.clientY + (window.scrollY - (d.scrollY || 0));
+    var spot = d.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(hx, hy);
     if (d.mode === 'chip') {
       showDrop(spot ? spot.el : null, spot ? spot.after : false);
     } else if (spot) {
       d.previewIds = spot.ids;
-      applyPreview(d.sec, spot.ids);
       showDrop(spot.el, spot.after);
     } else {
       d.previewIds = null;
@@ -851,6 +832,7 @@ footer kbd{margin:0 2px}
         return { id: c.getAttribute('data-id'), left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height };
       });
       d.previewIds = null;
+      d.scrollX = window.scrollX; d.scrollY = window.scrollY;
       d.offsetX = d.srcRect ? d.startX - d.srcRect.left : 0;
       d.offsetY = d.srcRect ? d.startY - d.srcRect.top : 0;
       d.dragCard = null;
