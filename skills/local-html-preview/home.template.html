@@ -81,9 +81,12 @@ h1 sup{font:600 .24em/1 var(--mono);letter-spacing:0;color:var(--accent);vertica
 .chip[data-cat]:not([data-cat="all"]){cursor:grab;user-select:none;touch-action:none}
 .chip[data-cat]:active{cursor:grabbing}
 .chip.dragging{opacity:.45}
-.chip.drop-before{box-shadow:-4px 0 0 -2px var(--accent)}
-.chip.drop-after{box-shadow:4px 0 0 -2px var(--accent)}
-.chip-drag-ghost{position:fixed;z-index:80;pointer-events:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--ink);border-radius:999px;background:var(--card);color:var(--ink);font:600 12.5px/1 var(--font);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.chip.drop-before{box-shadow:-5px 0 0 -1px var(--accent)}
+.chip.drop-after{box-shadow:5px 0 0 -1px var(--accent)}
+.chip.drop-target{border-color:var(--accent)}
+.chip-drag-ghost,.card-drag-ghost{position:fixed;z-index:80;pointer-events:none;background:var(--card);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.chip-drag-ghost{height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--ink);border-radius:999px;font:600 12.5px/1 var(--font)}
+.card-drag-ghost{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 12px;border:1px solid var(--ink);border-radius:5px;font:600 12.5px/1.3 var(--font)}
 .tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex:1 1 380px;justify-content:flex-end}
 .search{position:relative;flex:1 1 220px;max-width:380px}
 .search input{width:100%;height:32px;padding:0 40px 0 32px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px}
@@ -114,6 +117,9 @@ main.wrap{padding-top:28px;padding-bottom:56px}
 
 .el{--c:var(--c-misc);position:relative;display:flex;flex-direction:column;min-height:214px;padding:14px 16px 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 3px 0 var(--c);transition:border-color .15s,background-color .15s}
 .el:hover{border-color:var(--c);background:var(--card-h)}
+.el.dragging{opacity:.4}
+.el.drop-before{box-shadow:inset 0 3px 0 var(--c),0 -4px 0 -1px var(--accent)}
+.el.drop-after{box-shadow:inset 0 3px 0 var(--c),0 4px 0 -1px var(--accent)}
 .el:has(.el-link:focus-visible){border-color:var(--c);outline:2px solid var(--accent);outline-offset:2px}
 .cat-storage{--c:var(--c-storage)} .cat-tools{--c:var(--c-tools)} .cat-lang{--c:var(--c-lang)} .cat-code{--c:var(--c-code)} .cat-system{--c:var(--c-system)} .cat-app{--c:var(--c-app)} .cat-misc{--c:var(--c-misc)}
 .el-top{display:flex;justify-content:space-between;align-items:center;font:600 11px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
@@ -145,6 +151,8 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .grid.list{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line-2)}
 .list .el{display:grid;grid-template-columns:40px 96px minmax(0,1fr) 64px 300px;grid-template-areas:"no sym title cat foot" "no sym desc cat foot";column-gap:16px;row-gap:2px;align-items:center;min-height:0;padding:12px 8px 12px 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:inset 3px 0 0 var(--c)}
 .list .el:hover{background:var(--card)}
+.list .el.drop-before{box-shadow:inset 3px 0 0 var(--c),0 -4px 0 -1px var(--accent)}
+.list .el.drop-after{box-shadow:inset 3px 0 0 var(--c),0 4px 0 -1px var(--accent)}
 .list .el-top{display:contents}
 .list .el-no{grid-area:no}
 .list .el-cat{grid-area:cat}
@@ -246,7 +254,7 @@ footer kbd{margin:0 2px}
         <button type="button" data-view="grid" title="卡片"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span class="t">卡片</span></button>
         <button type="button" data-view="list" title="列表"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="t">列表</span></button>
       </div>
-      <button class="reset-order" id="resetOrder" type="button" hidden title="清除本机拖动顺序，恢复 config.json 的组序">恢复组序</button>
+      <button class="reset-order" id="resetOrder" type="button" hidden title="清除本机拖动顺序，恢复默认组序与组内排序">恢复排序</button>
     </div>
   </div>
 </nav>
@@ -409,13 +417,17 @@ footer kbd{margin:0 2px}
   var pins = [];
   try { pins = JSON.parse(store('lh_pins') || '[]'); } catch (e) {}
   if (!Array.isArray(pins)) pins = [];
+  var itemOrder = {};
+  try { itemOrder = JSON.parse(store('lh_itemOrder') || '{}'); } catch (e) {}
+  if (!itemOrder || typeof itemOrder !== 'object' || Array.isArray(itemOrder)) itemOrder = {};
 
   var state = {
     q: '',
     cat: 'all',
     sort: store('lh_sort') || 'date',
     view: store('lh_view') || 'grid',
-    groupOrder: loadGroupOrder()
+    groupOrder: loadGroupOrder(),
+    itemOrder: itemOrder
   };
 
   var $main = document.getElementById('main');
@@ -455,7 +467,7 @@ footer kbd{margin:0 2px}
   }
 
   /* ---------- 条目 ---------- */
-  function card(it, toks) {
+  function card(it, toks, key) {
     var pinned = pins.indexOf(it.id) >= 0;
     var hasVers = it.vers.length > 0;
     var vers = hasVers
@@ -464,7 +476,7 @@ footer kbd{margin:0 2px}
     var head = hasVers
       ? '<a class="el-link" href="' + esc(it.url) + '" target="_blank" rel="noopener" data-act="vers" aria-haspopup="dialog" title="选择版本 · Ctrl/⌘+点击直接打开当前页">' + hl(it.title, toks) + '</a>'
       : '<a class="el-link" href="' + esc(it.url) + '" target="_blank" rel="noopener" title="' + esc(it.url) + '">' + hl(it.title, toks) + '</a>';
-    return '<article class="el cat-' + it.cat.key + '" data-id="' + esc(it.id) + '">' +
+    return '<article class="el cat-' + it.cat.key + '" data-id="' + esc(it.id) + '"' + (key ? ' data-group="' + key + '"' : '') + '>' +
       '<div class="el-top"><span class="el-no">' + it.noStr + '</span><span class="el-cat">' + it.cat.name + '</span></div>' +
       '<div class="el-sym" aria-hidden="true" style="--sz:' + it.symSize + 'px">' + esc(it.sym) + '</div>' +
       '<h3 class="el-title">' + head + '</h3>' +
@@ -485,6 +497,19 @@ footer kbd{margin:0 2px}
     no:   function (a, b) { return a.no - b.no; }
   };
 
+  function sortGroup(arr, key) {
+    var sorter = SORTERS[state.sort] || SORTERS.date;
+    var custom = state.itemOrder[key];
+    if (!custom || !custom.length) return arr.sort(sorter);
+    var rank = {};
+    custom.forEach(function (id, i) { rank[id] = i; });
+    return arr.sort(function (a, b) {
+      var ra = rank[a.id] == null ? 1e9 : rank[a.id];
+      var rb = rank[b.id] == null ? 1e9 : rank[b.id];
+      return ra - rb || sorter(a, b);
+    });
+  }
+
   function render() {
     var toks = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var list = items.filter(function (it) {
@@ -492,7 +517,7 @@ footer kbd{margin:0 2px}
       if (!toks.length) return true;
       var hay = (it.title + ' ' + it.desc + ' ' + it.id + ' ' + it.sym + ' ' + it.cat.name).toLowerCase();
       return toks.every(function (t) { return hay.indexOf(t) >= 0; });
-    }).sort(SORTERS[state.sort] || SORTERS.date);
+    });
 
     var pinned = list.filter(function (it) { return pins.indexOf(it.id) >= 0; });
     var rest = list.filter(function (it) { return pins.indexOf(it.id) < 0; });
@@ -500,8 +525,10 @@ footer kbd{margin:0 2px}
 
     function section(title, arr, key) {
       var dot = key ? '<i></i>' : '';
-      return '<section class="sec' + (key ? ' sec-' + key : '') + '"><h2 class="sec-h">' + dot + title + '<em>' + arr.length + '</em></h2>' +
-        '<div class="' + cls + '">' + arr.map(function (it) { return card(it, toks); }).join('') + '</div></section>';
+      var gattr = key ? ' data-group="' + key + '"' : '';
+      var sorted = sortGroup(arr.slice(), key || '');
+      return '<section class="sec' + (key ? ' sec-' + key : '') + '"' + gattr + '><h2 class="sec-h">' + dot + title + '<em>' + arr.length + '</em></h2>' +
+        '<div class="' + cls + '">' + sorted.map(function (it) { return card(it, toks, key); }).join('') + '</div></section>';
     }
 
     if (!list.length) {
@@ -510,7 +537,7 @@ footer kbd{margin:0 2px}
       syncResetOrder();
       return;
     }
-    /* 按组序分节；组内沿用当前排序，置顶独立成节在最前 */
+    /* 按组序分节；组内自定义卡片序优先，否则沿用当前排序；置顶独立成节在最前 */
     var html = pinned.length ? section('置顶', pinned) : '';
     state.groupOrder.forEach(function (k) {
       var c = CAT_BY_KEY[k];
@@ -632,97 +659,152 @@ footer kbd{margin:0 2px}
     }
   });
 
-  /* ---------- 组间拖动排序（Pointer Events，按下→移动→松手即放置） ---------- */
+  /* ---------- 拖动排序（Pointer Events：顶部胶囊调组序 / 组内卡片调前后） ---------- */
   var $resetOrder = document.getElementById('resetOrder');
-  var dragKey = null, startX = 0, startY = 0, active = false;
-  var dropEl = null, dropAfter = false, ghost = null, suppressClick = false;
-  function syncResetOrder() { $resetOrder.hidden = !store('lh_groupOrder'); }
-  function clearDrop() {
-    if (dropEl) dropEl.classList.remove('drop-before', 'drop-after');
-    dropEl = null;
+  var drag = null, suppressClick = false;
+  function syncResetOrder() {
+    $resetOrder.hidden = !store('lh_groupOrder') && !store('lh_itemOrder');
   }
-  function endDrag() {
+  function clearDrop() {
+    if (drag && drag.dropEl) drag.dropEl.classList.remove('drop-before', 'drop-after', 'drop-target');
+    if (drag) { drag.dropEl = null; drag.dropAfter = false; }
+  }
+  function showDrop(el, after) {
     clearDrop();
-    if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
-    ghost = null;
-    document.querySelectorAll('.chip.dragging').forEach(function (c) { c.classList.remove('dragging'); });
+    if (!el) return;
+    drag.dropEl = el; drag.dropAfter = after;
+    el.classList.add(after ? 'drop-after' : 'drop-before');
+    if (drag.mode === 'chip') el.classList.add('drop-target');
+  }
+  function chipDropAt(x, y) {
+    var bar = $chips.getBoundingClientRect();
+    if (y < bar.top - 40 || y > bar.bottom + 40) return null;
+    var chips = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"])'))
+      .filter(function (b) { return b.getAttribute('data-cat') !== drag.key; });
+    if (!chips.length) return null;
+    for (var i = 0; i < chips.length; i++) {
+      var r = chips[i].getBoundingClientRect();
+      if (x < r.left + r.width / 2) return { el: chips[i], after: false };
+    }
+    return { el: chips[chips.length - 1], after: true };
+  }
+  function cardDropAt(x, y) {
+    var sec = $main.querySelector('.sec[data-group="' + drag.group + '"]');
+    if (!sec) return null;
+    var box = sec.getBoundingClientRect();
+    if (y < box.top - 40 || y > box.bottom + 40) return null;
+    var cards = Array.prototype.slice.call(sec.querySelectorAll('.el'))
+      .filter(function (c) { return c.getAttribute('data-id') !== drag.id; });
+    if (!cards.length) return null;
+    for (var i = 0; i < cards.length; i++) {
+      var r = cards[i].getBoundingClientRect();
+      if (y < r.top) return { el: cards[i], after: false };
+      if (y <= r.bottom && x < r.left + r.width / 2) return { el: cards[i], after: false };
+    }
+    return { el: cards[cards.length - 1], after: true };
+  }
+  function onDragMove(e) {
+    if (!drag) return;
+    if (!drag.active && Math.abs(e.clientX - drag.startX) + Math.abs(e.clientY - drag.startY) < 5) return;
+    if (!drag.active) {
+      drag.active = true;
+      if (drag.el) drag.el.classList.add('dragging');
+      drag.ghost = document.createElement('div');
+      drag.ghost.className = drag.mode === 'chip' ? 'chip-drag-ghost' : 'card-drag-ghost';
+      drag.ghost.textContent = drag.label;
+      document.body.appendChild(drag.ghost);
+    }
+    e.preventDefault();
+    drag.ghost.style.left = (e.clientX + 12) + 'px';
+    drag.ghost.style.top = (e.clientY - 15) + 'px';
+    var spot = drag.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(e.clientX, e.clientY);
+    showDrop(spot ? spot.el : null, spot ? spot.after : false);
+  }
+  function onDragUp() {
+    if (!drag) return;
+    var d = drag, spot = d.dropEl ? { el: d.dropEl, after: d.dropAfter } : null;
+    var wasActive = d.active;
+    clearDrop();
+    if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+    if (d.el) d.el.classList.remove('dragging');
     document.removeEventListener('pointermove', onDragMove);
     document.removeEventListener('pointerup', onDragUp);
     document.removeEventListener('pointercancel', onDragUp);
-    dragKey = null; active = false; dropAfter = false;
-  }
-  function dragTarget(el) {
-    return el && el.closest ? el.closest('.chip[data-cat]:not([data-cat="all"])') : null;
-  }
-  function hitChip(x, y) {
-    var els = document.elementsFromPoint(x, y);
-    for (var i = 0; i < els.length; i++) {
-      var b = dragTarget(els[i]);
-      if (b) return b;
-    }
-    return null;
-  }
-  function onDragMove(e) {
-    if (!dragKey) return;
-    if (!active && Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) < 5) return;
-    if (!active) {
-      active = true;
-      var src = $chips.querySelector('.chip[data-cat="' + dragKey + '"]');
-      if (src) src.classList.add('dragging');
-      ghost = document.createElement('div');
-      ghost.className = 'chip-drag-ghost';
-      ghost.textContent = CAT_BY_KEY[dragKey].name;
-      document.body.appendChild(ghost);
-    }
-    e.preventDefault();
-    ghost.style.left = (e.clientX + 12) + 'px';
-    ghost.style.top = (e.clientY - 15) + 'px';
-    var b = hitChip(e.clientX, e.clientY);
-    if (!b || b.getAttribute('data-cat') === dragKey) { clearDrop(); return; }
-    var rect = b.getBoundingClientRect();
-    var after = e.clientX > rect.left + rect.width / 2;
-    if (dropEl !== b || dropAfter !== after) {
-      clearDrop();
-      dropEl = b; dropAfter = after;
-      b.classList.add(after ? 'drop-after' : 'drop-before');
-    }
-  }
-  function onDragUp() {
-    if (!dragKey) return;
-    var src = dragKey, target = dropEl ? dropEl.getAttribute('data-cat') : null;
-    var after = dropAfter, wasActive = active;
-    var order = state.groupOrder.slice();
-    endDrag();
+    drag = null;
     if (wasActive) {
       suppressClick = true;
       setTimeout(function () { suppressClick = false; }, 0);
     }
-    if (!wasActive || !target || target === src) return;
-    var from = order.indexOf(src);
-    if (from < 0) return;
-    order.splice(from, 1);
-    order.splice(order.indexOf(target) + (after ? 1 : 0), 0, src);
-    state.groupOrder = order;
-    store('lh_groupOrder', JSON.stringify(order));
-    renderChips(); render();
-    toast('已调整分组顺序');
+    if (!wasActive || !spot) return;
+    if (d.mode === 'chip') {
+      var target = spot.el.getAttribute('data-cat');
+      var visible = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"])'))
+        .map(function (b) { return b.getAttribute('data-cat'); })
+        .filter(function (k) { return k !== d.key; });
+      var pos = visible.indexOf(target);
+      visible.splice(pos + (spot.after ? 1 : 0), 0, d.key);
+      state.groupOrder.forEach(function (k) { if (visible.indexOf(k) < 0) visible.push(k); });
+      state.groupOrder = visible;
+      store('lh_groupOrder', JSON.stringify(visible));
+      renderChips(); render();
+      toast('已调整分组顺序');
+    } else {
+      var sec = $main.querySelector('.sec[data-group="' + d.group + '"]');
+      if (!sec) return;
+      var targetId = spot.el.getAttribute('data-id');
+      var ids = Array.prototype.slice.call(sec.querySelectorAll('.el'))
+        .map(function (c) { return c.getAttribute('data-id'); })
+        .filter(function (id) { return id !== d.id; });
+      ids.splice(ids.indexOf(targetId) + (spot.after ? 1 : 0), 0, d.id);
+      var io = {};
+      Object.keys(state.itemOrder).forEach(function (k) { io[k] = state.itemOrder[k].slice(); });
+      io[d.group] = ids;
+      state.itemOrder = io;
+      store('lh_itemOrder', JSON.stringify(io));
+      render();
+      toast('已调整组内顺序');
+    }
   }
-  $chips.addEventListener('pointerdown', function (e) {
-    if (e.button !== 0) return;
-    var b = dragTarget(e.target);
-    if (!b) return;
-    dragKey = b.getAttribute('data-cat');
-    startX = e.clientX; startY = e.clientY;
-    active = false; dropEl = null; dropAfter = false;
+  function beginDrag(mode, e, opts) {
+    drag = {
+      mode: mode, key: opts.key, id: opts.id, group: opts.group,
+      label: opts.label, el: opts.el,
+      startX: e.clientX, startY: e.clientY,
+      active: false, dropEl: null, dropAfter: false, ghost: null
+    };
     document.addEventListener('pointermove', onDragMove, { passive: false });
     document.addEventListener('pointerup', onDragUp);
     document.addEventListener('pointercancel', onDragUp);
+  }
+  $chips.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    var b = e.target.closest ? e.target.closest('.chip[data-cat]:not([data-cat="all"])') : null;
+    if (!b) return;
+    var k = b.getAttribute('data-cat');
+    beginDrag('chip', e, { key: k, label: CAT_BY_KEY[k].name, el: b });
   });
+  $main.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    if (e.target.closest('button')) return;
+    var el = e.target.closest ? e.target.closest('.el[data-group]') : null;
+    if (!el) return;
+    var id = el.getAttribute('data-id');
+    var it = items.filter(function (x) { return x.id === id; })[0];
+    beginDrag('card', e, {
+      group: el.getAttribute('data-group'), id: id,
+      label: it ? it.title : id, el: el
+    });
+  });
+  $main.addEventListener('click', function (e) {
+    if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; }
+  }, true);
   $resetOrder.addEventListener('click', function () {
     store('lh_groupOrder', '');
+    store('lh_itemOrder', '');
     state.groupOrder = loadGroupOrder();
+    state.itemOrder = {};
     renderChips(); render();
-    toast('已恢复配置文件组序');
+    toast('已恢复默认排序');
   });
 
   $chips.addEventListener('click', function (e) {
@@ -736,6 +818,7 @@ footer kbd{margin:0 2px}
     var b = e.target.closest('[data-sort]');
     if (!b) return;
     state.sort = b.getAttribute('data-sort'); store('lh_sort', state.sort);
+    state.itemOrder = {}; store('lh_itemOrder', '');
     syncSeg('sortSeg', 'data-sort', state.sort); render();
   });
   document.getElementById('viewSeg').addEventListener('click', function (e) {
