@@ -83,7 +83,7 @@ h1 sup{font:600 .24em/1 var(--mono);letter-spacing:0;color:var(--accent);vertica
 .chip.dragging{opacity:.45}
 .chip.drop-before{box-shadow:-5px 0 0 -1px var(--accent)}
 .chip.drop-after{box-shadow:5px 0 0 -1px var(--accent)}
-.chip.drop-target{border-color:var(--accent)}
+.chip.drop-target{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px}
 .chip-drag-ghost,.card-drag-ghost{position:fixed;z-index:80;pointer-events:none;background:var(--card);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .chip-drag-ghost{height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--ink);border-radius:999px;font:600 12.5px/1 var(--font)}
 .card-drag-ghost{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 12px;border:1px solid var(--ink);border-radius:5px;font:600 12.5px/1.3 var(--font)}
@@ -228,7 +228,7 @@ footer kbd{margin:0 2px}
     <div class="mast-top">
       <span class="brand"><i></i>TYWiki / Index</span>
       <span class="sp"></span>
-      <span class="mast-gen">生成于 2026-12-28 12:29:57</span>
+      <span class="mast-gen">生成于 2026-12-28 12:52:53</span>
       <button class="theme-btn" id="themeBtn" type="button"></button>
     </div>
     <h1>成品资料馆<sup id="totalSup">13</sup></h1>
@@ -683,55 +683,67 @@ footer kbd{margin:0 2px}
     var chips = Array.prototype.slice.call($chips.querySelectorAll('.chip[data-cat]:not([data-cat="all"])'))
       .filter(function (b) { return b.getAttribute('data-cat') !== drag.key; });
     if (!chips.length) return null;
+    /* 目标胶囊左半=插到其前，右半或紧邻右侧缝隙=插到其后；前后都给红色外边框 */
     for (var i = 0; i < chips.length; i++) {
       var r = chips[i].getBoundingClientRect();
-      if (x < r.left + r.width / 2) return { el: chips[i], after: false };
+      var next = chips[i + 1] ? chips[i + 1].getBoundingClientRect() : null;
+      var edge = next ? (r.right + next.left) / 2 : r.right + 40;
+      if (x < edge) return { el: chips[i], after: x >= r.left + r.width / 2 };
     }
     return { el: chips[chips.length - 1], after: true };
   }
+  function applyPreview(sec, ids) {
+    if (!sec) return;
+    var els = sec.querySelectorAll('.el');
+    for (var i = 0; i < els.length; i++) {
+      els[i].style.order = String(ids.indexOf(els[i].getAttribute('data-id')));
+    }
+  }
+  function clearPreview(sec) {
+    if (!sec) return;
+    var els = sec.querySelectorAll('.el');
+    for (var i = 0; i < els.length; i++) els[i].style.order = '';
+  }
   function cardDropAt(x, y) {
-    var sec = $main.querySelector('.sec[data-group="' + drag.group + '"]');
-    if (!sec) return null;
-    var box = sec.getBoundingClientRect();
-    if (y < box.top - 40 || y > box.bottom + 40) return null;
-    var cards = Array.prototype.slice.call(sec.querySelectorAll('.el'))
-      .filter(function (c) { return c.getAttribute('data-id') !== drag.id; });
-    if (!cards.length) return null;
-    var isList = !!sec.querySelector('.grid.list');
-    var src = drag.el ? drag.el.getBoundingClientRect() : null;
+    var d = drag, sec = d.sec, box = d.secBox;
+    if (!sec || !box || y < box.top - 60 || y > box.bottom + 60) return null;
+    var rects = d.cardRects.filter(function (c) { return c.id !== d.id; });
+    if (!rects.length) return null;
     var hit = null;
-    for (var i = 0; i < cards.length; i++) {
-      var r = cards[i].getBoundingClientRect();
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { hit = cards[i]; break; }
+    for (var i = 0; i < rects.length; i++) {
+      var r = rects[i];
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { hit = r; break; }
     }
     if (!hit) {
       var best = Infinity;
-      for (var j = 0; j < cards.length; j++) {
-        var rr = cards[j].getBoundingClientRect();
+      for (var j = 0; j < rects.length; j++) {
+        var rr = rects[j];
         var dx = Math.max(rr.left - x, 0, x - rr.right);
         var dy = Math.max(rr.top - y, 0, y - rr.bottom);
         var d2 = dx * dx + dy * dy;
-        if (d2 < best) { best = d2; hit = cards[j]; }
+        if (d2 < best) { best = d2; hit = rr; }
       }
     }
-    var r2 = hit.getBoundingClientRect();
-    var after;
-    if (isList) {
-      after = y >= r2.top + r2.height / 2;
+    var src = d.srcRect, after;
+    if (d.isList) {
+      after = y >= hit.top + hit.height / 2;
     } else if (src) {
       /* 并排网格：按拖动来源相对目标的方向决定插前/插后，保证拖到目标卡上必换序 */
-      var sx = src.left + src.width / 2, tx = r2.left + r2.width / 2;
+      var sx = src.left + src.width / 2, tx = hit.left + hit.width / 2;
       if (Math.abs(sx - tx) > 8) after = sx < tx;
-      else after = (src.top + src.height / 2) < (r2.top + r2.height / 2);
+      else after = (src.top + src.height / 2) < (hit.top + hit.height / 2);
     } else {
-      after = x >= r2.left + r2.width / 2;
+      after = x >= hit.left + hit.width / 2;
     }
-    return { el: hit, after: after };
+    var ids = d.groupIds.filter(function (id) { return id !== d.id; });
+    ids.splice(ids.indexOf(hit.id) + (after ? 1 : 0), 0, d.id);
+    return { el: sec.querySelector('.el[data-id="' + hit.id + '"]'), after: after, ids: ids };
   }
   function cancelDrag() {
     if (!drag) return;
     clearTimeout(drag.timer);
     clearDrop();
+    clearPreview(drag.sec);
     if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
     if (drag.el) drag.el.classList.remove('dragging', 'drag-armed');
     document.removeEventListener('pointermove', onDragMove);
@@ -748,7 +760,7 @@ footer kbd{margin:0 2px}
       if (d.mode === 'card' && dist > 8) { cancelDrag(); return; }
       if (dist < 5) return;
     }
-    if (!d.active && dist < (d.mode === 'card' ? 4 : 5)) return;
+    if (!d.active && dist < (d.mode === 'card' ? 12 : 5)) return;
     if (!d.active) {
       d.active = true;
       if (d.el) d.el.classList.add('dragging');
@@ -763,7 +775,16 @@ footer kbd{margin:0 2px}
     d.ghost.style.left = (e.clientX + 12) + 'px';
     d.ghost.style.top = (e.clientY - 15) + 'px';
     var spot = d.mode === 'chip' ? chipDropAt(e.clientX, e.clientY) : cardDropAt(e.clientX, e.clientY);
-    showDrop(spot ? spot.el : null, spot ? spot.after : false);
+    if (d.mode === 'chip') {
+      showDrop(spot ? spot.el : null, spot ? spot.after : false);
+    } else if (spot) {
+      d.previewIds = spot.ids;
+      applyPreview(d.sec, spot.ids);
+      showDrop(spot.el, spot.after);
+    } else {
+      d.previewIds = null;
+      showDrop(null, false);
+    }
   }
   function onDragUp() {
     if (!drag) return;
@@ -788,14 +809,8 @@ footer kbd{margin:0 2px}
       renderChips(); render();
       toast('已调整分组顺序');
     } else {
-      var sec = $main.querySelector('.sec[data-group="' + d.group + '"]');
-      if (!sec) return;
-      var targetId = spot.el.getAttribute('data-id');
-      var current = Array.prototype.slice.call(sec.querySelectorAll('.el'))
-        .map(function (c) { return c.getAttribute('data-id'); });
-      var ids = current.filter(function (id) { return id !== d.id; });
-      ids.splice(ids.indexOf(targetId) + (spot.after ? 1 : 0), 0, d.id);
-      if (ids.join(',') === current.join(',')) return;
+      var ids = d.previewIds;
+      if (!ids || ids.join(',') === d.groupIds.join(',')) return;
       var io = {};
       Object.keys(state.itemOrder).forEach(function (k) { io[k] = state.itemOrder[k].slice(); });
       io[d.group] = ids;
@@ -815,6 +830,18 @@ footer kbd{margin:0 2px}
     };
     drag = d;
     if (mode === 'card') {
+      var sec = d.el ? d.el.closest('.sec[data-group="' + d.group + '"]') : null;
+      d.sec = sec;
+      d.secBox = sec ? sec.getBoundingClientRect() : null;
+      d.isList = !!(sec && sec.querySelector('.grid.list'));
+      d.srcRect = d.el ? d.el.getBoundingClientRect() : null;
+      var els = sec ? Array.prototype.slice.call(sec.querySelectorAll('.el')) : [];
+      d.groupIds = els.map(function (c) { return c.getAttribute('data-id'); });
+      d.cardRects = els.map(function (c) {
+        var r = c.getBoundingClientRect();
+        return { id: c.getAttribute('data-id'), left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height };
+      });
+      d.previewIds = null;
       /* 卡片需长按 350ms 才拿起，避免轻碰/点击卡片时瞬移 */
       d.timer = setTimeout(function () {
         if (drag !== d || d.active) return;
