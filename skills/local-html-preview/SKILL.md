@@ -32,7 +32,7 @@ description: 将任意工作区的 HTML 成品分两个独立阶段发布：发�
 5. **只归档不提交**：`publish-repo.ps1` 只落盘成品与来源账，不启 web 服务、不探测端口、不 `git commit/push`；只打印待提交命令，提交内容由人决定。
 
 ## 路径与配置
-- 命令均相对**本 skill 目录**执行：`./publish-local.ps1`、`./publish-repo.ps1`、`./import-repo.ps1`、`./sync-skill.ps1`、`./build_index.ps1`、`./setup.ps1`、`./setup.sh`、`./home.template.html`。
+- 命令均相对**本 skill 目录**执行：`./publish-local.ps1`、`./publish-repo.ps1`、`./import-repo.ps1`、`./reconcile-pages.ps1`、`./sync-skill.ps1`、`./build_index.ps1`、`./setup.ps1`、`./setup.sh`、`./home.template.html`。
 - 唯一配置源是 `./config.json`：`portCandidates`（默认 `[80, 8080, 8086]`）、`groups`（默认组间顺序，元素为 `CATS` 的 key，未列出的 key 追加在末尾）、`siteDir`（`sites`）、`pagesDir`（`pages`）、`repoRoot`、`startupVbs`，以及 `windows.nginxDir` / `windows.localWebRoot` / `windows.startupFolder` 与 `macos.nginxPrefix` / `macos.localWebRoot` / `macos.launchAgent`。
 - 本机 Web 根覆盖优先级：命令行 `-LocalRoot` / `--local-root` > 环境变量 `NGINX_LOCAL_ROOT` > `config.json` 的 `windows.localWebRoot` / `macos.localWebRoot` > `<nginx目录>/html` 推导。
 - 仓库根解析优先级：`-Repo` / `--repo` > 环境变量 `TYWIKI_REPO` > `config.json` 的 `repoRoot` > skill 目录向上两级推导（`<repo>/skills/local-html-preview` → `<repo>`）。解析结果需包含 `.git` 或 `sites`。
@@ -63,6 +63,12 @@ powershell -ExecutionPolicy Bypass -File "./publish-repo.ps1" -Path "<源路径>
 脚本做：计算 `sourceHash` → 持 `<repo>/sites/.archive.lock`（已在 `.gitignore`）→ 清理 `<repo>/sites/pages/<名称>/` → 拷入成品与全部依赖 → 写 `.meta.json` 与 `sites/manifest.json` → 重生成 `sites/index.html` → 输出相对链接与待提交命令。**不启 web 服务、不探测端口、不写本机 Web 根，不自动 commit/push**；`git push` 后静态网站自动更新。重发时 `-Title` / `-Description` 不填会沿用旧 `.meta.json` 的值（输出打印「继承标题/继承描述」），要清空重写传 `-ResetMeta`。
 
 检查源工作区是否已变更、需要重发：`./publish-repo.ps1 -Check`（只读，比对 `manifest.json` 中每个 `sourceHash`，输出「已变更 / 一致 / 源不存在 / 无来源记录」数量账）。跨机时源路径不存在的条目自动跳过。
+
+## 页面差异核对（本机 vs 仓库，只读）
+```
+powershell -ExecutionPolicy Bypass -File "./reconcile-pages.ps1" [-LocalRoot "<本机Web根>"] [-Repo "<仓库>"]
+```
+只读比较 `<本机Web根>` 与 `<TYWIKI>/sites/pages` 的目录名并集，输出数量账与清单：`一致 / 仅元数据差异 / 本机新 / 仓库新 / 冲突 / 无基线差异 / 仅本机未归档 / 仅仓库`；全部一致返回 0，否则 1。口径：内容指纹 = 目录树哈希（排除 `.meta.json`，文本类文件先把 CRLF 归一为 LF，避免行尾误报），元数据指纹 = `.meta.json` 的 SHA256；`本机新 / 仓库新 / 冲突` 依据机器级基线 `%LOCALAPPDATA%\local-html-preview\pages-state.json`，没有基线时只归入「无基线差异」并列出两侧 `updated`，不自动判定谁新。核对期间短暂持 `preview.lock`，不写任何文件、不启服务。
 
 ## 主页（`<本机Web根>/index.html` 与 `<TYWIKI>/sites/index.html`，均由 `home.template.html` 生成）
 **改样式/交互请改模板，再跑 `build_index.ps1`**，直接改 `index.html` 会被下次生成覆盖。两份门户分别读取各自根下目录的 `.meta.json`，`build_index.ps1` 注入 `{{TILES_JSON}}` / `{{GROUPS_JSON}}` / `{{BASE_URL}}` / `{{COUNT}}` / `{{GENERATED}}`，页面由前端 JS 渲染。
@@ -95,7 +101,7 @@ powershell -ExecutionPolicy Bypass -File "./build_index.ps1" -Scope repo  [-Repo
 - **重复发布同名会覆盖更新**（先删后拷），URL 与入口保持不变。
 - 若本机 nginx 未运行，阶段 A 会按配置自动启动；Windows 自启 VBS 由 `setup.ps1` 生成，macOS launchd plist 由 `setup.sh` 生成。阶段 B 不依赖本机 nginx。
 - 本机若有系统代理（如 Cloudflare WARP），命令行 `curl localhost` 可能被拐走误报 502；验证用 `curl --noproxy '*' <BASE_URL>/`，浏览器访问通常 bypass 代理。
-- **编码坑（Windows PowerShell 5.1）**：七个 `.ps1` 脚本（`publish-local.ps1` / `publish-repo.ps1` / `import-repo.ps1` / `sync-skill.ps1` / `build_index.ps1` / `setup.ps1` / `common.ps1`）含中文，均保存为 **UTF-8 BOM**，否则 5.1 按 GBK 读会报"表达式或语句中包含意外的标记 }""字符串缺少终止符"。改写脚本务必保留 BOM；`start-nginx.template.vbs` 与生成的 VBS 必须 **UTF-8 无 BOM**（WSH 不认 BOM）。`.meta.json`、`manifest.json`、`index.html` 统一 **UTF-8 无 BOM**。
+- **编码坑（Windows PowerShell 5.1）**：八个 `.ps1` 脚本（`publish-local.ps1` / `publish-repo.ps1` / `import-repo.ps1` / `reconcile-pages.ps1` / `sync-skill.ps1` / `build_index.ps1` / `setup.ps1` / `common.ps1`）含中文，均保存为 **UTF-8 BOM**，否则 5.1 按 GBK 读会报"表达式或语句中包含意外的标记 }""字符串缺少终止符"。改写脚本务必保留 BOM；`start-nginx.template.vbs` 与生成的 VBS 必须 **UTF-8 无 BOM**（WSH 不认 BOM）。`.meta.json`、`manifest.json`、`index.html` 统一 **UTF-8 无 BOM**。
 - **调用建议**：PowerShell 7（`pwsh`）下直接用 `& "./publish-local.ps1" -参数` 或 `pwsh -NoProfile -File "./publish-local.ps1" ...`，无需再套一层 `powershell`（多套一层反而踩上面的 5.1 编码坑）。
 - 部分环境**回显被抑制**（命令成功但拿不到 stdout）：把输出重定向到临时文件（`*> $log`），再读日志拿"访问地址"行。
 - **主页 favicon**：模板 `<head>` 内嵌 SVG data-URI favicon，浏览器不再请求 `/favicon.ico`，避免 nginx `error.log` 出现 `CreateFile() "favicon.ico" failed`。
