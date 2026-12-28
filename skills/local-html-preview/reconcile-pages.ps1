@@ -23,6 +23,7 @@ function Show-Help {
 
 核对「本机 Web 根」与「<TYWIKI>/sites/pages」的页面差异，输出分类数量账：
   一致 / 仅元数据差异 / 本机新 / 仓库新 / 冲突 / 无基线差异 / 仅本机(未归档) / 仅仓库(本机缺失)
+「仅本机(未归档)」按设计为本地私有页（不上归档），不计入差异，不影响返回码。
 
 动作（默认只读核对，不写任何页面）:
   -Check         只读核对（默认）。输出分类数量账、清单与两份门户指纹状态；全部一致返回 0，否则 1。
@@ -413,15 +414,15 @@ try {
   Write-Host ""
   Write-Host "门户指纹: $($pLocal.Label) $($pLocal.State)（$($pLocal.Detail)） | $($pRepo.Label) $($pRepo.State)（$($pRepo.Detail)）" -ForegroundColor $(if ($pLocal.State -eq '一致' -and $pRepo.State -eq '一致') { 'Green' } else { 'Yellow' })
 
-  $diffCount = $total - $cats.same.Count
+  $diffCount = $total - $cats.same.Count - $cats.onlyLocal.Count
   $portalOk = ($pLocal.State -eq '一致' -and $pRepo.State -eq '一致')
   if ($diffCount -eq 0 -and $portalOk) {
     Write-Host ""
-    Write-Host "核对结果: 全部一致，门户指纹一致。" -ForegroundColor Green
+    Write-Host "核对结果: 一致 $($cats.same.Count) 项；仅本机 $($cats.onlyLocal.Count) 项按设计未归档（不计入差异）；门户指纹一致。" -ForegroundColor Green
     exit 0
   }
   Write-Host ""
-  Write-Host "核对结果: $diffCount 个目录名存在差异；门户指纹 $(if ($portalOk) { '一致' } else { '有过期' })。（只读，未修改任何文件）" -ForegroundColor Yellow
+  Write-Host "核对结果: 需关注差异 $diffCount 项（不含按设计未归档的仅本机 $($cats.onlyLocal.Count) 项）；门户指纹 $(if ($portalOk) { '一致' } else { '有过期' })。（只读，未修改任何文件）" -ForegroundColor Yellow
   exit 1
 } finally {
   if ($locked) { Remove-PreviewLock $lockPath }
