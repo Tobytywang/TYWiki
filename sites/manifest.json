@@ -104,6 +104,13 @@
                                "publishedAt":  "2026-12-29T19:54:49.5630038+08:00",
                                "url":  "./pages/gpu-compute-matrix/GPU-Compute-Matrix-v1.0.0.html"
                            },
+    "dnd-panel":  {
+                      "title":  "D\u0026D 5e 桌面参考面板",
+                      "source":  "D:\\Workspace\\DND",
+                      "sourceHash":  "4c7f695ca11771ca3e902a76c34b90f2ecb5fc26d062540d71e6d1447b9e1360",
+                      "publishedAt":  "2026-12-29T19:54:56.0531437+08:00",
+                      "url":  "./pages/dnd-panel/DND5e_城主帷幕_v1.49.0.html"
+                  },
     "compiler-eco-overview":  {
                                   "title":  "编译器世界一览：CPU · GPU · 嵌入式 · 专用芯片",
                                   "source":  "D:\\Workspace\\Stream",
