@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPU 计算能力 × 厂商对照手册 v1.0.0 · NVIDIA / AMD / Intel</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --ink:#14171c; --muted:#5d6675; --line:#e2e6ed;
+  --nv:#4d7c0f; --amd:#b91c1c; --igp:#0b57d0;
+  --code-bg:#eef1f6; --code-ink:#1f2937;
+  --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:88px}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-size:14.5px; line-height:1.6;
+}
+code{
+  font-family:"Cascadia Mono","JetBrains Mono",Consolas,monospace;
+  font-size:.88em; background:var(--code-bg); color:var(--code-ink);
+  padding:1px 5px; border-radius:4px; white-space:nowrap;
+}
+.wrap{max-width:1240px; margin:0 auto; padding:0 20px 72px}
+
+/* header */
+header{
+  position:sticky; top:0; z-index:50; background:rgba(255,255,255,.94);
+  backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+}
+.hd{max-width:1240px; margin:0 auto; padding:10px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+.brand{display:flex; align-items:baseline; gap:10px; flex:1 1 320px; min-width:0}
+.brand h1{font-size:17px; margin:0; letter-spacing:.2px; white-space:nowrap}
+.ver{font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px; white-space:nowrap}
+.search{position:relative; flex:1 1 300px; max-width:460px}
+.search input{
+  width:100%; height:36px; padding:0 34px 0 12px; border:1px solid var(--line); border-radius:9px;
+  background:#fbfcfe; font-size:13.5px; color:var(--ink); outline:none;
+}
+.search input:focus{border-color:#9db7e8; box-shadow:0 0 0 3px rgba(11,87,208,.08)}
+.search .clr{
+  position:absolute; right:6px; top:6px; width:24px; height:24px; border:0; background:transparent;
+  color:var(--muted); cursor:pointer; font-size:15px; display:none; border-radius:6px;
+}
+.search .clr:hover{background:var(--code-bg)}
+.stat{font-size:12px; color:var(--muted); white-space:nowrap}
+
+/* nav */
+nav{display:flex; gap:6px; flex-wrap:wrap; padding:8px 20px 10px; max-width:1240px; margin:0 auto; border-top:1px solid var(--line)}
+nav a{
+  text-decoration:none; color:var(--muted); font-size:13px; padding:4px 11px; border-radius:999px;
+  border:1px solid transparent; white-space:nowrap;
+}
+nav a:hover{background:var(--code-bg); color:var(--ink)}
+nav a.on{background:#14171c; color:#fff}
+
+/* sections */
+section{margin-top:30px}
+h2{font-size:19px; margin:0 0 4px; display:flex; align-items:center; gap:10px}
+h2 .num{font-size:11px; font-weight:600; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:1px 7px; background:#fff}
+.sub{color:var(--muted); font-size:13px; margin:0 0 14px}
+
+/* overview cards */
+.cards{display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 16px 14px; box-shadow:var(--shadow); border-top:3px solid var(--line)}
+.card.nv{border-top-color:var(--nv)}
+.card.amd{border-top-color:var(--amd)}
+.card.igp{border-top-color:var(--igp)}
+.card.oth{border-top-color:#8a93a3}
+.card h3{margin:0 0 2px; font-size:15px}
+.card .tagline{font-size:12px; color:var(--muted); margin-bottom:10px}
+.card ul{margin:0; padding-left:18px; font-size:13.2px}
+.card li{margin:3px 0}
+
+/* key list */
+.keys{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:14px}
+.key{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+.key b{display:block; font-size:12.5px; margin-bottom:3px}
+.key span{font-size:12.6px; color:var(--muted); line-height:1.5}
+
+/* chips */
+.chips{display:flex; gap:7px; flex-wrap:wrap; margin:0 0 12px; align-items:center}
+.chips .lbl{font-size:12px; color:var(--muted); margin-right:2px}
+.chip{
+  font-size:12.5px; padding:3px 11px; border-radius:999px; border:1px solid var(--line);
+  background:#fff; color:var(--muted); cursor:pointer; user-select:none;
+}
+.chip:hover{border-color:#c3ccd9; color:var(--ink)}
+.chip.on{background:#14171c; border-color:#14171c; color:#fff}
+.chip.off{opacity:.55}
+
+/* tables */
+.tblock{background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); margin:0 0 16px; overflow:hidden}
+.tblock .thead{display:flex; align-items:baseline; gap:10px; padding:12px 16px 8px; flex-wrap:wrap}
+.tblock .thead b{font-size:13.5px}
+.tblock .thead span{font-size:12px; color:var(--muted)}
+.twrap{overflow:auto; max-height:none}
+@media(min-width:900px){
+  .twrap.scrolly{max-height:560px}
+}
+table{border-collapse:collapse; width:100%; font-size:13.2px; min-width:920px}
+thead th{
+  position:sticky; top:0; background:#f8f9fb; z-index:2; text-align:left; font-weight:600;
+  color:#39414f; padding:9px 14px; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  white-space:nowrap; font-size:12.5px;
+}
+tbody td{padding:9px 14px; border-bottom:1px solid #eef1f5; vertical-align:top}
+tbody td:last-child{color:#39414f; font-size:12.7px; line-height:1.55}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafbfd}
+tbody tr.hide{display:none}
+td.k{white-space:nowrap; font-weight:600; color:#1d2430}
+.tblock.dim .twrap{display:none}
+.tblock.dim .empty-note{display:none !important}
+.empty-note{display:none; padding:10px 16px 14px; font-size:12.5px; color:var(--muted)}
+tr.nomatch td{color:var(--muted); font-style:italic}
+.mini{font-size:11.5px; color:var(--muted)}
+
+/* pills for vendor columns */
+.pill{display:inline-block; font-size:11px; padding:0 7px; border-radius:999px; border:1px solid var(--line); margin-right:6px; color:var(--muted)}
+.pill.nv{border-color:#d3e6c0; color:var(--nv); background:#f4faf0}
+.pill.amd{border-color:#f3c4c4; color:var(--amd); background:#fff5f5}
+.pill.igp{border-color:#c7d8f7; color:var(--igp); background:#f2f7ff}
+
+/* commands */
+.cmdgrid{display:grid; grid-template-columns:1fr; gap:14px}
+.cmd{background:#0f141b; color:#dfe6ef; border-radius:14px; overflow:hidden; border:1px solid #0b0f15}
+.cmd .ch{display:flex; justify-content:space-between; align-items:center; padding:9px 14px; background:#151c26; border-bottom:1px solid #1e2836}
+.cmd .ch b{font-size:12.5px; color:#c8d3e2; font-weight:600}
+.cmd .ch .copy{font-size:12px; color:#9fb0c6; background:transparent; border:1px solid #2b3949; border-radius:7px; padding:2px 10px; cursor:pointer}
+.cmd .ch .copy:hover{background:#1e2836; color:#fff}
+.cmd pre{margin:0; padding:12px 14px; overflow:auto; font-family:"Cascadia Mono",Consolas,monospace; font-size:12.6px; line-height:1.62}
+.cmd pre .c{color:#7d8ea4}
+.cmd pre .s{color:#9ad1a8}
+
+/* pipeline 落地关卡 */
+.flow{display:flex; gap:10px; align-items:stretch}
+.gate{flex:1; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow)}
+.gate .gnum{font-size:11px; font-weight:600; color:#fff; background:#14171c; display:inline-block; padding:2px 9px; border-radius:999px; margin-bottom:8px}
+.gate h3{margin:0 0 6px; font-size:14.5px}
+.gate .gdo{margin:0 0 4px; font-size:12.8px; color:var(--muted)}
+.gsig,.gfail{font-size:12.6px; border-radius:9px; padding:8px 11px; margin-top:8px; line-height:1.55}
+.gsig{background:#eef7ee; border:1px solid #cfe6cf; color:#1e5c2e}
+.gfail{background:#fdf1ef; border:1px solid #f2cdc7; color:#8a2b1e}
+.gsig b,.gfail b{display:block; font-size:11.5px; margin-bottom:2px; opacity:.75}
+.arrow{align-self:center; font-size:20px; color:#9aa6b6; font-weight:700; flex:0 0 auto}
+.flow-note{margin-top:12px; font-size:12.5px; color:var(--muted); background:var(--card); border:1px dashed #d5dbe5; border-radius:10px; padding:9px 13px}
+@media(max-width:1100px){
+  .flow{flex-direction:column}
+  .arrow{transform:rotate(90deg); text-align:center}
+}
+
+/* 工具链生态图 */
+.eco{margin-top:4px}
+.eco-row{display:flex; gap:10px; align-items:stretch}
+.eco-col{flex:1; border-radius:14px; padding:10px; border:1px solid var(--line); background:var(--card)}
+.eco-col.pool{border:1.5px solid #7fa8d9; background:#f2f7fd}
+.eco-col.fork{border-style:dashed; background:#fbfcfe}
+.eco-col.self{border:1.5px solid #e5b26a; background:#fdf8f0}
+.eco-col h3{margin:2px 4px 8px; font-size:13.5px}
+.eco-col .hint{font-size:11.5px; color:var(--muted); font-weight:400}
+.eco-box{background:#fff; border:1px solid #d8dfe9; border-radius:10px; padding:7px 10px; font-size:12.4px; margin-bottom:6px; line-height:1.5}
+.eco-box b{display:block; font-size:12.8px}
+.eco-box:last-child{margin-bottom:0}
+.eco-self .eco-box{border-color:#ecd9bb; background:#fffdf8}
+.eco-group{font-size:11px; font-weight:700; color:#a3661c; margin:8px 4px 5px; letter-spacing:.05em}
+.eco-link{align-self:center; flex:0 0 auto; font-size:11px; color:#9aa6b6; font-weight:700; text-align:center; line-height:1.3}
+.eco-link.ll{color:#7fa8d9}
+.eco-down{text-align:center; font-size:16px; color:#9aa6b6; font-weight:700; margin:6px 0; line-height:1}
+.eco-bus{background:#14171c; color:#fff; border-radius:12px; text-align:center; padding:10px 14px; font-size:13.5px; font-weight:600}
+.eco-bus span{font-weight:400; font-size:11.5px; color:#b9c2cf; display:block; margin-top:2px}
+.eco-isa{display:flex; gap:10px; margin-top:0}
+.eco-isa .isa{flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:9px 12px; text-align:center; font-size:13px; font-weight:700}
+.eco-isa .isa span{display:block; font-size:11.2px; font-weight:400; color:var(--muted); margin-top:2px}
+.eco-side{display:flex; gap:10px; margin-top:12px}
+.eco-side .side{flex:1; border:1px dashed #c9d1dd; background:#fbfcfd; border-radius:12px; padding:9px 13px; font-size:12.4px; color:var(--muted); line-height:1.55}
+.eco-side .side b{color:var(--ink)}
+@media (max-width:900px){
+  .eco-row{flex-direction:column}
+  .eco-link{display:none}
+  .eco-isa{flex-direction:column}
+  .eco-side{flex-direction:column}
+}
+
+/* caveats */
+.caveats{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.cave{background:var(--card); border:1px solid var(--line); border-left:3px solid #d7a13c; border-radius:12px; padding:12px 14px}
+.cave b{display:block; font-size:13.2px; margin-bottom:3px}
+.cave p{margin:0; font-size:12.8px; color:#3d4655}
+
+footer{margin-top:34px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:14px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap}
+
+@media(max-width:900px){
+  .cards{grid-template-columns:1fr}
+  .keys{grid-template-columns:1fr 1fr}
+  .caveats{grid-template-columns:1fr}
+  .hd{padding:8px 14px}
+  nav{padding:8px 14px 10px}
+  .wrap{padding:0 14px 56px}
+}
+@media(max-width:560px){
+  .keys{grid-template-columns:1fr}
+  .brand h1{font-size:15px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd">
+    <div class="brand">
+      <h1>GPU 计算能力 × 厂商对照手册</h1>
+      <span class="ver">v1.0.0 · 2026-12</span>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="搜索：NVFP4 / sm_120 / gfx950 / XMX / MIG / MI455X …" autocomplete="off">
+      <button class="clr" id="clr" title="清空">×</button>
+    </div>
+    <div class="stat" id="stat">共 0 行</div>
+  </div>
+  <nav>
+    <a href="#overview" class="on">总览</a>
+    <a href="#matrix">能力对照矩阵</a>
+    <a href="#nvidia">NVIDIA</a>
+    <a href="#amd">AMD</a>
+    <a href="#intel">Intel</a>
+    <a href="#probe">自查命令</a>
+    <a href="#pipeline">落地四关</a>
+    <a href="#toolchain">工具链生态</a>
+    <a href="#pitfalls">口径与坑</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+<section id="overview">
+  <h2><span class="num">01</span>GPU 计算能力的“分组”怎么看：和 CPU 不是一套逻辑</h2>
+  <p class="sub">GPU 没有 CPUID 那样的统一指令位图。NVIDIA 用 Compute Capability 代际号、AMD 用 gfx 目标名 + CDNA/RDNA 两条线、Intel 用 Xe 系列化命名 —— 每家的“指令集分组”要分别查。</p>
+  <div class="cards">
+    <div class="card nv">
+      <h3>NVIDIA</h3>
+      <div class="tagline">Compute Capability 代际 · PTX 虚拟 ISA · 一套 CUDA 通吃</div>
+      <ul>
+        <li><b>分组</b>：Compute Capability（CC，如 <code>sm_100</code>/<code>sm_120</code>）定义每代硬件特性；驱动 + CUDA 是唯一入口。</li>
+        <li><b>矩阵/AI</b>：<code>Tensor Core</code>（Volta 2017 首创）→ FP8（Hopper）→ NVFP4/MX（Blackwell）→ 第 3 代 Transformer 引擎（Rubin）。</li>
+        <li><b>分叉</b>：GeForce 与数据中心同代不同 CC（Blackwell 世代 = <code>sm_120</code> vs <code>sm_100</code>/<code>sm_103</code>），FP64 与 MIG 只在数据中心卡。</li>
+        <li><b>现状</b>：Rubin（HBM4、NVLink 6）2026 下半年量产；Rubin Ultra / Feynman 在路线图上。</li>
+      </ul>
+    </div>
+    <div class="card amd">
+      <h3>AMD</h3>
+      <div class="tagline">CDNA / RDNA 两条产品线 · gfx 目标名 · ROCm 开源栈</div>
+      <ul>
+        <li><b>分组</b>：计算走 <code>CDNA</code>（Instinct MI 系列），图形/消费走 <code>RDNA</code>；指令集目标以 <code>gfx900/gfx942/gfx950…</code> 命名。</li>
+        <li><b>矩阵/AI</b>：<code>Matrix Core</code>（CDNA3 起支持 FP8；CDNA4/5 支持 OCP <code>MXFP8/6/4</code>）。</li>
+        <li><b>软件</b>：<code>ROCm</code> 开源栈 + <code>HIP</code>（CUDA 源码可移植）；ROCm 7 配套 MI400。</li>
+        <li><b>现状</b>：MI350（CDNA4，MXFP4）已上市；MI400 / Helios 机架（CDNA5，HBM4 23.3 TB/s）2026 下半年部署。</li>
+      </ul>
+    </div>
+    <div class="card igp">
+      <h3>Intel</h3>
+      <div class="tagline">Xe 系列化命名 · XMX 矩阵引擎 · oneAPI/SYCL 开放路线</div>
+      <ul>
+        <li><b>分组</b>：按 <code>Xe-LP / Xe-HPC / Xe-HPG / Xe2 / Xe3</code> 系列化；AI 加速统一走 <code>XMX</code> 矩阵引擎（2048-bit）。</li>
+        <li><b>矩阵/AI</b>：每个 Xe 核心 = 8 × 512-bit <code>XVE</code>（矢量）+ 8 × <code>XMX</code>（矩阵）；无 XMX 的老核退到 <code>DP4a</code>。</li>
+        <li><b>软件</b>：<code>oneAPI / SYCL / DPC++</code>，基于 LLVM，走开放标准；Python 侧靠 Triton/oneDNN。</li>
+        <li><b>现状</b>：Xe3（Panther Lake 核显，12 核 96 XMX，120 TOPS INT8）2026 上市；Xe3P/Celestial 给 Nova Lake。</li>
+      </ul>
+    </div>
+    <div class="card oth">
+      <h3>其他（Apple / Qualcomm / Arm 系）</h3>
+      <div class="tagline">没有公开“计算 ISA”，能力看框架 API</div>
+      <ul>
+        <li><b>Apple</b>：统一内存 + Metal，GPU 无独立矩阵引擎，AI 加速靠 <code>AMX</code>（CPU 侧）与 Neural Engine（NPU）。</li>
+        <li><b>Qualcomm Adreno / Arm Mali / Imagination</b>：暴露 OpenCL / Vulkan 计算，矩阵加速能力看各代 NPU（Hexagon / Mali 侧）。</li>
+        <li><b>共同点</b>：没有类似 CUDA/ROCm 的成熟 HPC 计算栈，一般只进推理场景，不进训练。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="keys">
+    <div class="key"><b>怎么读“支持”</b><span>NVIDIA 查 CC 号 + CUDA 版本支持列表；AMD 查 <code>rocminfo</code> 的 gfx 目标；Intel 查 <code>sycl-ls</code> / oneAPI 支持矩阵。</span></div>
+    <div class="key"><b>峰值算力不可直接比</b><span>各家口径不同：dense vs 稀疏（2:4 / OCP）、NVFP4（NVIDIA 自定义块缩放）vs OCP MXFP4（开放标准）。对比前先对齐精度与口径。</span></div>
+    <div class="key"><b>游戏卡 ≠ 计算卡</b><span>NVIDIA GeForce 与数据中心同代不同 CC；AMD RDNA 与 CDNA 是两条产品线；Intel Arc 消费卡与 Xe-HPC 定位不同。</span></div>
+    <div class="key"><b>数据截止</b><span>2026-12。Rubin / MI400+Helios 为 2026 下半年量产口径，未上市部分以厂商官方文档为准。</span></div>
+  </div>
+</section>
+
+<section id="matrix">
+  <h2><span class="num">02</span>能力 × 厂商 对照矩阵</h2>
+  <p class="sub">横向看：同一个能力，三家用什么实现。纵向看：一家缺哪一组。</p>
+  <div class="chips" id="chips"><span class="lbl">类别：</span></div>
+  <div id="t-matrix"></div>
+</section>
+
+<section id="nvidia">
+  <h2><span class="num">03</span>NVIDIA：Compute Capability → 硬件 → 特性</h2>
+  <p class="sub">CC 号是 NVIDIA 一切支持的锚点：编译器 <code>-arch=sm_XX</code>、库的 kernel 归档、驱动兼容矩阵都围绕它。注意 GeForce 与数据中心同代不同号。</p>
+  <div id="t-nv-cc"></div>
+  <div id="t-nv-reverse"></div>
+</section>
+
+<section id="amd">
+  <h2><span class="num">04</span>AMD：CDNA 代际（计算）+ RDNA（图形/消费）</h2>
+  <p class="sub">计算看 CDNA 表；RDNA 只列与计算相关的差异点。ROCm 支持以 gfx 目标为准，别把“游戏卡”当计算卡买。</p>
+  <div id="t-amd-cdna"></div>
+  <div id="t-amd-rdna"></div>
+</section>
+
+<section id="intel">
+  <h2><span class="num">05</span>Intel：Xe 系列 → XMX 能力</h2>
+  <p class="sub">Xe 的命名是“系列化”不是代际号：Xe2 → Xe3 → Xe3P(Celestial)。XMX 引擎有无与精度支持是分水岭。</p>
+  <div id="t-intel-xe"></div>
+</section>
+
+<section id="probe">
+  <h2><span class="num">06</span>在机器上自查：一行命令确认 GPU 计算能力</h2>
+  <p class="sub">GPU 没有 <code>/proc/cpuinfo</code>，各家的“权威来源”分别是：NVIDIA 的 CC 号、AMD 的 gfx 目标、Intel 的 SYCL 设备枚举。</p>
+  <div class="cmdgrid">
+
+    <div class="cmd">
+      <div class="ch"><b>NVIDIA：CC 号 + 驱动/CUDA 版本</b><button class="copy" data-copy="c1">复制</button></div>
+      <pre id="c1"><span class="c"># 1. 型号 + Compute Capability + 显存（最关键的一行）</span>
+nvidia-smi --query-gpu=name,compute_cap,memory.total,driver_version --format=csv
+
+<span class="c"># 2. 驱动支持的 CUDA 版本上限（向下兼容老 CUDA）</span>
+nvidia-smi | tail -n +3
+
+<span class="c"># 3. 编译器：本机 nvcc 支持哪些目标架构</span>
+nvcc --list-gpu-arch
+nvcc --version
+
+<span class="c"># 4. PyTorch 视角（框架能不能用，最终看这里）</span>
+python -c "import torch; print(torch.cuda.get_device_name(), torch.cuda.get_device_capability(), torch.version.cuda)"</pre>
+    </div>
+
+    <div class="cmd">
+      <div class="ch"><b>AMD：gfx 目标 + ROCm 版本</b><button class="copy" data-copy="c2">复制</button></div>
+      <pre id="c2"><span class="c"># 1. ROCm 健康检查（版本、卡、温度、显存）</span>
+rocm-smi
+rocm-smi --showproductname
+
+<span class="c"># 2. gfx 目标（编译 HIP kernel 的 -amdgpu-target 就用这个值）</span>
+rocminfo | grep -E 'Marketing Name|Name.*gfx'
+<span class="c"># gfx90a=MI200 gfx942=MI300 gfx950=MI350/MI400 gfx110x=RDNA3</span>
+
+<span class="c"># 3. PyTorch ROCm 版</span>
+python -c "import torch; print(torch.version.hip, torch.cuda.get_device_name())"</pre>
+    </div>
+
+    <div class="cmd">
+      <div class="ch"><b>Intel：oneAPI 设备枚举</b><button class="copy" data-copy="c3">复制</button></div>
+      <pre id="c3"><span class="c"># 1. 系统里有哪些 SYCL 设备（GPU/CPU/FPGA 分开列出）</span>
+sycl-ls
+
+<span class="c"># 2. GPU 监控与拓扑（驱动自带）</span>
+xpu-smi discovery
+xpu-smi info -d 0
+
+<span class="c"># 3. OpenCL 视角（老接口也能看到 Xe 核）</span>
+clinfo | grep -Ei 'Device Name|Device Topology|Max compute units'
+
+<span class="c"># 4. PyTorch XPU 版</span>
+python -c "import torch; print(torch.xpu.is_available(), torch.xpu.get_device_name())"</pre>
+    </div>
+
+    <div class="cmd">
+      <div class="ch"><b>跨厂商：图形栈与框架探针</b><button class="copy" data-copy="c4">复制</button></div>
+      <pre id="c4"><span class="c"># 1. Vulkan 能看到的 GPU 与 API 版本（游戏/AI 推理引擎走 Vulkan）</span>
+vulkaninfo --summary
+
+<span class="c"># 2. 一次性列出所有厂商可用后端（PyTorch 多后端环境好用）</span>
+python - <<'EOF'
+import torch
+print("CUDA:", torch.cuda.is_available())
+try: print("XPU:", torch.xpu.is_available())
+except Exception: pass
+try: print("MPS:", torch.backends.mps.is_available())
+except Exception: pass
+EOF
+
+<span class="c"># 3. Triton 视角（Python kernel 编译目标）</span>
+python -c "import triton; print(triton.__version__)"</pre>
+    </div>
+
+  </div>
+</section>
+
+<section id="pipeline">
+  <h2><span class="num">07</span>一段 GPU 代码跑起来的“落地四关”</h2>
+  <p class="sub">和 CPU 的三关同构，但 GPU 多一关：<b>框架/内核库先行</b> —— 绝大多数用户不写 kernel，跑的是 cuDNN/CUTLASS/Triton 里现成的 kernel。卡在哪一关，症状不同。</p>
+  <div class="flow">
+    <div class="gate">
+      <span class="gnum">关卡 1</span>
+      <h3>框架 / 内核库：有没有这个架构的 kernel</h3>
+      <p class="gdo">cuDNN、CUTLASS、oneDNN、Triton 等要为该代架构编过 kernel；库版本太老 = 新硬件没货。</p>
+      <div class="gsig"><b>过了的信号</b>PyTorch/JAX 正常出图出 token；<code>torch.backends.cudnn.version()</code> 可用。</div>
+      <div class="gfail"><b>没过的症状</b><code>no kernel image is available for execution on the device</code>；或静默回退慢路径。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 2</span>
+      <h3>编译器：能生成目标 ISA</h3>
+      <p class="gdo">自写 kernel 时：<code>nvcc -arch=sm_120</code>、HIP 的 <code>-amdgpu-target=gfx950</code>、SYCL 的 oneAPI 目标三元组。</p>
+      <div class="gsig"><b>过了的信号</b><code>cuobjdump -sass</code> / <code>roc-obj</code> 能看到目标指令序列。</div>
+      <div class="gfail"><b>没过的症状</b><code>nvcc</code> 报 unknown architecture；库/编译器版本不支持新 CC 或新 gfx 目标。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 3</span>
+      <h3>驱动 + 运行时：版本矩阵 + JIT</h3>
+      <p class="gdo">驱动版本决定支持的 CUDA 上限；二进制里没有目标 SASS 时，驱动用 PTX 现场编译（JIT）兜底。</p>
+      <div class="gsig"><b>过了的信号</b><code>nvidia-smi</code> 正常、kernel 加载无报错。</div>
+      <div class="gfail"><b>没过的症状</b><code>driver too old</code>；或首次启动异常慢（PTX JIT 编译）后正常。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 4</span>
+      <h3>硬件特性：这代卡真的有吗</h3>
+      <p class="gdo">CC 有 ≠ 特性可用：GeForce 无 MIG、FP64 吞吐 1/64；稀疏算力是 2:4 结构稀疏峰值；FP4 分 NVFP4/MXFP4 阵营。</p>
+      <div class="gsig"><b>过了的信号</b>特性开关打开且吞吐符合该卡官方口径。</div>
+      <div class="gfail"><b>没过的症状</b>程序能跑但精度/吞吐与宣传不符；MIG/FP64 等选项直接不存在。</div>
+    </div>
+  </div>
+  <div class="flow-note"><b>与 CPU 三关的对应</b>：GPU 的关卡 2 ≈ binutils+编译器合一（nvcc/hipcc 直接出目标 ISA，没有单独的汇编器关卡），关卡 3 ≈ 内核/glibc（驱动+运行时），关卡 4 是 GPU 特有的“消费卡阉割”关。<b>排查口诀</b>：报 no kernel image → 关卡 1；编译报错 → 关卡 2；driver too old 或首启慢 → 关卡 3；能跑但性能不对 → 关卡 4。</div>
+</section>
+
+<section id="toolchain">
+  <h2><span class="num">08</span>GPU 工具链生态：没有“公共池”，只有 LLVM 底座</h2>
+  <p class="sub">CPU 世界有 GCC/LLVM 公共池；GPU 世界每家自研整套工具链，唯一的“公共底座”是 LLVM 与上层 DSL（Triton/MLIR）。读法：蓝色是各家的编译器主线，虚线是兼容/转换层，橙色是上层跨厂 DSL。</p>
+  <div class="eco">
+    <div class="eco-row">
+      <div class="eco-col pool">
+        <h3>厂商主线（自研）<span class="hint">每家一套，ISA 支持只此一家</span></h3>
+        <div class="eco-box"><b>NVIDIA：nvcc → PTX → ptxas → SASS</b>两段编译：PTX 是稳定虚拟 ISA（可 JIT 兜底），SASS 是每代具体机器码（fatbin 里逐架构存）。</div>
+        <div class="eco-box"><b>AMD：hipcc / clang → gfx ISA</b>ROCm 基于 LLVM；hipify 把 CUDA 源码转成 HIP。</div>
+        <div class="eco-box"><b>Intel：DPC++/ICX + IGC</b>oneAPI 基于 LLVM/SYCL；IGC 同一套编译器服务图形与计算。</div>
+      </div>
+      <div class="eco-link ll">基于<br>LLVM</div>
+      <div class="eco-col fork">
+        <h3>兼容 / 转换层<span class="hint">把别家代码搬过来的桥</span></h3>
+        <div class="eco-box"><b>HIP + hipify-perl / hipexamine</b>CUDA 源码 → HIP 源码，可同时编 NV/AMD。</div>
+        <div class="eco-box"><b>SYCLomatic（CUDA→SYCL）</b>Intel 官方迁移工具。</div>
+        <div class="eco-box"><b>图形栈 API</b>OpenGL/Vulkan/DX12/Metal —— 计算（compute shader）与 AI 推理引擎的另一种入口。</div>
+      </div>
+      <div class="eco-link">编译到<br>各家</div>
+      <div class="eco-col self eco-self">
+        <h3>上层跨厂 DSL / ML 编译器<span class="hint">写一次，多家后端</span></h3>
+        <div class="eco-group">Python DSL</div>
+        <div class="eco-box"><b>Triton</b>OpenAI 出品，PyTorch 2.x 的默认 kernel 语言；后端覆盖 NV/AMD/Intel/CPU。</div>
+        <div class="eco-group">ML 编译器</div>
+        <div class="eco-box"><b>MLIR / XLA / IREE / TVM</b>框架侧的中间表示与自动调优；新的矩阵指令最先从这些栈进来。</div>
+        <div class="eco-group">内核库</div>
+        <div class="eco-box"><b>CUTLASS · cuDNN · oneDNN · rocBLAS/MIOpen</b>多数用户实际消费的“指令集”在这层。</div>
+      </div>
+    </div>
+    <div class="eco-down">↓</div>
+    <div class="eco-bus">目标 ISA 层 —— 每条主线只面向自家硬件<span>PTX/SASS（NVIDIA）· gfx 目标（AMD）· SPIR-V→Xe ISA（Intel）；跨厂 DSL 靠各后端落地</span></div>
+    <div class="eco-down">↓</div>
+    <div class="eco-isa">
+      <div class="isa">NVIDIA<span>sm_75 → sm_90 → sm_100/103 → sm_110/120/121</span></div>
+      <div class="isa">AMD<span>gfx90a → gfx942 → gfx950（CDNA 线）</span></div>
+      <div class="isa">Intel<span>Xe → Xe2 → Xe3 / Xe3P</span></div>
+    </div>
+    <div class="eco-side">
+      <div class="side"><b>和 CPU 生态最大的不同：</b>CPU 新 ISA 先进 GCC/LLVM 公共池，大家都能用；GPU 新指令（如 NVFP4 的 Tensor Core 指令）先进 NVIDIA 自家 nvcc/ptxas 与 CUTLASS，别家要用只能等上层 DSL 适配 —— 这是 CUDA 护城河的技术根源。</div>
+      <div class="side"><b>上下层错位</b>：同一块 MI350（gfx950），ROCm 编译器支持了，PyTorch 打包的 kernel 库可能没编 gfx950 版 —— 症状是“编译能过、运行报 no kernel image”。排查先问 kernel 库版本，再问编译器。</div>
+    </div>
+    <div class="flow-note"><b>PTX 与 SASS 的兼容语义</b>（排查常客）：SASS 只对目标 CC 有效，跨代不兼容；PTX 可由新驱动 JIT 到新卡（向后兼容硬件），但老驱动读不了新 CUDA 生成的 PTX（向前不兼容）。fatbin = 多架构 SASS + PTX 兜底的打包格式，CUDA 13.0 起默认 Zstd 压缩。</div>
+  </div>
+</section>
+
+<section id="pitfalls">
+  <h2><span class="num">09</span>口径与坑</h2>
+  <p class="sub">这些是查 GPU 计算能力时最容易错的 8 处，先看再下结论。</p>
+  <div class="caveats">
+    <div class="cave"><b>1. CC ≠ CUDA 版本 ≠ 驱动版本</b><p>三套版本号三种含义：CC 是硬件代际（<code>sm_120</code>）、CUDA 是工具包版本（13.x）、驱动决定 CUDA 上限。报错先看是哪套版本号在报。</p></div>
+    <div class="cave"><b>2. GeForce Blackwell 是 sm_120，不是“12.x CC 更高级”</b><p>同一 Blackwell 世代：数据中心 <code>sm_100</code>/<code>sm_103</code>（GB200/B300），消费/PRO <code>sm_120</code>/<code>sm_121</code>（Jetson Thor 是 <code>sm_110</code> 之外的 <code>12.x</code> 分支要看表）。数字大小不等于代际高低。</p></div>
+    <div class="cave"><b>3. FP4 有两个阵营</b><p>NVIDIA 用自家的 <code>NVFP4</code>（块缩放自定义格式），AMD/开放标准用 OCP <code>MXFP4</code>。名字像、位布局不同，两家的“40 PFLOPS FP4”不能直接横比。</p></div>
+    <div class="cave"><b>4. 宣传算力常含稀疏</b><p>NVIDIA 的 2:4 结构稀疏让峰值翻倍（Ampere 起），AMD CDNA4/5 也标稀疏吞吐。稠密 GEMM 实测只有宣传值一半上下，做容量规划用 dense 口径。</p></div>
+    <div class="cave"><b>5. AMD 的 TF32 是软件仿真</b><p>CDNA3/4 的 TF32 由软件仿真实现，不是硬件指令；拿 TF32 口径和 NVIDIA 硬件 TF32 对比会失真。</p></div>
+    <div class="cave"><b>6. RDNA ≠ CDNA，买卡先问 gfx 目标</b><p>ROCm 对 RDNA（游戏卡）支持有限且不承诺；计算卡认 <code>gfx942</code>/<code>gfx950</code>。看到“AMD 支持 ROCm”先问是哪条产品线的哪个目标。</p></div>
+    <div class="cave"><b>7. PTX 兼容 ≠ SASS 兼容</b><p>fatbin 没带新卡 SASS 时驱动用 PTX JIT 兜底（能跑、首启慢）；但老驱动读不了新 PTX。所以“老卡能不能跑新 CUDA”取决于驱动分支（如 CUDA 13 起取消 sm_75 前离线编译，保持支持要钉在驱动 580 分支）。</p></div>
+    <div class="cave"><b>8. CUDA 13.0 起砍掉 Maxwell/Pascal/Volta 离线编译</b><p><code>nvcc</code> 不再接受 <code>sm_50</code>–<code>sm_72</code> 目标；另外 <code>compute_101</code> 已被移除（由 100/103 取代）。还在维护老卡集群的，工具链版本要先冻结。</p></div>
+  </div>
+</section>
+
+<footer>
+  <span>GPU 计算能力 × 厂商对照手册 · 数据截止 2026-12-29</span>
+  <span>来源：NVIDIA CUDA GPU 计算能力页 / CUDA 13.0 发布说明 / CES·GTC 2026 Vera Rubin 口径；AMD CDNA 官方架构页 / MI400 系列页 / Advancing AI 2026；Intel Xe3 架构报道。未参考本地任何项目文件。</span>
+</footer>
+
+</div>
+
+<script>
+const MATRIX = {
+  title: "能力 → 实现方式 对照",
+  note: "单元格格式：`实现`（首次出现 / 现状）。口径注意：算力数字含不含稀疏、FP4 阵营差异见口径与坑。",
+  cols: ["能力", "NVIDIA", "AMD", "Intel"],
+  rows: [
+    {cat:"基础", r:["计算单元", "`CUDA 核`（SM，warp=32）", "`CU` / `WGP`（CDNA5 起 WGP + Wave32）", "`Xe 核` = 8×`XVE` + 8×`XMX`"]},
+    {cat:"基础", r:["执行模型", "`SIMT`（Volta 起每线程独立 PC）", "`Wave64`/`Wave32`（GCN→RDNA 分裂出 Wave32）", "`SIMD16`（512-bit XVE）"]},
+    {cat:"基础", r:["路线图", "Rubin（2026 H2）→ Rubin Ultra（2027）→ Feynman", "CDNA5 = MI400 / Helios 机架（2026 H2）", "Xe3（Panther Lake）→ Xe3P/Celestial（Nova Lake）"]},
+    {cat:"张量/矩阵", r:["矩阵引擎", "`Tensor Core`（Volta 2017 首创；Blackwell 第 5 代）", "`Matrix Core`（CDNA3 起 FP8；CDNA4/5 支持 MX 系列）", "`XMX`（2048-bit；Xe2/Xe3；无 XMX 的老核用 `DP4a`）"]},
+    {cat:"张量/矩阵", r:["Transformer 专用引擎", "`Transformer Engine`：1 代 Hopper / 2 代 Blackwell / 3 代 Rubin", "无（靠库与指令级增强）", "无"]},
+    {cat:"精度格式", r:["FP64", "数据中心强（H100/A100）；GeForce 阉割（1/64 吞吐）", "MI 系传统强项；`MI430X` 288 TFLOPS FP64", "`Xe-HPC` 有 FP64；消费 Xe 弱"]},
+    {cat:"精度格式", r:["FP8 / FP4", "`FP8`（Hopper）；`NVFP4` + MX 格式（Blackwell/Rubin）", "`OCP MXFP8/6/4`（CDNA4/5）", "FP8 支持（Xe3 XVE 去量化；XMX INT8/FP16 为主）"]},
+    {cat:"精度格式", r:["BF16 / TF32", "`BF16`（Ampere 起）、`TF32`（Ampere 起，硬件）", "`BF16`（基线）；`TF32` 软件仿真", "`BF16/FP16`（XMX 主力）；TF32 支持"]},
+    {cat:"稀疏", r:["结构稀疏", "`2:4 sparsity`（Ampere A100 起，峰值翻倍）", "`OCP-FP8`/INT8/FP16/BF16 稀疏（CDNA4/5）", "无硬件结构稀疏"]},
+    {cat:"内存", r:["显存路线", "HBM3e（DC）→ `HBM4` 288GB/22TB/s（Rubin）；GeForce `GDDR7`", "`HBM3E` 288GB/8TB/s（MI350）→ `HBM4` 432GB/23.3TB/s（MI455X）", "`HBM2e`（Ponte Vecchio）；核显共享 LPDDR5X"]},
+    {cat:"互联", r:["卡间互联", "`NVLink`：5 代 1.8TB/s（Blackwell）→ 6 代 3.6TB/s（Rubin）+ NVSwitch", "`Infinity Fabric`：MI455X 3.6TB/s scale-up", "`Xe Link`（PVC）/ PCIe"]},
+    {cat:"虚拟化", r:["多租户切分", "`MIG`（A100 起，多实例）", "SR-IOV / 分区", "SR-IOV"]},
+    {cat:"软件栈", r:["编程模型", "`CUDA C++`（PTX→SASS），闭源生态", "`HIP`/`ROCm 7`（CUDA 源码可移植，开源）", "`oneAPI / SYCL / DPC++`（开放标准）"]},
+    {cat:"软件栈", r:["跨厂层", "被支持方：Triton 等以 NVIDIA 为第一后端", "`hipify` 迁移；Triton/MLIR 后端", "`SYCLomatic` 迁移；Triton/MLIR 后端"]},
+    {cat:"图形/计算分叉", r:["游戏线 vs 计算线", "GeForce `sm_120` 与数据中心 `sm_100/103` 同代不同 CC", "`RDNA`（游戏）与 `CDNA`（计算）两条产品线", "Arc 消费（Xe3）与 Xe-HPC / Gaudi 分开"]},
+    {cat:"图形/计算分叉", r:["NPU 分担", "无（GPU 兼任）", "无", "核显平台由 NPU 分担 AI 算力（Core Ultra）"]}
+  ]
+};
+
+const NV_CC = {
+  title: "Compute Capability 代际表",
+  note: "数据来源：NVIDIA CUDA GPU 计算能力页 + CUDA 13.0 发布说明。CC 7.5 之前（Maxwell/Pascal/Volta）CUDA 13.0 起取消离线编译。",
+  cols: ["CC", "架构", "代表硬件", "关键特性"],
+  rows: [
+    ["12.1", "Blackwell（Jetson）", "`GB10`（DGX Spark）", "桌面级 AI 超算形态，统一内存"],
+    ["12.0", "Blackwell（消费/PRO）", "GeForce RTX 50 全系、`RTX PRO 6000 Blackwell`", "第 5 代 Tensor Core、FP4/MX、第 4 代 RT Core、神经着色器 SM"],
+    ["11.0", "Thor", "`Jetson T5000`/`T4000`", "机器人/边缘推理平台"],
+    ["10.3", "Blackwell Ultra", "`GB300` / `B300`", "NVFP4 推理 20 PFLOPS/GPU、HBM3e"],
+    ["10.0", "Blackwell", "`GB200` / `B200`", "第 2 代 Transformer Engine、`TMA`、CTA Cluster、NVFP4/MX、FP8 加深"],
+    ["9.0", "Hopper", "`H100` / `H200` / `GH200`", "`FP8`、第 1 代 Transformer Engine、`MIG`、DPX、线程块集群雏形"],
+    ["8.9", "Ada", "`L4` / `L40` / GeForce RTX 40", "FP8 I/O、SER、DLSS 3 帧"],
+    ["8.7", "Ampere（Jetson）", "`AGX Orin` 系列", "边缘计算"],
+    ["8.6", "Ampere（消费）", "GeForce RTX 30", "消费级 Tensor Core 全量"],
+    ["8.0", "Ampere（数据中心）", "`A100`", "`TF32`、`BF16`、`2:4 稀疏`、`MIG` 首次"],
+    ["7.5", "Turing", "`T4` / GeForce RTX 20", "Tensor Core 支持 `INT8`/`INT4`"],
+    ["7.0", "Volta", "`V100`", "首个 Tensor Core、每线程独立 PC 与 warp 同步"]
+  ]
+};
+
+const NV_REVERSE = {
+  title: "特性 → 首次出现 反查",
+  note: "查“这个特性最早哪代能用”。Rubin 为 2026 量产口径。",
+  cols: ["特性", "首次出现", "说明"],
+  rows: [
+    ["`Tensor Core`", "Volta（CC 7.0，2017）", "FP16 矩阵乘累加"],
+    ["INT8/INT4 矩阵", "Turing（7.5）", "量化推理起点"],
+    ["`TF32` / `BF16` / 2:4 稀疏", "Ampere A100（8.0）", "训练精度与稀疏峰值翻倍的起点"],
+    ["`MIG` 切分", "Ampere A100（8.0）", "多租户；GeForce 无"],
+    ["`FP8` + Transformer Engine", "Hopper H100（9.0）", "LLM 训练吞吐跃升的关键"],
+    ["`TMA` / CTA Cluster / `NVFP4` / MX", "Blackwell（10.0）", "第五代 Tensor Core 与显存级 DMA；CUTLASS 3.8+ 配套"],
+    ["`HBM4` / `NVLink 6` / 第 3 代 Transformer Engine", "Rubin（2026 H2）", "NVFP4 推理 50 PFLOPS/GPU、22 TB/s 带宽"],
+    ["`Rubin CPX`（长上下文专用）", "Rubin 平台衍生（2026）", "128GB GDDR7、NVFP4 30 PFLOPS，attention 场景专用"]
+  ]
+};
+
+const AMD_CDNA = {
+  title: "CDNA 代际表（计算线 · Instinct MI）",
+  note: "数据来源：AMD CDNA 官方架构页与 MI400 系列页。TF32 标注为软件仿真的代际要注意口径。",
+  cols: ["架构", "产品", "制程", "CU / 矩阵核", "显存 / 带宽", "关键数据类型与特性"],
+  rows: [
+    ["CDNA", "MI100", "7nm", "120 / 440", "32GB HBM2 / 1.2TB/s", "INT4/8、BF16/FP16/32/64"],
+    ["CDNA2", "MI200", "6nm", "220 / 880", "128GB HBM2E / 3.2TB/s", "MCM 双芯封装、FP64 包矩阵（HPC 主力）"],
+    ["CDNA3", "MI300 系列", "5+6nm", "304 / 1216", "256GB HBM3 / 6TB/s", "`FP8`、TF32（仿真）、稀疏（INT8/FP8/BF16/FP16）、AIE 单元"],
+    ["CDNA4", "MI350 系列（MI355X）", "3+6nm", "256 CU / 1024", "288GB HBM3E / 8TB/s", "`MXFP4`/`MXFP6`/`MXFP8`、OCP-FP8、稀疏增强、LDS 带宽翻倍"],
+    ["CDNA5", "MI400 系列（MI455X / MI430X）", "2+3nm", "256 WGP（Wave32）", "432GB HBM4 / 23.3TB/s", "WGP 新架构、AI 数学引擎（tanh 硬件指令）、MX 系列吞吐 4 倍；`MI430X` FP64 288 TFLOPS（HPC 版）"]
+  ]
+};
+
+const AMD_RDNA = {
+  title: "RDNA 差异点（图形/消费线 · 与计算相关部分）",
+  note: "只列和计算生态有关的三行。RDNA 不是计算卡产品线，ROCm 支持不承诺。",
+  cols: ["架构", "代表", "与计算相关的要点"],
+  rows: [
+    ["RDNA3", "RX 7000", "双发指令、`WMMA` 矩阵指令进入消费线；gfx110x 目标"],
+    ["RDNA4", "RX 9000", "矩阵吞吐增强、AI 超分/帧生成；无 HBM，GDDR 显存"],
+    ["ROCm 立场", "官方支持矩阵", "RDNA 长期处于“可编译不承诺”状态；生产计算请用 CDNA 线"]
+  ]
+};
+
+const INTEL_XE = {
+  title: "Xe 系列表",
+  note: "Xe3 是 Battlemage 的延伸，不是 Celestial；Xe3P/Celestial 给 Nova Lake 与独立显卡。",
+  cols: ["系列", "产品", "计算单元", "XMX 能力"],
+  rows: [
+    ["Xe-LP", "DG1 / 老核显", "Xe 核（无 XMX）", "无矩阵引擎，AI 走 `DP4a`"],
+    ["Xe-HPC", "Ponte Vecchio（2023）", "Xe 核 + XMX", "FP64/FP16/INT8 全量，HBM2e，面向 HPC/AI"],
+    ["Xe-HPG", "Arc A（Alchemist）", "Xe 核 + XMX", "FP16/BF16/INT8；游戏定位"],
+    ["Xe2", "Arc B（Battlemage）、Lunar Lake 核显", "8×`XVE` + 8×`XMX` 每核", "`XMX` 2048-bit；INT8/FP16/FP8 去量化"],
+    ["Xe3", "Panther Lake 核显（Arc B390，2026）", "12 核 = 96 `XMX` + 96 `XVE`", "每 XMX 每周期：1024 `TF32` / 2048 `FP16/BF16` / 4096 `INT8` / 8192 `INT4-2`；12 核 INT8 合计 120 TOPS"],
+    ["Xe3P / Celestial", "Nova Lake（规划）", "渲染切片可扩展", "图形性能 +20~25%（报道口径），矩阵能力沿用 XMX 增强"]
+  ]
+};
+
+/* ---------- render ---------- */
+const f = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+  .replace(/`([^`]+)`/g, (_,x)=>`<code>${x}</code>`);
+const plain = s => String(s).replace(/`/g,"");
+
+function build(spec, opts={}){
+  const {cols, rows} = spec;
+  const hasCat = rows.length && typeof rows[0] === "object" && !Array.isArray(rows[0]);
+  const el = document.createElement("div");
+  el.className = "tblock" + (hasCat ? " cat-table" : "");
+  el.innerHTML =
+    `<div class="thead"><b>${spec.title}</b>${spec.note?`<span>${spec.note}</span>`:""}</div>
+     <div class="twrap${opts.scroll?" scrolly":""}">
+       <table>
+         <thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead>
+         <tbody></tbody>
+       </table>
+     </div>
+     <div class="empty-note">当前筛选条件下该表无匹配行。</div>`;
+  const tb = el.querySelector("tbody");
+  rows.forEach((row)=>{
+    const cat = hasCat ? row.cat : "";
+    const cells = hasCat ? row.r : row;
+    const tr = document.createElement("tr");
+    tr.dataset.cat = cat;
+    tr.dataset.search = plain(cells.join(" ")).toLowerCase() + " " + plain(cols.join(" ")).toLowerCase();
+    tr.innerHTML = cells.map((c,ci)=>{
+      if(ci===0) return `<td class="k">${f(c)}</td>`;
+      return `<td>${f(c)}</td>`;
+    }).join("");
+    tb.appendChild(tr);
+  });
+  return el;
+}
+
+const mounts = [
+  ["t-matrix", MATRIX, {}],
+  ["t-nv-cc", NV_CC, {}],
+  ["t-nv-reverse", NV_REVERSE, {}],
+  ["t-amd-cdna", AMD_CDNA, {}],
+  ["t-amd-rdna", AMD_RDNA, {}],
+  ["t-intel-xe", INTEL_XE, {}]
+];
+mounts.forEach(([id,spec,opts])=>{
+  document.getElementById(id).appendChild(build(spec,opts));
+});
+
+/* ---------- filter ---------- */
+const chipsBox = document.getElementById("chips");
+const q = document.getElementById("q");
+const clr = document.getElementById("clr");
+const stat = document.getElementById("stat");
+const blocks = [...document.querySelectorAll(".tblock")];
+let curCat = "";
+
+const cats = new Set();
+document.querySelectorAll(".cat-table tbody tr").forEach(tr=>{ if(tr.dataset.cat) cats.add(tr.dataset.cat); });
+const order = ["基础","张量/矩阵","精度格式","稀疏","内存","互联","虚拟化","软件栈","图形/计算分叉"];
+[...cats].sort((a,b)=>order.indexOf(a)-order.indexOf(b)).forEach(c=>{
+  const b = document.createElement("span");
+  b.className = "chip"; b.textContent = c; b.dataset.cat = c;
+  b.onclick = ()=>{
+    if(curCat === c){ curCat = ""; } else { curCat = c; }
+    document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on", x.dataset.cat === curCat));
+    apply();
+  };
+  chipsBox.appendChild(b);
+});
+
+function apply(){
+  const qv = q.value.trim().toLowerCase();
+  clr.style.display = qv ? "block" : "none";
+  let shown = 0, total = 0;
+  blocks.forEach(blk=>{
+    const isCat = blk.classList.contains("cat-table");
+    if(curCat && !isCat){
+      blk.classList.add("dim");
+      return;
+    }
+    blk.classList.remove("dim");
+    let vis = 0;
+    blk.querySelectorAll("tbody tr").forEach(tr=>{
+      total++;
+      const okCat = !curCat || tr.dataset.cat === curCat;
+      const okQ = !qv || tr.dataset.search.includes(qv);
+      const ok = okCat && okQ;
+      tr.classList.toggle("hide", !ok);
+      if(ok){ vis++; shown++; }
+    });
+    blk.querySelector(".empty-note").style.display = (vis === 0) ? "block" : "none";
+  });
+  stat.textContent = qv || curCat ? `显示 ${shown} / ${total} 行` : `共 ${total} 行`;
+}
+q.addEventListener("input", apply);
+clr.addEventListener("click", ()=>{ q.value=""; apply(); q.focus(); });
+apply();
+
+/* ---------- nav highlight + copy ---------- */
+const links = [...document.querySelectorAll("nav a")];
+const secs = links.map(a=>document.querySelector(a.getAttribute("href")));
+const io = new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      const i = secs.indexOf(e.target);
+      links.forEach((a,j)=>a.classList.toggle("on", j===i));
+    }
+  });
+},{rootMargin:"-45% 0px -50% 0px"});
+secs.forEach(s=>s && io.observe(s));
+
+document.querySelectorAll(".copy").forEach(btn=>{
+  btn.addEventListener("click", async ()=>{
+    const txt = document.getElementById(btn.dataset.copy).innerText;
+    try{ await navigator.clipboard.writeText(txt); }
+    catch(e){
+      const ta = document.createElement("textarea");
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+    }
+    const old = btn.textContent;
+    btn.textContent = "已复制"; setTimeout(()=>btn.textContent = old, 1200);
+  });
+});
+
+/* smooth anchor offset */
+document.querySelectorAll("nav a").forEach(a=>{
+  a.addEventListener("click", e=>{
+    const t = document.querySelector(a.getAttribute("href"));
+    if(t){ e.preventDefault(); window.scrollTo({top: t.getBoundingClientRect().top + window.scrollY - 96, behavior:"smooth"}); history.replaceState(null,"",a.getAttribute("href")); }
+  });
+});
+</script>
+</body>
+</html>

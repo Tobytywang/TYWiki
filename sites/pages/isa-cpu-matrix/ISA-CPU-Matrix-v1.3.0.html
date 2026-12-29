@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISA × CPU 对照手册 v1.3.0 · Intel / Arm / RISC-V</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --ink:#14171c; --muted:#5d6675; --line:#e2e6ed;
+  --intel:#0b57d0; --arm:#0a8f8f; --rv:#c2410c;
+  --code-bg:#eef1f6; --code-ink:#1f2937;
+  --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:88px}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-size:14.5px; line-height:1.6;
+}
+code{
+  font-family:"Cascadia Mono","JetBrains Mono",Consolas,monospace;
+  font-size:.88em; background:var(--code-bg); color:var(--code-ink);
+  padding:1px 5px; border-radius:4px; white-space:nowrap;
+}
+.wrap{max-width:1240px; margin:0 auto; padding:0 20px 72px}
+
+/* header */
+header{
+  position:sticky; top:0; z-index:50; background:rgba(255,255,255,.94);
+  backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+}
+.hd{max-width:1240px; margin:0 auto; padding:10px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+.brand{display:flex; align-items:baseline; gap:10px; flex:1 1 320px; min-width:0}
+.brand h1{font-size:17px; margin:0; letter-spacing:.2px; white-space:nowrap}
+.ver{font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px; white-space:nowrap}
+.search{position:relative; flex:1 1 300px; max-width:460px}
+.search input{
+  width:100%; height:36px; padding:0 34px 0 12px; border:1px solid var(--line); border-radius:9px;
+  background:#fbfcfe; font-size:13.5px; color:var(--ink); outline:none;
+}
+.search input:focus{border-color:#9db7e8; box-shadow:0 0 0 3px rgba(11,87,208,.08)}
+.search .clr{
+  position:absolute; right:6px; top:6px; width:24px; height:24px; border:0; background:transparent;
+  color:var(--muted); cursor:pointer; font-size:15px; display:none; border-radius:6px;
+}
+.search .clr:hover{background:var(--code-bg)}
+.stat{font-size:12px; color:var(--muted); white-space:nowrap}
+
+/* nav */
+nav{display:flex; gap:6px; flex-wrap:wrap; padding:8px 20px 10px; max-width:1240px; margin:0 auto; border-top:1px solid var(--line)}
+nav a{
+  text-decoration:none; color:var(--muted); font-size:13px; padding:4px 11px; border-radius:999px;
+  border:1px solid transparent; white-space:nowrap;
+}
+nav a:hover{background:var(--code-bg); color:var(--ink)}
+nav a.on{background:#14171c; color:#fff}
+
+/* sections */
+section{margin-top:30px}
+h2{font-size:19px; margin:0 0 4px; display:flex; align-items:center; gap:10px}
+h2 .num{font-size:11px; font-weight:600; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:1px 7px; background:#fff}
+.sub{color:var(--muted); font-size:13px; margin:0 0 14px}
+
+/* overview cards */
+.cards{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 16px 14px; box-shadow:var(--shadow); border-top:3px solid var(--line)}
+.card.intel{border-top-color:var(--intel)}
+.card.arm{border-top-color:var(--arm)}
+.card.rv{border-top-color:var(--rv)}
+.card h3{margin:0 0 2px; font-size:15px}
+.card .tagline{font-size:12px; color:var(--muted); margin-bottom:10px}
+.card ul{margin:0; padding-left:18px; font-size:13.2px}
+.card li{margin:3px 0}
+
+/* key list */
+.keys{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:14px}
+.key{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+.key b{display:block; font-size:12.5px; margin-bottom:3px}
+.key span{font-size:12.6px; color:var(--muted); line-height:1.5}
+
+/* chips */
+.chips{display:flex; gap:7px; flex-wrap:wrap; margin:0 0 12px; align-items:center}
+.chips .lbl{font-size:12px; color:var(--muted); margin-right:2px}
+.chip{
+  font-size:12.5px; padding:3px 11px; border-radius:999px; border:1px solid var(--line);
+  background:#fff; color:var(--muted); cursor:pointer; user-select:none;
+}
+.chip:hover{border-color:#c3ccd9; color:var(--ink)}
+.chip.on{background:#14171c; border-color:#14171c; color:#fff}
+.chip.off{opacity:.55}
+
+/* tables */
+.tblock{background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); margin:0 0 16px; overflow:hidden}
+.tblock .thead{display:flex; align-items:baseline; gap:10px; padding:12px 16px 8px; flex-wrap:wrap}
+.tblock .thead b{font-size:13.5px}
+.tblock .thead span{font-size:12px; color:var(--muted)}
+.twrap{overflow:auto; max-height:none}
+@media(min-width:900px){
+  .twrap.scrolly{max-height:560px}
+}
+table{border-collapse:collapse; width:100%; font-size:13.2px; min-width:920px}
+thead th{
+  position:sticky; top:0; background:#f8f9fb; z-index:2; text-align:left; font-weight:600;
+  color:#39414f; padding:9px 14px; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  white-space:nowrap; font-size:12.5px;
+}
+tbody td{padding:9px 14px; border-bottom:1px solid #eef1f5; vertical-align:top}
+tbody td:last-child{color:#39414f; font-size:12.7px; line-height:1.55}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafbfd}
+tbody tr.hide{display:none}
+td.k{white-space:nowrap; font-weight:600; color:#1d2430}
+.tblock.dim .twrap{display:none}
+.tblock.dim .empty-note{display:none !important}
+.empty-note{display:none; padding:10px 16px 14px; font-size:12.5px; color:var(--muted)}
+tr.nomatch td{color:var(--muted); font-style:italic}
+.mini{font-size:11.5px; color:var(--muted)}
+
+/* pills for vendor columns */
+.pill{display:inline-block; font-size:11px; padding:0 7px; border-radius:999px; border:1px solid var(--line); margin-right:6px; color:var(--muted)}
+.pill.intel{border-color:#c7d8f7; color:var(--intel); background:#f2f7ff}
+.pill.arm{border-color:#bfe6e6; color:var(--arm); background:#f0fbfb}
+.pill.rv{border-color:#f6d2c0; color:var(--rv); background:#fff6f1}
+
+/* commands */
+.cmdgrid{display:grid; grid-template-columns:1fr; gap:14px}
+.cmd{background:#0f141b; color:#dfe6ef; border-radius:14px; overflow:hidden; border:1px solid #0b0f15}
+.cmd .ch{display:flex; justify-content:space-between; align-items:center; padding:9px 14px; background:#151c26; border-bottom:1px solid #1e2836}
+.cmd .ch b{font-size:12.5px; color:#c8d3e2; font-weight:600}
+.cmd .ch .copy{font-size:12px; color:#9fb0c6; background:transparent; border:1px solid #2b3949; border-radius:7px; padding:2px 10px; cursor:pointer}
+.cmd .ch .copy:hover{background:#1e2836; color:#fff}
+.cmd pre{margin:0; padding:12px 14px; overflow:auto; font-family:"Cascadia Mono",Consolas,monospace; font-size:12.6px; line-height:1.62}
+.cmd pre .c{color:#7d8ea4}
+.cmd pre .s{color:#9ad1a8}
+
+/* pipeline 三关 */
+.flow{display:flex; gap:10px; align-items:stretch}
+.gate{flex:1; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow)}
+.gate .gnum{font-size:11px; font-weight:600; color:#fff; background:#14171c; display:inline-block; padding:2px 9px; border-radius:999px; margin-bottom:8px}
+.gate h3{margin:0 0 6px; font-size:14.5px}
+.gate .gdo{margin:0 0 4px; font-size:12.8px; color:var(--muted)}
+.gsig,.gfail{font-size:12.6px; border-radius:9px; padding:8px 11px; margin-top:8px; line-height:1.55}
+.gsig{background:#eef7ee; border:1px solid #cfe6cf; color:#1e5c2e}
+.gfail{background:#fdf1ef; border:1px solid #f2cdc7; color:#8a2b1e}
+.gsig b,.gfail b{display:block; font-size:11.5px; margin-bottom:2px; opacity:.75}
+.arrow{align-self:center; font-size:20px; color:#9aa6b6; font-weight:700; flex:0 0 auto}
+.flow-note{margin-top:12px; font-size:12.5px; color:var(--muted); background:var(--card); border:1px dashed #d5dbe5; border-radius:10px; padding:9px 13px}
+/* 编译器生态图 */
+.eco{margin-top:4px}
+.eco-row{display:flex; gap:10px; align-items:stretch}
+.eco-col{flex:1; border-radius:14px; padding:10px; border:1px solid var(--line); background:var(--card)}
+.eco-col.pool{border:1.5px solid #7fa8d9; background:#f2f7fd}
+.eco-col.fork{border-style:dashed; background:#fbfcfe}
+.eco-col.self{border:1.5px solid #e5b26a; background:#fdf8f0}
+.eco-col h3{margin:2px 4px 8px; font-size:13.5px}
+.eco-col .hint{font-size:11.5px; color:var(--muted); font-weight:400}
+.eco-box{background:#fff; border:1px solid #d8dfe9; border-radius:10px; padding:7px 10px; font-size:12.4px; margin-bottom:6px; line-height:1.5}
+.eco-box b{display:block; font-size:12.8px}
+.eco-box:last-child{margin-bottom:0}
+.eco-self .eco-box{border-color:#ecd9bb; background:#fffdf8}
+.eco-group{font-size:11px; font-weight:700; color:#a3661c; margin:8px 4px 5px; letter-spacing:.05em}
+.eco-link{align-self:center; flex:0 0 auto; font-size:11px; color:#9aa6b6; font-weight:700; text-align:center; line-height:1.3}
+.eco-link.ll{color:#7fa8d9}
+.eco-down{text-align:center; font-size:16px; color:#9aa6b6; font-weight:700; margin:6px 0; line-height:1}
+.eco-bus{background:#14171c; color:#fff; border-radius:12px; text-align:center; padding:10px 14px; font-size:13.5px; font-weight:600}
+.eco-bus span{font-weight:400; font-size:11.5px; color:#b9c2cf; display:block; margin-top:2px}
+.eco-isa{display:flex; gap:10px; margin-top:0}
+.eco-isa .isa{flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:9px 12px; text-align:center; font-size:13px; font-weight:700}
+.eco-isa .isa span{display:block; font-size:11.2px; font-weight:400; color:var(--muted); margin-top:2px}
+.eco-side{display:flex; gap:10px; margin-top:12px}
+.eco-side .side{flex:1; border:1px dashed #c9d1dd; background:#fbfcfd; border-radius:12px; padding:9px 13px; font-size:12.4px; color:var(--muted); line-height:1.55}
+.eco-side .side b{color:var(--ink)}
+@media (max-width:900px){
+  .eco-row{flex-direction:column}
+  .eco-link{display:none}
+  .eco-isa{flex-direction:column}
+  .eco-side{flex-direction:column}
+}
+@media(max-width:900px){
+  .flow{flex-direction:column}
+  .arrow{transform:rotate(90deg); text-align:center}
+}
+
+/* caveats */
+.caveats{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.cave{background:var(--card); border:1px solid var(--line); border-left:3px solid #d7a13c; border-radius:12px; padding:12px 14px}
+.cave b{display:block; font-size:13.2px; margin-bottom:3px}
+.cave p{margin:0; font-size:12.8px; color:#3d4655}
+
+footer{margin-top:34px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:14px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap}
+
+@media(max-width:900px){
+  .cards{grid-template-columns:1fr}
+  .keys{grid-template-columns:1fr 1fr}
+  .caveats{grid-template-columns:1fr}
+  .hd{padding:8px 14px}
+  nav{padding:8px 14px 10px}
+  .wrap{padding:0 14px 56px}
+}
+@media(max-width:560px){
+  .keys{grid-template-columns:1fr}
+  .brand h1{font-size:15px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd">
+    <div class="brand">
+      <h1>ISA × CPU 对照手册</h1>
+      <span class="ver">v1.3.0 · 2026-12</span>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="搜索：AVX512-FP16 / SME / SVE2 / Zicond / 9700 …" autocomplete="off">
+      <button class="clr" id="clr" title="清空">×</button>
+    </div>
+    <div class="stat" id="stat">共 0 行</div>
+  </div>
+  <nav>
+    <a href="#overview" class="on">总览</a>
+    <a href="#matrix">能力对照矩阵</a>
+    <a href="#intel">Intel x86</a>
+    <a href="#arm">Arm</a>
+    <a href="#riscv">RISC-V</a>
+    <a href="#probe">自查命令</a>
+    <a href="#pipeline">落地三关</a>
+    <a href="#compiler-eco">编译器生态</a>
+    <a href="#pitfalls">口径与坑</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+<section id="overview">
+  <h2><span class="num">01</span>三条 ISA 的“分组”逻辑不一样</h2>
+  <p class="sub">x86 靠代际堆叠、Arm 靠可选扩展、RISC-V 靠模块化字母 —— 所以“这 CPU 支持哪组指令”要用三种不同的方式查。</p>
+  <div class="cards">
+    <div class="card intel">
+      <h3>Intel x86-64</h3>
+      <div class="tagline">基线固定 · 代际驱动 · 客户端 / 服务器分叉</div>
+      <ul>
+        <li><b>基线</b>：x86-64 + <code>SSE2</code>（2003 起 64 位模式强制），没有“无 SIMD”的 x86-64。</li>
+        <li><b>推进方式</b>：每代新增一组扩展，新代际向下兼容旧代际。</li>
+        <li><b>分叉</b>：<code>AVX-512</code> / <code>AMX</code> / <code>TDX</code> 长期只在服务器；客户端 11 代之后停 5 年。</li>
+        <li><b>现状</b>：客户端最多 <code>AVX2</code> + <code>AVX-VNNI</code>/<code>AVX-IFMA</code>；服务器 <code>AVX-512</code> + <code>AMX</code>；<code>AVX10.2</code> 正在把两者收拢。</li>
+      </ul>
+    </div>
+    <div class="card arm">
+      <h3>Arm AArch64</h3>
+      <div class="tagline">基线固定 · 几乎全是“可选扩展”</div>
+      <ul>
+        <li><b>基线</b>：Armv8-A AArch64 + <code>FP</code> + <code>NEON</code>。</li>
+        <li><b>推进方式</b>：架构版本号（v8.2 / v9.2 …）定义特性池，具体核<b>按需实现</b>。</li>
+        <li><b>后果</b>：同代 SoC 的大核 / 中核 / 小核 ISA 也可能不一致；<code>SVE</code>/<code>SME</code>/<code>MTE</code> 必须查 HWCAP。</li>
+        <li><b>双轨</b>：Armv9.4-A 与 Armv8.9-A 同代并存，v8 分支没有“过时”。</li>
+      </ul>
+    </div>
+    <div class="card rv">
+      <h3>RISC-V</h3>
+      <div class="tagline">最小基线 · 模块化扩展 · Profile 定集合</div>
+      <ul>
+        <li><b>基线</b>：<code>RV64I</code>，只有整数基础指令（连乘除都要 <code>M</code>）。</li>
+        <li><b>推进方式</b>：单字母大类（<code>M/A/F/D/C/V</code>）+ <code>Z</code> 系列细分扩展，逐个批准。</li>
+        <li><b>Profile</b>：<code>RVA22</code> / <code>RVA23</code> 才是软件生态的“必选集合”，<code>RVA23</code> 起 <code>V</code> 向量必选。</li>
+        <li><b>不兼容点</b>：旧向量 <code>RVV 0.7.1</code> 与 <code>RVV 1.0</code> 二进制不兼容。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="keys">
+    <div class="key"><b>怎么读“支持”</b><span>表里写“支持”= 指令存在且 CPUID / HWCAP 可见；能不能跑还要看 OS 上下文保存（XCR0）与编译器开关。</span></div>
+    <div class="key"><b>代际 = 首次支持</b><span>Intel 按“首次引入该扩展的零售代际”归档，低端奔腾腾赛扬走 Atom 核，ISA 完全不同。</span></div>
+    <div class="key"><b>向量长度看实现</b><span><code>SVE</code> 128–2048b、<code>RVV</code> VLEN 自定、<code>AVX-512</code> 有原生与双泵两种微架构。</span></div>
+    <div class="key"><b>数据截止</b><span>2026-12。Nova Lake / Diamond Rapids 未上市，只标“规划”，以 Intel 官方文档为准。</span></div>
+  </div>
+</section>
+
+<section id="matrix">
+  <h2><span class="num">02</span>能力 × 架构 对照矩阵</h2>
+  <p class="sub">横向看：同一个能力，三家用什么扩展实现。纵向看：一家缺哪一组。</p>
+  <div class="chips" id="chips"><span class="lbl">类别：</span></div>
+  <div id="t-matrix"></div>
+</section>
+
+<section id="intel">
+  <h2><span class="num">03</span>Intel x86-64：代际 → 指令集</h2>
+  <p class="sub">客户端与服务器从 Haswell / Skylake-SP 起彻底分叉，别混着看。</p>
+  <div id="t-intel-client"></div>
+  <div id="t-intel-server"></div>
+  <div id="t-intel-reverse"></div>
+</section>
+
+<section id="arm">
+  <h2><span class="num">04</span>Arm：架构版本 → 扩展 → 实现核</h2>
+  <p class="sub">先看架构版本给了哪些特性池，再看具体核实现了哪几项。Arm 没有“代际 = 指令集”这回事。</p>
+  <div id="t-arm-arch"></div>
+  <div id="t-arm-ip"></div>
+</section>
+
+<section id="riscv">
+  <h2><span class="num">05</span>RISC-V：扩展 → Profile → 芯片</h2>
+  <p class="sub">扩展表按类别分组；Profile 是“保证集合”；芯片表看真实落地情况，注意向量版本。</p>
+  <div id="t-rv-ext"></div>
+  <div id="t-rv-core"></div>
+</section>
+
+<section id="probe">
+  <h2><span class="num">06</span>在机器上自查：一行命令确认 ISA</h2>
+  <p class="sub">Linux 下最可靠的三处来源：<code>/proc/cpuinfo</code>、<code>lscpu</code>、还有编译器对 <code>-march=native</code> 的展开。</p>
+  <div class="cmdgrid">
+
+    <div class="cmd">
+      <div class="ch"><b>x86（Intel / AMD）：/proc/cpuinfo flags</b><button class="copy" data-copy="c1">复制</button></div>
+      <pre id="c1"><span class="c"># 1. 全部 flags，一行一个</span>
+grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | sort
+
+<span class="c"># 2. 只看关心的几组（有输出=支持，无输出=不支持）</span>
+grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -E 'avx2|avx512f|avx512_vnni|avx512_bf16|avx512_fp16|amx_tile|sha_ni|aes|avx_vnni|avx_ifma|cet_ss|tdx_guest'
+
+<span class="c"># 3. 核型号 + 核数（确认 P/E 混核）</span>
+lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core|Socket'</pre>
+    </div>
+
+    <div class="cmd">
+      <div class="ch"><b>Arm64：Features + HWCAP</b><button class="copy" data-copy="c2">复制</button></div>
+      <pre id="c2"><span class="c"># 1. 每个核的 Features（同机不同核可能不同！）</span>
+grep -E '^(processor|Features)' /proc/cpuinfo
+
+<span class="c"># 2. lscpu 汇总</span>
+lscpu | grep -Ei 'model name|flags|features|isa'
+
+<span class="c"># 3. 内核实际给用户态的 HWCAP 位（最权威）</span>
+LD_SHOW_AUXV=1 /bin/true | grep -E 'AT_HWCAP|AT_HWCAP2'
+
+<span class="c"># 4. 关键位是否置起：sve / sve2 / sme / sme2 / mte / atomics(lse) / sha3 / pmull</span>
+LD_SHOW_AUXV=1 /bin/true | grep AT_HWCAP</pre>
+    </div>
+
+    <div class="cmd">
+      <div class="ch"><b>RISC-V：isa 字符串</b><button class="copy" data-copy="c3">复制</button></div>
+      <pre id="c3"><span class="c"># 1. isa 描述串（单字母 + z 系列 + 版本号）</span>
+grep -m1 '^isa' /proc/cpuinfo
+
+<span class="c"># 2. 拆成逐个扩展看</span>
+grep -m1 '^isa' /proc/cpuinfo | sed 's/^isa[[:space:]]*:[[:space:]]*//' | tr '_' '\n'
+
+<span class="c"># 3. 重点确认：v 1.0 还是 0.7.1、有无 zicond/zicbom/zvbb</span>
+grep -m1 '^isa' /proc/cpuinfo | grep -oE 'v[0-9.]+|z[a-z0-9]+' | sort -u | head -40</pre>
+    </div>
+
+    <div class="cmd">
+      <div class="ch"><b>通用：问编译器“它认为这 CPU 有什么”</b><button class="copy" data-copy="c4">复制</button></div>
+      <pre id="c4"><span class="c"># x86：看 -march=native 展开出的宏（avx512f / amx_tile / avx_vnni …）</span>
+echo | gcc -march=native -dM -E - | grep -E 'AVX|AMX|SHA|GFNI|VAES' | sort
+
+<span class="c"># Arm：看 gcc 的目标扩展</span>
+echo | gcc -march=native -dM -E - | grep -E 'ARM_FEATURE_(SVE|SME|MTE|PAUTH|BF16|I8MM)'
+
+<span class="c"># 确认 OS 是否真的启用 AVX-512（看内核 xstate 日志，需 dmesg 权限）</span>
+dmesg | grep -i 'x86/fpu' | grep -E 'xstate|XSAVE'</pre>
+    </div>
+  </div>
+</section>
+
+<section id="pipeline">
+  <h2><span class="num">07</span>一条新扩展落地的三关</h2>
+  <p class="sub">CPU 硬件有 ≠ 软件能用。任何新扩展都要连过三关，卡在哪一关，症状完全不同 —— 这也是排查“指令不可用”问题的定位方法。</p>
+  <div class="flow">
+    <div class="gate">
+      <span class="gnum">关卡 1</span>
+      <h3>binutils：认识编码</h3>
+      <p class="gdo">汇编器 / 反汇编器支持新指令的机器码与助记符，工具链先“识字”。</p>
+      <div class="gsig"><b>过了的信号</b><code>as</code> 汇编通过；<code>objdump -d</code> 能反汇编出新指令助记符。</div>
+      <div class="gfail"><b>没过的症状</b><code>as: unrecognized opcode</code>；反汇编显示 <code>&lt;unknown&gt;</code>。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 2</span>
+      <h3>编译器：会生成 + ABI 定死</h3>
+      <p class="gdo">能生成指令（自动向量化 / intrinsic / <code>-march</code>），且调用约定（ABI）定死——如 RVV / SVE 要求“VLEN 无关”的寄存器传参。</p>
+      <div class="gsig"><b>过了的信号</b><code>gcc -march=rv64gcv</code> / <code>-mavx512f</code> 编出的二进制里 <code>objdump -d</code> 能看到目标指令。</div>
+      <div class="gfail"><b>没过的症状</b>选项或 intrinsic 报错、头文件缺失；ABI 未定死时二进制互不兼容（不同 VLEN 跑不通）。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 3</span>
+      <h3>内核 + glibc：保存现场 + 运行时探测</h3>
+      <p class="gdo">内核启用并保存寄存器现场（x86 写 <code>XCR0</code> 使能 YMM/ZMM/opmask；Arm / RISC-V 经 HWCAP / isa 字符串暴露），glibc 用 ifunc 在运行时挑最优实现。</p>
+      <div class="gsig"><b>过了的信号</b><code>/proc/cpuinfo</code> 出现 flags / Features / isa；<code>LD_SHOW_AUXV</code> 的 HWCAP 置位。</div>
+      <div class="gfail"><b>没过的症状</b>探测有、运行即 SIGILL（非法指令）；或库静默回退到标量路径（功能对但性能没变化）。</div>
+    </div>
+  </div>
+  <div class="flow-note">三关与 ISA 厂商的联动节奏不同：x86 靠 SDE 模拟器让关卡 1/2 早于硅片开工；Arm 随架构版本同步进 LLVM（Arm 工程师就是后端维护者）；RISC-V 在扩展设计阶段就让编译器社区参与（ABI 先行）。<b>排查口诀</b>：汇编报错 → 关卡 1；编译 / 链接报错或二进制跑不通 → 关卡 2；跑起来 SIGILL 或性能异常 → 关卡 3。</div>
+</section>
+
+<section id="compiler-eco">
+  <h2><span class="num">08</span>编译器生态：公共池与自研后端</h2>
+  <p class="sub">“关卡 2”里的编译器不是一个，是一群。蓝色公共池（GCC / LLVM）是新 ISA 扩展最先出现的地方；虚线厂商 fork 只是在 LLVM 上做调优；橙色自研后端每家要单独重写整套 ISA 支持，所以跟进最慢。</p>
+  <div class="eco">
+    <div class="eco-row">
+      <div class="eco-col pool">
+        <h3>公共池（开源社区）<span class="hint">新 ISA 落地第一站</span></h3>
+        <div class="eco-box"><b>GCC</b>Linux 发行版默认 C/C++ 编译器；RISC-V 早期全靠它。</div>
+        <div class="eco-box"><b>LLVM（Clang）+ binutils</b>事实上的主流；binutils 是同一池里的汇编 / 反汇编工具（关卡 1）。</div>
+      </div>
+      <div class="eco-link ll">fork<br>自 LLVM</div>
+      <div class="eco-col fork">
+        <h3>厂商 fork<span class="hint">前端后端都来自 LLVM，只加自家调优</span></h3>
+        <div class="eco-box"><b>Apple Clang · AOCC（AMD）· icx/ifx（Intel）</b>macOS 默认链 / Zen 调优 / oneAPI（旧 icc 已退役）。</div>
+        <div class="eco-box"><b>NVHPC · Armclang · IAR / Keil / Green Hills</b>CUDA 生态 / 安全合规版本 / 航空汽车认证（付费买证书）。</div>
+      </div>
+      <div class="eco-link">独立<br>后端</div>
+      <div class="eco-col self eco-self">
+        <h3>自研后端<span class="hint">不依赖 LLVM，ISA 支持要单独重写</span></h3>
+        <div class="eco-group">AOT（编译期出机器码）</div>
+        <div class="eco-box"><b>Go gc · MSVC · GHC NCG · FPC/Delphi · CompCert</b>Go 覆盖最广（x86/Arm64/RISC-V/LoongArch…）；CompCert 为形式化验证。</div>
+        <div class="eco-group">JIT（运行期出机器码）</div>
+        <div class="eco-box"><b>HotSpot C2/Graal · .NET RyuJIT/Mono</b>Java 双 JIT；Mono 另有一套。</div>
+        <div class="eco-box"><b>V8 Turbofan · JavaScriptCore · SpiderMonkey · LuaJIT · PyPy · HHVM · Dart VM · PHP JIT</b>JS 三引擎 + 脚本语言运行时。</div>
+      </div>
+    </div>
+    <div class="eco-down">↓</div>
+    <div class="eco-bus">机器码生成总线 —— 每个后端都直接面对全部主流 ISA<span>总线表达拓扑关系（谁直接面向 ISA），不等于全覆盖，实际支持见下方口径说明</span></div>
+    <div class="eco-down">↓</div>
+    <div class="eco-isa">
+      <div class="isa">x86-64<span>含 32-bit x86 遗留目标</span></div>
+      <div class="isa">Arm AArch64<span>含 32-bit Arm 遗留目标</span></div>
+      <div class="isa">RISC-V<span>RV32 / RV64</span></div>
+    </div>
+    <div class="eco-side">
+      <div class="side"><b>不接总线 · 特殊通道：</b>nvcc（EDG 前端 → PTX 中间码 → ptxas 出 SASS，目标是 GPU 架构而非 CPU）；Cray CCE（HPC 向量化专用，部分自研）——不面向这三个 CPU ISA。</div>
+      <div class="side"><b>不接总线 · 自研字节码 ≠ ISA 后端：</b>Erlang BEAM、Solidity EVM 编译到自研 VM 字节码，根本不出 CPU 机器码，与上面三列不是一层东西。</div>
+    </div>
+    <div class="flow-note"><b>总线 ≠ 全覆盖</b>（覆盖差异举例）：LuaJIT 只有 x86/Arm/PPC/MIPS，无 RISC-V；JavaScriptCore 只有 x86/Arm64；Go gc 覆盖最广（含 RISC-V / s390x / LoongArch）；HotSpot RISC-V 走 Zero 解释路径起步。<b>排查链</b>：总线（它直接面对 ISA）→ 覆盖表（它支不支持这块 CPU）→ 版本（支持了但你的版本够不够新）。另有一名隐形参与者：nvcc、老 icc 等商业编译器共用 EDG 前端，只换后端。</div>
+  </div>
+</section>
+
+<section id="pitfalls">
+  <h2><span class="num">09</span>口径与坑</h2>
+  <p class="sub">这些是查表时最容易错的 8 处，先看再下结论。</p>
+  <div class="caveats">
+    <div class="cave"><b>1. “指令存在” ≠ “指令可用”</b><p>x86 的 <code>YMM</code>/<code>ZMM</code>/opmask 上下文要 OS 写 <code>XCR0</code> 才保存；内核未启用时 CPUID 有、用户态用了照样 #UD。虚拟机里还要宿主机透传。</p></div>
+    <div class="cave"><b>2. Intel 混核 = 平台级统一 ISA</b><p>12 代起 P 核有 AVX-512、E 核没有，Intel 直接把整个平台的 AVX-512 关掉。于是 12–14 代酷睿与 Core Ultra 100/200/300 全都没有 AVX-512，和“第几代”无关。</p></div>
+    <div class="cave"><b>3. 同样叫 AVX-512，宽度不同</b><p>Skylake-SP / Ice Lake / Zen 4 是 512-bit 拆成两个 256-bit 周期；Zen 5 与 Intel SPR 之后是原生 512-bit。性能按“支持 AVX-512”估会翻车。</p></div>
+    <div class="cave"><b>4. Arm 的可选扩展不能靠版本号推断</b><p>同一个 Armv9.2 SoC，可能大核有 <code>SVE2</code>、小核没有；<code>MTE</code>、<code>LSE</code> 同理。唯一可靠来源是每核 <code>Features</code> 与 <code>AT_HWCAP</code>。</p></div>
+    <div class="cave"><b>5. RISC-V 向量两代不兼容</b><p><code>RVV 0.7.1</code>（玄铁 C910/C920、SG2042）与 <code>RVV 1.0</code> 编码不同，1.0 代码跑上去直接非法指令。看到“支持 RVV”先问版本。</p></div>
+    <div class="cave"><b>6. Profile 是下限，不是全集</b><p><code>RVA23U64</code> 保证 <code>V</code>、<code>Zvbb</code>、<code>Zicond</code>、<code>Zfa</code> 等；芯片仍可加私有扩展（玄铁 Matrix），也可在可选扩展上留空。软件应按 profile + 设备树探测。</p></div>
+    <div class="cave"><b>7. 被“移除/弃用”的别再用</b><p>Intel <code>MPX</code>、<code>SGX</code>（11 代后移除）、<code>TSX</code>（微码禁用）、客户端 <code>AVX-512</code>（11 代后停）。AMD 则移除 <code>3DNow!</code>。写新代码避免依赖。</p></div>
+    <div class="cave"><b>8. AVX10.2 不是“AVX-512 改名”</b><p>AVX10 把 512-bit 做成可选长度（128/256/512 按核配置），目的就是让 P/E 混核 ISA 一致。<code>AVX10.1</code> ⊂ <code>AVX10.2</code>，<code>AVX10.2</code> 还带 <code>APX</code> 配套与更多 AI 数据类型。</p></div>
+  </div>
+</section>
+
+<footer>
+  <span>ISA × CPU 对照手册 · v1.3.0 · 数据截止 2026-12-29</span>
+  <span>来源：Intel 官方规格 / Arm 开发者文档 / RISC-V Profiles 1.0（2024-10-17 批准）/ Linux 内核与编译器公开支持信息</span>
+</footer>
+</div>
+
+<script>
+/* ---------- data ---------- */
+const MATRIX = {
+  title: "能力 → 扩展名 对照",
+  note: "单元格格式：`扩展名`（首次出现 / 现状）。末列为该组指令的典型应用场景；Intel 列默认指客户端，服务器差异在括号内注明。",
+  cols: ["能力", "Intel x86-64", "Arm AArch64", "RISC-V", "典型应用场景"],
+  rows: [
+    {cat:"基础", r:["64 位基础整数", "`x86-64`（SSE2 为基线）", "`AArch64`（Armv8-A 起）", "`RV64I`（RVA23U64 基线）", "一切软件的底座：OS 内核、解释器、编译器产出的通用代码；没有 SIMD 时唯一可依赖的部分"]},
+    {cat:"基础", r:["乘除", "基线", "基线", "`M`", "通用算术：哈希、随机数、大数运算；除法延迟高，编译器常把“除以常数”改写成乘法 + 移位"]},
+    {cat:"压缩", r:["压缩指令", "无（变长编码自带密度）", "无（A64 定长 32-bit）", "`C`（`Zca`；`Zcb`/`Zcmp`/`Zcmt` 为增量）", "代码体积敏感场景：嵌入式固件、Boot ROM、提高 I-Cache 命中率；只有 RISC-V 需要显式压缩扩展"]},
+    {cat:"整数/位操作", r:["原子/同步", "基线 `LOCK` 前缀", "`LSE`（v8.1 可选，v8.2 起普遍实现）", "`A`（`Zaamo` + `Zalrsc`）", "锁、无锁队列、引用计数、GC 写屏障；`LSE` 让 Arm 服务器自旋锁开销大幅下降"]},
+    {cat:"整数/位操作", r:["位操作", "`BMI1`/`BMI2`（Haswell+）、`POPCNT`、`LZCNT`", "基线含 `CLZ`/`RBIT`/`REV` 等", "`B` = `Zba` + `Zbb` + `Zbs`（RVA23 必选）", "CRC/哈希、位图分配器、压缩算法（zstd）、加解密位混淆；编译器借此减少指令数"]},
+    {cat:"浮点", r:["标量浮点", "`SSE2`（基线）；`AVX` 起 256-bit", "`FP` / `ASIMD`（基线）", "`F` / `D`", "通用数值代码、脚本运行时的 float、科学计算的标量路径"]},
+    {cat:"浮点", r:["半精度", "`F16C`（Ivy Bridge+）；`AVX512-FP16`（Sapphire Rapids+）", "`FP16`（v8.2 可选）", "`Zfh` / `Zfhmin`（RVA23 必选 `Zfhmin`）", "AI 推理（FP16 权重/激活）、HDR 图像；相比 FP32 省一半带宽与存储"]},
+    {cat:"向量", r:["定长 SIMD", "`SSE` → `AVX2`（256-bit）；`AVX-512`（512-bit）", "`NEON`（128-bit，基线）", "`V` 1.0（长度由实现定）", "视频编解码（x264/x265）、图像处理、BLAS、memcpy；编译器自动向量化的默认目标"]},
+    {cat:"向量", r:["可伸缩/可变长向量", "无（`AVX-512` 长度固定，`AVX10.2` 可按核配 128/256/512）", "`SVE` / `SVE2`（128–2048-bit，实现时定长）", "`V` 1.0（`VLEN` 由实现定，128-bit 起）", "HPC 与“一份二进制适配多种硬件”：同一份 SVE/RVV 代码在 128/256/512-bit 机器上都能跑满（Graviton、Grace）"]},
+    {cat:"矩阵/AI", r:["矩阵 / AI 扩展", "`AMX`（BF16/INT8/TMUL，Sapphire Rapids+）；`AVX-VNNI` / `AVX-IFMA`（客户端）；`AVX512-VNNI` / `AVX512-BF16`", "`SME` / `SME2`（v9.2+/v9.4，Apple M4、C1、8 Elite Gen 5 已落地）", "无标准矩阵扩展；`Zvfbfwma` 等向量 BF16；厂商自定义（玄铁 Matrix）", "LLM 推理与训练、推荐系统、CV 模型；`AMX`/`SME` 把 GEMM 从几十条向量指令压成一条矩阵指令"]},
+    {cat:"加密", r:["对称加密 / 哈希", "`AES-NI`、`SHA-NI`、`VAES`/`VPCLMULQDQ`、`SHA512`/`SM3`/`SM4`（Meteor Lake+）", "`Crypto`：`AES`/`SHA1`/`SHA2`/`PMULL`（v8.0）；`SHA3`/`SHA512`/`SM3`/`SM4`（v8.2）", "标量 `Zkn`/`Zks`（AES/SHA/SM4/SM3）；向量 `Zvk*`（RVA23 可选 `Zvkng`/`Zvksg`）", "TLS 握手与批量加密、全盘加密（LUKS/BitLocker）、国密合规；OpenSSL 自动探测并启用"]},
+    {cat:"安全", r:["内存安全 / 完整性", "`CET`（`IBT` + `SHSTK`）、`SGX`（已弃用）、`TDX`（Sapphire Rapids+）、`LAM`", "`PAC`/`BTI`（v8.3/v8.5）、`MTE`（v8.5）、`RME`（v9.2）、`GCS`（v9.4）", "`Zicfilp`/`Zicfiss`（landing pad / 影子栈）、`Smepmp`、`PMP`", "防返回劫持（ROP/JOP）、内存越界检测（`MTE` 加速 sanitizer）、机密计算（`TDX`/`RME` 云上隔离）"]},
+    {cat:"虚拟化", r:["虚拟化", "`VT-x` + `EPT`、`APICv`、`VT-d`", "`EL2`（v8.0）、`VHE`（v8.1）、嵌套虚拟化（v8.3）、`Secure EL2`（v8.4）", "`H` 扩展（两阶段转换）；`AIA`（`Smaia`/`Ssaia`）", "云主机、嵌套虚拟化、机密 VM；容器共享宿主内核不依赖它，虚拟机依赖"]},
+    {cat:"系统/缓存", r:["缓存块管理 / 预取", "`CLFLUSH` / `CLFLUSHOPT` / `CLWB`、`PREFETCHI`", "`DC ZVA`、`DC CVAC`、`PRFM`", "`Zicbom` / `Zicboz` / `Zicbop`（RVA23 必选）", "DPDK 数据面、持久内存、自管理缓存的应用：手动 prefetch / invalidate 换取确定性的延迟"]},
+    {cat:"安全", r:["指针掩码 / 内存标记", "`LAM`（Sapphire Rapids+）", "`TBI` + `MTE` tag", "`Supm`（RVA23 必选）+ `PMP`", "tagged pointer、语言运行时的高位 tag（Java/JS 引擎）、`MTE` 定位内存越界"]},
+    {cat:"系统/缓存", r:["计时 / 计数器", "`RDTSC` / `RDTSCP`、`RDPMC`", "`CNTVCT`、`PMUv3`", "`Zicntr` / `Zihpm`、`Sstc`", "perf 剖析、基准测试、调度器时钟、业务代码耗时测量"]},
+    {cat:"调试", r:["调试 / 追踪", "`Intel PT`、LBR / BTS", "`ETM` / `ETE`（CoreSight）", "Debug / Trace 扩展（实现相关）", "生产环境热点定位、崩溃回溯（`Intel PT` 回放分支流）、热路径与覆盖率分析"]}
+  ]
+};
+
+const INTEL_CLIENT = {
+  title: "客户端（Core / Core Ultra）",
+  note: "同一代内 ISA 一致（低端奔腾/赛扬用 Atom 核，另算）。“新增”只列该代首次引入或明显变化的扩展。",
+  cols: ["代际", "年份", "微架构", "新增 / 变化 ISA", "备注"],
+  rows: [
+    ["2 代酷睿", "2011", "Sandy Bridge", "`AVX`（256-bit FP）", "`AES-NI` 自 Westmere（2010）起"],
+    ["3 代", "2012", "Ivy Bridge", "`F16C`、`RDRAND`", "最后一代无 FMA3"],
+    ["4 代", "2013", "Haswell", "`AVX2`、`FMA3`、`BMI1`/`BMI2`、`LZCNT`、`MOVBE`、`TSX`（后微码禁用）", "桌面 AVX2 起点"],
+    ["5 代", "2014", "Broadwell", "`RDSEED`、`ADX`、`PREFETCHW`", ""],
+    ["6 代", "2015", "Skylake", "`CLFLUSHOPT`、`MPX`（已废弃）、`SGX`（部分 SKU，后移除）", "7/8/9/10 代 14nm 改款基本沿用此集合"],
+    ["7–10 代", "2016–2020", "Kaby / Coffee / Comet Lake", "无重大新增", "Comet Lake 仍无 AVX-512"],
+    ["10 代移动", "2019", "Ice Lake", "`AVX-512`（F/CD/VL/BW/DQ）、`VNNI`、`VBMI`/`VBMI2`、`VPOPCNTDQ`、`BITALG`、`GFNI`、`VAES`、`VPCLMULQDQ`、`CLWB`", "客户端 AVX-512 真正可用的一代"],
+    ["11 代移动", "2020", "Tiger Lake", "`AVX512-VP2INTERSECT`、`AVX-VNNI`", "CET 在部分平台启用"],
+    ["11 代桌面", "2021", "Rocket Lake", "同 Tiger Lake 的 AVX-512 子集 + `AVX-VNNI`", "Nova Lake 之前最后一款带 AVX-512 的桌面酷睿"],
+    ["12 代", "2021", "Alder Lake", "`AVX-VNNI`；AVX-512 硬件存在但被整体禁用", "P+E 混核 → 平台 ISA 取交集"],
+    ["13 / 14 代", "2022–2023", "Raptor Lake / Refresh", "无新增", "继续无 AVX-512"],
+    ["Core Ultra 100", "2023–2024", "Meteor Lake", "`AVX-VNNI-INT8`、`AVX-NE-CONVERT`、`SHA512`、`SM3`、`SM4`", "无 AVX-512、无 AMX"],
+    ["Core Ultra 200S", "2024", "Arrow Lake", "`AVX-VNNI-INT16`、`AVX-IFMA`、`PREFETCHI`", "无 AVX-512、无 AMX"],
+    ["Core Ultra 200V", "2024", "Lunar Lake", "`AVX-VNNI`、`AVX-IFMA`、`SHA512`/`SM3`/`SM4`", "无 AVX-512"],
+    ["Core Ultra 300", "2026 Q1", "Panther Lake", "延续 AVX-VNNI / AVX-IFMA + SHA512/SM3/SM4（Cougar Cove P 核 + Darkmont E 核）", "仍无 AVX-512"],
+    ["Nova Lake（规划）", "2026 末–2027", "Coyote Cove + Arctic Wolf", "`AVX10.2` 框架下恢复 512-bit，P/E 核统一", "来自内核补丁与媒体口径，上市前以 Intel 文档为准"]
+  ]
+};
+
+const INTEL_SERVER = {
+  title: "服务器（Xeon Scalable / Xeon 6）",
+  note: "服务器线一直保留 AVX-512；E 核 Xeon（Sierra Forest / Clearwater Forest）是例外。",
+  cols: ["代际", "年份", "微架构", "新增 / 变化 ISA", "备注"],
+  rows: [
+    ["1 代至强可扩展", "2017", "Skylake-SP", "`AVX-512` F/CD/BW/DQ/VL、`CLWB`、`PREFETCHW`", "AVX-512 首次进服务器"],
+    ["2 代", "2019", "Cascade Lake", "`AVX512-VNNI`", "另有 AVX-512 低功耗 SKU"],
+    ["3 代", "2020", "Cooper Lake / Ice Lake-SP", "Cooper Lake：`AVX512-BF16`；Ice Lake-SP：`VBMI`/`VBMI2`、`VPOPCNTDQ`、`BITALG`、`GFNI`、`VAES`、`VPCLMULQDQ`、`TME`", "两套并行发布"],
+    ["4 代", "2023", "Sapphire Rapids", "`AMX`（BF16/INT8/TMUL）、`AVX512-FP16`、`TDX`、`CET`（IBT+SHSTK）、`LAM`、`CLDEMOTE`、`MOVDIR64B`/`ENQCMD`、`WAITPKG`、`AVX-VNNI`", "ISA 大升级的一代"],
+    ["5 代", "2023", "Emerald Rapids", "与 SPR 同一 ISA 族", "制程/核数改进为主"],
+    ["至强 6（P 核）", "2024–2025", "Granite Rapids", "延续 AVX-512 + AMX，命名向 `AVX10` 收敛", "面向计算密集与 AI"],
+    ["至强 6（E 核）", "2024", "Sierra Forest", "`AVX2` + `AVX-VNNI`，无 AVX-512", "E 核路线"],
+    ["至强 6+（E 核）", "2026", "Clearwater Forest", "E 核（Darkmont），Intel 18A，最高 288 核", "仍不在 AVX-512 路线内"],
+    ["Diamond Rapids（规划）", "2027", "Panther Cove-X", "`AVX10.2`（含 512-bit）、`APX`、增强 `AMX`（FP8/FP16/BF16）", "无 SMT，最高 256 P 核"]
+  ]
+};
+
+const INTEL_REVERSE = {
+  title: "反查：关键扩展首次支持的代际",
+  note: "按“第一个零售代际”归档；同一扩展在服务器/客户端首次时间可能不同。",
+  cols: ["扩展", "类别", "首次支持", "说明"],
+  rows: [
+    {cat:"加密", r:["`AES-NI`", "加密", "Westmere（2010，客户端）/ Gulftown", "对称加密硬件加速"]},
+    {cat:"向量", r:["`AVX`", "向量/浮点", "Sandy Bridge（2011）", "256-bit FP，整数仍是 128-bit"]},
+    {cat:"浮点", r:["`F16C` / `RDRAND`", "浮点 / 系统", "Ivy Bridge（2012）", "半精度转换 + 硬件随机数"]},
+    {cat:"向量", r:["`AVX2` / `FMA3` / `BMI1`/`BMI2`", "向量 / 位操作", "Haswell（2013）", "256-bit 整数向量，AVX2 的真正起点"]},
+    {cat:"向量", r:["`AVX-512`", "向量", "Skylake-SP 服务器（2017）/ Ice Lake 移动（2019）", "512-bit + 32 个 ZMM + 8 个 opmask"]},
+    {cat:"矩阵/AI", r:["`AVX512-VNNI`", "矩阵/AI", "Cascade Lake（2019）", "INT8 点积"]},
+    {cat:"矩阵/AI", r:["`AVX512-BF16`", "矩阵/AI", "Cooper Lake（2020）", "BF16 点积"]},
+    {cat:"矩阵/AI", r:["`AMX`", "矩阵/AI", "Sapphire Rapids（2023）", "TMUL 的 BF16/INT8 矩阵引擎"]},
+    {cat:"浮点", r:["`AVX512-FP16`", "浮点", "Sapphire Rapids（2023）", "FP16 向量运算"]},
+    {cat:"安全", r:["`CET`（`IBT`+`SHSTK`）", "安全", "Tiger Lake（客户端）/ Sapphire Rapids（服务器）", "间接分支追踪 + 影子栈"]},
+    {cat:"安全", r:["`TDX`", "安全", "Sapphire Rapids（2023）", "虚拟机内存加密与隔离"]},
+    {cat:"矩阵/AI", r:["`AVX-VNNI` / `AVX-IFMA`", "矩阵/AI", "Alder Lake / Arrow Lake", "VEX 编码的 AI 点积，客户端主力"]},
+    {cat:"加密", r:["`SHA512` / `SM3` / `SM4`", "加密", "Meteor Lake（2023）", "国密哈希/分组 + SHA-512 硬件"]},
+    {cat:"基础", r:["`APX` / `AVX10.2`", "基础 / 向量", "Diamond Rapids / Nova Lake（规划）", "通用寄存器 32→64、AVX-512 收敛"]}
+  ]
+};
+
+const ARM_ARCH = {
+  title: "Arm 架构版本 → 关键新增",
+  note: "一年一版、v8 与 v9 双轨并行。表中只列对 ISA 影响大的特性。",
+  cols: ["架构版本", "年份", "关键新增", "代表实现"],
+  rows: [
+    ["Armv8.0-A", "2011", "`AArch64`、`NEON`、可选 `Crypto`（AES/SHA1/SHA2/PMULL）、EL2/EL3、TrustZone", "Cortex-A53 / A57 / A72"],
+    ["Armv8.1-A", "2014", "`LSE` 原子、`VHE`（虚拟化宿主扩展）、PAN", "后续核普遍继承"],
+    ["Armv8.2-A", "2016", "`FP16`、`DotProd`、`SVE`（可选）、`RAS`", "Cortex-A55 / A75 / A76、Neoverse N1"],
+    ["Armv8.3-A", "2016", "`PAC` 指针认证、`LDAPR`、嵌套虚拟化", "Apple A12 起、Cortex-A76 衍生"],
+    ["Armv8.4-A", "2017", "`Secure EL2`、`TLBI` 范围失效、`MPAM`", "部分基础设施核"],
+    ["Armv8.5–8.7", "2018–2021", "8.5：`BTI`、`MTE`；8.6：`I8MM`、`BF16`；8.7：`WFxT`、`LS64`", "Apple M1、AmpereOne、Oryon"],
+    ["Armv8.8 / 8.9-A", "2022–2023", "8.8：`MOPS`（批量拷贝/置位）；8.9：与 v9.4 同代特性", "v9 的并行分支"],
+    ["Armv9.0-A", "2021", "`SVE2`、`TME`、Crypto 增强；基线抬到 v8.5 特性集", "Cortex-X2 / A710 / A510、Neoverse N2 / V2"],
+    ["Armv9.2-A", "2023", "`SME`、`RME`（机密计算）", "Cortex-X4 / A720 / A520、Neoverse V3 / N3"],
+    ["Armv9.3-A", "2024–2025", "小幅增强；C1 系列在此版本上带 `SME2`", "Arm C1-Ultra / C1-Pro / C1-Nano"],
+    ["Armv9.4-A", "2024", "`GCS` 影子栈、`FP8`、`SME2` 体系完善", "2025–2026 高端 SoC"],
+    ["Armv9.5-A", "2025–2026", "最新公开版本，性能与安全增量（细节以 Arm 文档为准）", "新一代 CSS 平台"]
+  ]
+};
+
+const ARM_IP = {
+  title: "实现核 / 芯片 对照（移动 · 服务器 · 自研）",
+  note: "同一 SoC 里的不同核可能实现不同扩展；Apple / Qualcomm 是架构授权自研核，标“自研”。",
+  cols: ["核 / 芯片", "架构版本", "关键 ISA 能力", "落地产品 / 备注"],
+  rows: [
+    ["Cortex-A53 / A57", "v8.0", "`NEON`；`AES`/`SHA` 可选", "树莓派 3/4、早期 Arm 服务器"],
+    ["Cortex-A55 / A76", "v8.2", "`DotProd`、`FP16`；A76 带 `LSE`", "2018–2020 主流中端 / 旗舰"],
+    ["Cortex-A78 / X1", "v8.2", "同族，无 `SVE`", "2020–2021 旗舰（骁龙 888、Exynos 2100）"],
+    ["Cortex-X2 / A710 / A510", "v9.0", "`SVE2`（可选，按核实现）", "骁龙 8 Gen 1、天玑 9000"],
+    ["Cortex-X4 / A720 / A520", "v9.2", "`SVE2`、`MTE`（A720 官方规格明示）", "骁龙 8 Gen 3、天玑 9300"],
+    ["Cortex-X925 / A725 / A520", "v9.2", "`SVE2`；`SME` 视实现", "天玑 9400"],
+    ["Arm C1-Ultra / C1-Pro / C1-Nano", "v9.3", "`SVE2` + `SME2`", "2025 Lumex CSS，天玑 9500 首发"],
+    ["Neoverse N1", "v8.2", "`DotProd`，无 `SVE`", "AWS Graviton 2、Ampere Altra"],
+    ["Neoverse V1", "v8.4", "`SVE` 256-bit", "AWS Graviton 3"],
+    ["Neoverse N2", "v9.0", "`SVE2` 128-bit", "Microsoft Cobalt 100"],
+    ["Neoverse V2", "v9.0", "`SVE2`、`BF16`/`I8MM`", "AWS Graviton 4、NVIDIA Grace"],
+    ["Neoverse N3 / V3", "v9.2", "`SME` 可选、`RME`", "2024–2025 基础设施 SoC"],
+    ["Apple M1 / M2 / M3", "v8.5-A 自研", "`PAC`/`BTI`，无 `SVE`；私有矩阵单元（非 `SME`）", "标量 ISA 对齐 v8.5 子集"],
+    ["Apple M4", "v8.5-A 自研", "加入 `SME`（4×4 矩阵）", "2024 iPad Pro / Mac"],
+    ["Qualcomm Oryon（X Elite）", "v8.7 子集（自研）", "无 `SVE`/`SME`", "2024 Windows on Arm"],
+    ["骁龙 8 Elite Gen 5（第 3 代 Oryon）", "v9 系列（自研）", "引入 `SME`", "2025 旗舰移动平台"],
+    ["天玑 9500", "C1 系列", "`SME2`", "2025 首发 Arm C1"],
+    ["AmpereOne", "v8.6+", "`I8MM`、`BF16`，无 `SVE`", "自研核，云原生"],
+    ["AWS Graviton 4 / NVIDIA Grace", "v9.0（Neoverse V2）", "`SVE2` + `BF16`", "云与 AI 服务器"]
+  ]
+};
+
+const RV_EXT = {
+  title: "RISC-V 扩展（按类别）",
+  note: "状态以 RISC-V 已批准规范为准；Profile 一列指在 RVA23U64 中的角色。",
+  cols: ["扩展", "类别", "作用", "版本 / 状态 · RVA23U64 中的角色"],
+  rows: [
+    {cat:"基础", r:["`RV32I` / `RV64I`", "基础", "32/64 位整数基础指令", "2.1 已批准 · 必选基线"]},
+    {cat:"基础", r:["`M`", "整数", "乘除", "已批准 · 必选"]},
+    {cat:"基础", r:["`A`（`Zaamo` + `Zalrsc`）", "整数", "原子读改写与保留集", "已批准 · 必选"]},
+    {cat:"浮点", r:["`F` / `D` / `Q`", "浮点", "单 / 双 / 四精度浮点", "2.2 已批准 · `F`/`D` 必选"]},
+    {cat:"压缩", r:["`C`（`Zca` + `Zcd` + `Zcf`）", "压缩", "16 位压缩指令", "已批准 · 必选（`Zca`）"]},
+    {cat:"压缩", r:["`Zcb` / `Zcmp` / `Zcmt`", "压缩", "额外 16 位指令 / 压缩 push-pop / 跳表", "已批准 · `Zcb` 必选"]},
+    {cat:"整数/位操作", r:["`B` = `Zba` + `Zbb` + `Zbs`", "位操作", "地址计算 / 基本位操作 / 单位操作", "已批准 · 必选"]},
+    {cat:"向量", r:["`V`（`Zve32x`/`Zve64x`/`Zvl*`）", "向量", "可变长向量 1.0", "1.0 已批准 · 必选（RVA22 中为可选）"]},
+    {cat:"向量", r:["`Zvfh` / `Zvfhmin`", "向量/浮点", "向量半精度", "已批准 · `Zvfhmin` 必选"]},
+    {cat:"矩阵/AI", r:["`Zfbfmin` / `Zvfbfmin` / `Zvfbfwma`", "矩阵/AI", "BF16 转换、向量 BF16 乘加", "已批准 · 扩展选项"]},
+    {cat:"浮点", r:["`Zfh` / `Zfhmin`", "浮点", "标量半精度", "已批准 · `Zfhmin` 必选"]},
+    {cat:"浮点", r:["`Zfa`", "浮点", "额外标量浮点（如 fli、fmin/fmax 增强）", "已批准 · 必选"]},
+    {cat:"虚拟化", r:["`H`", "虚拟化", "两阶段地址转换、虚拟中断", "已批准 · RVA23S64 选项"]},
+    {cat:"虚拟化", r:["`AIA`（`Smaia` / `Ssaia`）", "中断", "高级中断架构", "已批准 · 基础设施常配"]},
+    {cat:"系统/缓存", r:["`Zicbom` / `Zicboz` / `Zicbop`", "缓存", "缓存块管理 / 清零 / 预取", "已批准 · 必选"]},
+    {cat:"系统/缓存", r:["`Zicond`", "整数/系统", "条件零化 `czero.eqz` / `czero.nez`", "已批准 · 必选"]},
+    {cat:"系统/缓存", r:["`Zawrs`", "系统", "等待保留集（低功耗自旋）", "已批准 · 必选"]},
+    {cat:"系统/缓存", r:["`Zimop` / `Zcmop`", "系统", "可被实现忽略的“maybe”操作（为未来扩展留编码）", "已批准 · 必选"]},
+    {cat:"系统/缓存", r:["`Zihintpause` / `Zihintntl`", "系统", "停顿提示 / 非临时局部性提示", "已批准 · `Zihintntl` 必选"]},
+    {cat:"安全", r:["`Zicfilp` / `Zicfiss`", "安全", "landing pad / 影子栈（CFI）", "已批准（2024–2025）· 扩展选项"]},
+    {cat:"安全", r:["`Supm`", "安全", "指针掩码（PMLEN=0/7 可选）", "profile 定义 · 必选"]},
+    {cat:"安全", r:["`Smepmp` / `Smstateen`", "安全", "PMP 权限增强 / 状态使能", "已批准 · 系统实现相关"]},
+    {cat:"整数/位操作", r:["`Zacas` / `Zabha`", "原子", "比较交换 `amocas` / 字节与半字 AMO", "已批准 · 开发选项（计划转必选）"]},
+    {cat:"加密", r:["`Zkn` / `Zks` / `Zkr` / `Zkt`", "加密", "标量 NIST / 商密 / 随机源 / 恒定时间", "已批准 · 仅 `Zkt` 必选，标量 crypto 降为扩展项"]},
+    {cat:"加密", r:["`Zvk*`（`Zvkned`/`Zvknhb`/`Zvbb`/`Zvbc`/`Zvkg`/`Zvksed`/`Zvksh`）", "加密", "向量 AES / SHA / GCM / SM4 / SM3", "已批准 · `Zvbb` 必选；`Zvkng`/`Zvksg` 可选"]},
+    {cat:"系统/缓存", r:["`Sv39` / `Sv48` / `Sv57`", "虚拟内存", "页表层级", "已批准 · RVA23S64 要求 `Sv39`+"]},
+    {cat:"系统/缓存", r:["`Svpbmt` / `Svnapot` / `Svinval` / `Sstc`", "虚拟内存 / 系统", "页属性 / 大页 / 失效优化 / S 模式定时器", "已批准 · 普遍实现"]},
+    {cat:"基础", r:["`Zifencei` / `Zicsr` / `Zicntr` / `Zihpm`", "系统", "指令栅栏 / CSR / 计数器 / 性能计数器", "已批准 · 基础配套"]}
+  ]
+};
+
+const RV_CORE = {
+  title: "RISC-V 实现：核 与 芯片",
+  note: "最关键的区分是向量版本：`RVV 0.7.1`（旧草案）与 `RVV 1.0` 不兼容。Profile 以厂商公开口径为准。",
+  cols: ["核 / 芯片", "厂商", "基础 / Profile", "向量", "备注"],
+  rows: [
+    ["玄铁 C910", "平头哥 / 达摩院", "RV64GC", "`RVV 0.7.1`", "旧向量规范，跑不了 1.0 代码"],
+    ["玄铁 C920", "达摩院", "RV64GC", "`RVV 0.7.1`", "被 SG2042（64 核）采用"],
+    ["玄铁 C930", "达摩院", "`RVA23`", "`RVV 1.0`（256-bit）+ Vector Crypto", "Zacas / Zama16b / CFI / CoVE，2025 交付"],
+    ["玄铁 C908", "达摩院", "RVA22", "`RVV 1.0`（可选）", "中端能效核，形态按配置变化"],
+    ["SiFive U74", "SiFive", "RV64GC", "无", "StarFive JH7110（VisionFive 2）"],
+    ["SiFive P550", "SiFive", "RVA22", "典型配置无（可选）", "能效优先的应用核"],
+    ["SiFive P670", "SiFive", "RVA22", "`RVV 1.0`", "2023 发布的性能核"],
+    ["SiFive P870 / P870-D", "SiFive", "`RVA23`", "`RVV 1.0`（2×128-bit）", "数据中心，对标 Neoverse N2"],
+    ["SpacemiT X60 / K1", "进迭时空", "RV64GCB", "`RVV 1.0`（256-bit）", "Banana Pi BPI-F3、RISC-V 笔记本"],
+    ["SpacemiT K3", "进迭时空", "`RVA23`", "`RVV 1.0`", "2026 量产，openEuler 已适配"],
+    ["TH1520", "平头哥", "RV64GC（C910）", "`RVV 0.7.1`", "Lichee Pi 4A"],
+    ["StarFive JH7110", "赛昉", "RV64GC（U74）", "无", "VisionFive 2、Milk-V Mars"],
+    ["Kendryte K210", "嘉楠", "RV64GC", "无", "早期边缘 AI"],
+    ["ESP32-C3 / C6", "乐鑫", "RV32IMC", "无", "C6 带 `Zcb` 等压缩扩展"],
+    ["ESP32-P4", "乐鑫", "RV32IMAFC + `Zc*`", "无", "MCU 级应用处理器"],
+    ["Tenstorrent Ascalon", "Tenstorrent", "`RVA23`", "`RVV 1.0`", "2024 发布的高性能核"],
+    ["Ventana Veyron V2", "Ventana", "`RVA23`", "`RVV 1.0`", "服务器级，可定制"],
+    ["Akeana 1000 系列", "Akeana", "`RVA23`", "`RVV 1.0`", "2024 发布，多档核心 IP"],
+    ["香山（昆明湖）", "中科院计算所", "RV64GCB", "`RVV 1.0`（昆明湖）", "开源高性能乱序核"]
+  ]
+};
+
+/* ---------- render ---------- */
+const f = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+  .replace(/`([^`]+)`/g, (_,x)=>`<code>${x}</code>`);
+const plain = s => String(s).replace(/`/g,"");
+
+function build(spec, opts={}){
+  const {cols, rows} = spec;
+  const hasCat = rows.length && typeof rows[0] === "object" && !Array.isArray(rows[0]);
+  const el = document.createElement("div");
+  el.className = "tblock" + (hasCat ? " cat-table" : "");
+  el.innerHTML =
+    `<div class="thead"><b>${spec.title}</b>${spec.note?`<span>${spec.note}</span>`:""}</div>
+     <div class="twrap${opts.scroll?" scrolly":""}">
+       <table>
+         <thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead>
+         <tbody></tbody>
+       </table>
+     </div>
+     <div class="empty-note">当前筛选条件下该表无匹配行。</div>`;
+  const tb = el.querySelector("tbody");
+  rows.forEach((row,i)=>{
+    const cat = hasCat ? row.cat : "";
+    const cells = hasCat ? row.r : row;
+    const tr = document.createElement("tr");
+    tr.dataset.cat = cat;
+    tr.dataset.search = plain(cells.join(" ")).toLowerCase() + " " + plain(cols.join(" ")).toLowerCase();
+    // first cell bold; detect vendor column content for matrix table
+    tr.innerHTML = cells.map((c,ci)=>{
+      if(ci===0) return `<td class="k">${f(c)}</td>`;
+      return `<td>${f(c)}</td>`;
+    }).join("");
+    tb.appendChild(tr);
+  });
+  return el;
+}
+
+const mounts = [
+  ["t-matrix", MATRIX, {}],
+  ["t-intel-client", INTEL_CLIENT, {scroll:true}],
+  ["t-intel-server", INTEL_SERVER, {}],
+  ["t-intel-reverse", INTEL_REVERSE, {}],
+  ["t-arm-arch", ARM_ARCH, {}],
+  ["t-arm-ip", ARM_IP, {scroll:true}],
+  ["t-rv-ext", RV_EXT, {scroll:true}],
+  ["t-rv-core", RV_CORE, {}]
+];
+mounts.forEach(([id,spec,opts])=>{
+  document.getElementById(id).appendChild(build(spec,opts));
+});
+
+/* ---------- filter ---------- */
+const chipsBox = document.getElementById("chips");
+const q = document.getElementById("q");
+const clr = document.getElementById("clr");
+const stat = document.getElementById("stat");
+const blocks = [...document.querySelectorAll(".tblock")];
+let curCat = "";
+
+const cats = new Set();
+document.querySelectorAll(".cat-table tbody tr").forEach(tr=>{ if(tr.dataset.cat) cats.add(tr.dataset.cat); });
+const order = ["基础","整数/位操作","浮点","向量","矩阵/AI","加密","安全","虚拟化","系统/缓存","压缩","中断","调试"];
+[...cats].sort((a,b)=>order.indexOf(a)-order.indexOf(b)).forEach(c=>{
+  const b = document.createElement("span");
+  b.className = "chip"; b.textContent = c; b.dataset.cat = c;
+  b.onclick = ()=>{
+    if(curCat === c){ curCat = ""; } else { curCat = c; }
+    document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on", x.dataset.cat === curCat));
+    apply();
+  };
+  chipsBox.appendChild(b);
+});
+
+function apply(){
+  const qv = q.value.trim().toLowerCase();
+  clr.style.display = qv ? "block" : "none";
+  let shown = 0, total = 0;
+  blocks.forEach(blk=>{
+    const isCat = blk.classList.contains("cat-table");
+    if(curCat && !isCat){
+      blk.classList.add("dim");
+      return;
+    }
+    blk.classList.remove("dim");
+    let vis = 0;
+    blk.querySelectorAll("tbody tr").forEach(tr=>{
+      total++;
+      const okCat = !curCat || tr.dataset.cat === curCat;
+      const okQ = !qv || tr.dataset.search.includes(qv);
+      const ok = okCat && okQ;
+      tr.classList.toggle("hide", !ok);
+      if(ok){ vis++; shown++; }
+    });
+    blk.querySelector(".empty-note").style.display = (vis === 0) ? "block" : "none";
+  });
+  stat.textContent = qv || curCat ? `显示 ${shown} / ${total} 行` : `共 ${total} 行`;
+}
+q.addEventListener("input", apply);
+clr.addEventListener("click", ()=>{ q.value=""; apply(); q.focus(); });
+apply();
+
+/* ---------- nav highlight + copy ---------- */
+const links = [...document.querySelectorAll("nav a")];
+const secs = links.map(a=>document.querySelector(a.getAttribute("href")));
+const io = new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      const i = secs.indexOf(e.target);
+      links.forEach((a,j)=>a.classList.toggle("on", j===i));
+    }
+  });
+},{rootMargin:"-45% 0px -50% 0px"});
+secs.forEach(s=>s && io.observe(s));
+
+document.querySelectorAll(".copy").forEach(btn=>{
+  btn.addEventListener("click", async ()=>{
+    const txt = document.getElementById(btn.dataset.copy).innerText;
+    try{ await navigator.clipboard.writeText(txt); }
+    catch(e){
+      const ta = document.createElement("textarea");
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+    }
+    const old = btn.textContent;
+    btn.textContent = "已复制"; setTimeout(()=>btn.textContent = old, 1200);
+  });
+});
+
+/* smooth anchor offset */
+document.querySelectorAll("nav a").forEach(a=>{
+  a.addEventListener("click", e=>{
+    const t = document.querySelector(a.getAttribute("href"));
+    if(t){ e.preventDefault(); window.scrollTo({top: t.getBoundingClientRect().top + window.scrollY - 96, behavior:"smooth"}); history.replaceState(null,"",a.getAttribute("href")); }
+  });
+});
+</script>
+</body>
+</html>

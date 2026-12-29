@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>编译器世界一览 · CPU / GPU / 嵌入式 / 专用芯片 v1.4.0</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --ink:#14171c; --muted:#5d6675; --line:#e2e6ed;
+  --cpu:#0b57d0; --gpu:#4d7c0f;
+  --code-bg:#eef1f6; --code-ink:#1f2937;
+  --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:88px}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-size:14.5px; line-height:1.6;
+}
+code{
+  font-family:"Cascadia Mono","JetBrains Mono",Consolas,monospace;
+  font-size:.88em; background:var(--code-bg); color:var(--code-ink);
+  padding:1px 5px; border-radius:4px; white-space:nowrap;
+}
+.wrap{max-width:1240px; margin:0 auto; padding:0 20px 72px}
+
+/* header */
+header{
+  position:sticky; top:0; z-index:50; background:rgba(255,255,255,.94);
+  backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+}
+.hd{max-width:1240px; margin:0 auto; padding:10px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+.brand{display:flex; align-items:baseline; gap:10px; flex:1 1 320px; min-width:0}
+.brand h1{font-size:17px; margin:0; letter-spacing:.2px; white-space:nowrap}
+.ver{font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px; white-space:nowrap}
+.search{position:relative; flex:1 1 300px; max-width:460px}
+.search input{
+  width:100%; height:36px; padding:0 34px 0 12px; border:1px solid var(--line); border-radius:9px;
+  background:#fbfcfe; font-size:13.5px; color:var(--ink); outline:none;
+}
+.search input:focus{border-color:#9db7e8; box-shadow:0 0 0 3px rgba(11,87,208,.08)}
+.search .clr{
+  position:absolute; right:6px; top:6px; width:24px; height:24px; border:0; background:transparent;
+  color:var(--muted); cursor:pointer; font-size:15px; display:none; border-radius:6px;
+}
+.search .clr:hover{background:var(--code-bg)}
+.stat{font-size:12px; color:var(--muted); white-space:nowrap}
+
+/* nav */
+nav{display:flex; gap:6px; flex-wrap:wrap; padding:8px 20px 10px; max-width:1240px; margin:0 auto; border-top:1px solid var(--line)}
+nav a{
+  text-decoration:none; color:var(--muted); font-size:13px; padding:4px 11px; border-radius:999px;
+  border:1px solid transparent; white-space:nowrap;
+}
+nav a:hover{background:var(--code-bg); color:var(--ink)}
+nav a.on{background:#14171c; color:#fff}
+
+/* sections */
+section{margin-top:30px}
+h2{font-size:19px; margin:0 0 4px; display:flex; align-items:center; gap:10px}
+h2 .num{font-size:11px; font-weight:600; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:1px 7px; background:#fff}
+h2 .tag{font-size:11px; font-weight:600; border-radius:6px; padding:1px 8px; color:#fff}
+h2 .tag.cpu{background:var(--cpu)}
+h2 .tag.gpu{background:var(--gpu)}
+h2 .tag.emb{background:#7c3aed}
+h2 .tag.x{background:#0e7490}
+.sub{color:var(--muted); font-size:13px; margin:0 0 14px}
+.ssub{
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap;
+  font-size:15.5px; font-weight:600; margin:26px 0 6px; padding-top:16px;
+  border-top:1px dashed var(--line);
+}
+.ssub .tag{font-size:11px; font-weight:600; border-radius:6px; padding:1px 8px; color:#fff}
+.ssub .tag.cpu{background:var(--cpu)}
+.ssub .tag.gpu{background:var(--gpu)}
+.ssub .tag.emb{background:#7c3aed}
+.ssub .tag.x{background:#0e7490}
+
+/* overview cards */
+.cards{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 16px 14px; box-shadow:var(--shadow); border-top:3px solid var(--line)}
+.card.cpu{border-top-color:var(--cpu)}
+.card.gpu{border-top-color:var(--gpu)}
+.card.both{border-top-color:#8a93a3}
+.card h3{margin:0 0 2px; font-size:15px}
+.card .tagline{font-size:12px; color:var(--muted); margin-bottom:10px}
+.card ul{margin:0; padding-left:18px; font-size:13.2px}
+.card li{margin:3px 0}
+
+/* 八领域方框图 */
+.dom-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+.dom-box{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 14px 12px; box-shadow:var(--shadow); border-top:3px solid var(--line)}
+.dom-box.d-cpu{border-top-color:var(--cpu)}
+.dom-box.d-gpu{border-top-color:#b45309}
+.dom-box.d-emb{border-top-color:#7c3aed}
+.dom-box.d-asic{border-top-color:#64748b}
+.dom-box.d-npu{border-top-color:#c026d3}
+.dom-box.d-fpga{border-top-color:#15803d}
+.dom-box.d-wasm{border-top-color:#4f46e5}
+.dom-box.d-q{border-top-color:#be123c}
+.dom-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.dom-head h3{margin:0; font-size:14.5px}
+.dom-role{font-size:10.5px; font-weight:600; color:#fff; border-radius:6px; padding:1px 7px}
+.d-cpu .dom-role{background:var(--cpu)}
+.d-gpu .dom-role{background:#b45309}
+.d-emb .dom-role{background:#7c3aed}
+.d-asic .dom-role{background:#64748b}
+.d-npu .dom-role{background:#c026d3}
+.d-fpga .dom-role{background:#15803d}
+.d-wasm .dom-role{background:#4f46e5}
+.d-q .dom-role{background:#be123c}
+.dom-oneline{font-size:11.5px; color:var(--muted); margin:3px 0 0}
+.mflow{display:flex; flex-direction:column; gap:5px; margin-top:10px}
+.mnode{
+  background:#fbfcfe; border:1px solid #d8dfe9; border-radius:8px;
+  padding:5px 9px; font-size:12.2px; line-height:1.45; text-align:center;
+}
+.mnode b{font-size:12.6px}
+.mnode.hl{background:#eef4fc; border-color:#a9c6ec}
+.mnode.hot{background:#fdf3e7; border-color:#e3b47c}
+.mnode.split{display:flex; gap:5px; padding:0; background:transparent; border:0}
+.mnode.split>span{
+  flex:1; background:#fbfcfe; border:1px dashed #c3ccda; border-radius:8px;
+  padding:4px 7px; font-size:11.6px; line-height:1.4;
+}
+.marr{text-align:center; color:#8a93a3; font-size:11px; line-height:1}
+.marr::after{content:"↓"}
+.marr.h::after{content:"→"}
+.mnote{
+  margin-top:9px; font-size:11.4px; color:var(--muted);
+  background:var(--code-bg); border:1px dashed #d5dbe5; border-radius:8px; padding:6px 9px;
+}
+@media(max-width:1000px){.dom-grid{grid-template-columns:1fr}}
+
+/* 生态图 */
+.eco{margin-top:4px}
+.eco-row{display:flex; gap:10px; align-items:stretch}
+.eco-col{flex:1; border-radius:14px; padding:10px; border:1px solid var(--line); background:var(--card)}
+.eco-col.pool{border:1.5px solid #7fa8d9; background:#f2f7fd}
+.eco-col.fork{border-style:dashed; background:#fbfcfe}
+.eco-col.self{border:1.5px solid #e5b26a; background:#fdf8f0}
+.eco-col h3{margin:2px 4px 8px; font-size:13.5px}
+.eco-col .hint{font-size:11.5px; color:var(--muted); font-weight:400}
+.eco-box{background:#fff; border:1px solid #d8dfe9; border-radius:10px; padding:7px 10px; font-size:12.4px; margin-bottom:6px; line-height:1.5}
+.eco-box b{display:block; font-size:12.8px}
+.eco-box:last-child{margin-bottom:0}
+.eco-self .eco-box{border-color:#ecd9bb; background:#fffdf8}
+.eco-group{font-size:11px; font-weight:700; color:#a3661c; margin:8px 4px 5px; letter-spacing:.05em}
+.eco-link{align-self:center; flex:0 0 auto; font-size:11px; color:#9aa6b6; font-weight:700; text-align:center; line-height:1.3}
+.eco-link.ll{color:#7fa8d9}
+.eco-down{text-align:center; font-size:16px; color:#9aa6b6; font-weight:700; margin:6px 0; line-height:1}
+.eco-bus{background:#14171c; color:#fff; border-radius:12px; text-align:center; padding:10px 14px; font-size:13.5px; font-weight:600}
+.eco-bus span{font-weight:400; font-size:11.5px; color:#b9c2cf; display:block; margin-top:2px}
+.eco-isa{display:flex; gap:10px; margin-top:0}
+.eco-isa .isa{flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:9px 12px; text-align:center; font-size:13px; font-weight:700}
+.eco-isa .isa span{display:block; font-size:11.2px; font-weight:400; color:var(--muted); margin-top:2px}
+.eco-side{display:flex; gap:10px; margin-top:12px}
+.eco-side .side{flex:1; border:1px dashed #c9d1dd; background:#fbfcfd; border-radius:12px; padding:9px 13px; font-size:12.4px; color:var(--muted); line-height:1.55}
+.eco-side .side b{color:var(--ink)}
+.flow-note{margin-top:12px; font-size:12.5px; color:var(--muted); background:var(--card); border:1px dashed #d5dbe5; border-radius:10px; padding:9px 13px}
+
+/* tables */
+.tblock{background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); margin:0 0 16px; overflow:hidden}
+.tblock .thead{display:flex; align-items:baseline; gap:10px; padding:12px 16px 8px; flex-wrap:wrap}
+.tblock .thead b{font-size:13.5px}
+.tblock .thead span{font-size:12px; color:var(--muted)}
+.twrap{overflow:auto}
+table{border-collapse:collapse; width:100%; font-size:13.2px; min-width:860px}
+thead th{
+  position:sticky; top:0; background:#f8f9fb; z-index:2; text-align:left; font-weight:600;
+  color:#39414f; padding:9px 14px; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  white-space:nowrap; font-size:12.5px;
+}
+tbody td{padding:9px 14px; border-bottom:1px solid #eef1f5; vertical-align:top}
+tbody td:last-child{color:#39414f; font-size:12.7px; line-height:1.55}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafbfd}
+tbody tr.hide{display:none}
+td.k{white-space:nowrap; font-weight:600; color:#1d2430}
+.empty-note{display:none; padding:10px 16px 14px; font-size:12.5px; color:var(--muted)}
+
+/* 落地关卡 */
+.flow{display:flex; gap:10px; align-items:stretch}
+.flowh3{font-size:13.5px; margin:14px 0 8px; display:flex; align-items:center; gap:8px}
+.flowh3 .tag{font-size:11px; font-weight:600; border-radius:6px; padding:1px 8px; color:#fff}
+.flowh3 .tag.cpu{background:var(--cpu)}
+.flowh3 .tag.gpu{background:var(--gpu)}
+.gate{flex:1; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow)}
+.gate .gnum{font-size:11px; font-weight:600; color:#fff; background:#14171c; display:inline-block; padding:2px 9px; border-radius:999px; margin-bottom:8px}
+.gate h3{margin:0 0 6px; font-size:14.5px}
+.gate .gdo{margin:0 0 4px; font-size:12.8px; color:var(--muted)}
+.gsig,.gfail{font-size:12.6px; border-radius:9px; padding:8px 11px; margin-top:8px; line-height:1.55}
+.gsig{background:#eef7ee; border:1px solid #cfe6cf; color:#1e5c2e}
+.gfail{background:#fdf1ef; border:1px solid #f2cdc7; color:#8a2b1e}
+.gsig b,.gfail b{display:block; font-size:11.5px; margin-bottom:2px; opacity:.75}
+.arrow{align-self:center; font-size:20px; color:#9aa6b6; font-weight:700; flex:0 0 auto}
+@media(max-width:1100px){
+  .flow{flex-direction:column}
+  .arrow{transform:rotate(90deg); text-align:center}
+}
+
+footer{margin-top:34px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:14px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap}
+
+@media(max-width:900px){
+  .cards{grid-template-columns:1fr}
+  .eco-row{flex-direction:column}
+  .eco-link{display:none}
+  .eco-isa{flex-direction:column}
+  .eco-side{flex-direction:column}
+  .hd{padding:8px 14px}
+  nav{padding:8px 14px 10px}
+  .wrap{padding:0 14px 56px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd">
+    <div class="brand">
+      <h1>编译器世界一览：CPU · GPU · 嵌入式 · 专用芯片</h1>
+      <span class="ver">v1.4.0 · 2026-12</span>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="搜索：Triton / ptxas / hipcc / fatbin / Go gc / NVPTX …" autocomplete="off">
+      <button class="clr" id="clr" title="清空">×</button>
+    </div>
+    <div class="stat" id="stat">共 0 项</div>
+  </div>
+  <nav>
+    <a href="#domains" class="on">八领域全景</a>
+    <a href="#cpu">CPU 与 GPU</a>
+    <a href="#embedded">嵌入式与更远的世界</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+<section id="domains">
+  <h2><span class="num">01</span>八个领域全景：每个生态一张方框图 <span class="tag x">总图</span></h2>
+  <p class="sub">八个方框 = 八个领域；框内小图是该领域编译器生态的最小拓扑。前三框（CPU / GPU / 嵌入式）出 CPU 机器码，第四框（ASIC）也出但隐形，后四框换了目标——模型图 / 电路 / 字节码 / 物理拓扑。</p>
+
+  <div class="dom-grid">
+
+    <div class="dom-box d-cpu">
+      <div class="dom-head"><h3>① CPU（应用处理器）</h3><span class="dom-role">工具 · 透明</span></div>
+      <div class="dom-oneline">公共池是生态中心；自研后端是例外</div>
+      <div class="mflow">
+        <div class="mnode"><b>新 ISA 扩展</b>（Intel SDE / Arm 架构手册 / RISC-V 草案评审）</div>
+        <div class="marr"></div>
+        <div class="mnode hl"><b>公共池 GCC · LLVM · binutils</b> —— 平级评审，人人可用</div>
+        <div class="marr"></div>
+        <div class="mnode split"><span><b>厂商 fork</b><br>Apple Clang · AOCC · icx</span><span><b>自研后端</b><br>Go gc · MSVC · JIT 系</span></div>
+        <div class="marr"></div>
+        <div class="mnode"><b>机器码总线</b> → x86-64 · AArch64 · RISC-V</div>
+        <div class="mnote">三关：binutils 编码 → 编译器+ABI → 内核/glibc 现场。自研后端是 ISA 落地最慢一环。</div>
+      </div>
+    </div>
+
+    <div class="dom-box d-gpu">
+      <div class="dom-head"><h3>② GPU（NVIDIA / AMD / Intel）</h3><span class="dom-role">入口 · CUDA 即门槛</span></div>
+      <div class="dom-oneline">私有首发是常态；AMD/Intel 整条链就是 LLVM</div>
+      <div class="mflow">
+        <div class="mnode"><b>新指令</b>（如 NVFP4、TMA）</div>
+        <div class="marr"></div>
+        <div class="mnode hot"><b>nvcc + ptxas 私有首发</b> —— ptxas 是私有边界（SASS 不开放）</div>
+        <div class="marr"></div>
+        <div class="mnode split"><span><b>AMD</b> hipcc = LLVM 上游<br>gfx 目标直出</span><span><b>Intel</b> DPC++ = LLVM<br>SPIR-V / Xe</span><span><b>缝隙</b> Clang/GCC NVPTX<br>可直出 PTX</span></div>
+        <div class="marr"></div>
+        <div class="mnode hl"><b>跨厂 DSL</b>：Triton · MLIR —— 三家唯一公共入口</div>
+        <div class="mnote">四关：多一关框架/kernel 库（no kernel image）；二进制兼容按 CC 号 / gfx 目标逐代重编。</div>
+      </div>
+    </div>
+
+    <div class="dom-box d-emb">
+      <div class="dom-head"><h3>③ 嵌入式 MCU（STM32 / ESP32 / C51）</h3><span class="dom-role">下游消费者</span></div>
+      <div class="dom-oneline">公共池直接包圆；私有是例外（老架构 / DSP）</div>
+      <div class="mflow">
+        <div class="mnode"><b>C/C++ 裸机源码</b></div>
+        <div class="marr"></div>
+        <div class="mnode split"><span><b>A 上游直用</b><br>arm-none-eabi-gcc<br>avr-gcc · RISC-V</span><span><b>B 厂商 fork</b><br>xtensa-esp-elf-gcc<br>XC32 · tiarmclang</span><span><b>C 完全私有</b><br>Keil C51 · IAR<br>cl2000 · SDCC 补位</span></div>
+        <div class="marr"></div>
+        <div class="mnode"><b>裸机固件</b> + startup + newlib/picolibc</div>
+        <div class="mnote">三关变两关：无 OS/glibc、无运行时探测（-mcpu 编译期定死）；优化优先级体积&gt;功耗&gt;速度。</div>
+      </div>
+    </div>
+
+    <div class="dom-box d-asic">
+      <div class="dom-head"><h3>④ 专用 ASIC（硬盘 / SSD 主控等）</h3><span class="dom-role">隐形</span></div>
+      <div class="dom-oneline">标准工具链 + NDA，不构成生态</div>
+      <div class="mflow">
+        <div class="mnode"><b>固件 C/C++（内部仓库）</b></div>
+        <div class="marr h"></div>
+        <div class="mnode split"><span><b>标准链</b><br>arm-none-eabi-gcc<br>（Cortex-R/M 核）</span><span><b>NDA 链</b><br>厂商内部工具链<br>（RISC-V 小核 / 私有 DSP）</span></div>
+        <div class="marr"></div>
+        <div class="mnode hot"><b>固件烧入 ROM / eMMC</b> —— 不对外暴露 SDK</div>
+        <div class="mnote">对工具链生态"隐形"：架构不公开文档、不走公共池、无社区版本——你摸不到它的编译器。</div>
+      </div>
+    </div>
+
+    <div class="dom-box d-npu">
+      <div class="dom-head"><h3>⑤ NPU / AI 加速器（TPU / 昇腾 / Groq）</h3><span class="dom-role">产品本体 · SDK 即芯片</span></div>
+      <div class="dom-oneline">离开编译器芯片不可用；编译对象是模型图</div>
+      <div class="mflow">
+        <div class="mnode"><b>模型图</b>（TensorFlow / PyTorch / 自研 DSL）</div>
+        <div class="marr"></div>
+        <div class="mnode hl"><b>图级编译器</b>：XLA（TPU 唯一入口）· CANN+Ascend C · tt-metal（开源）</div>
+        <div class="marr"></div>
+        <div class="mnode hot"><b>私有 ISA + 片上调度</b> —— 硬件规格几乎不公开</div>
+        <div class="mnote">最极端的 Groq：指令时序在编译期排死，运行时没有调度器——编译器输出的是"整段时间的执行计划"。</div>
+      </div>
+    </div>
+
+    <div class="dom-box d-fpga">
+      <div class="dom-head"><h3>⑥ FPGA / EDA（Vivado / Quartus）</h3><span class="dom-role">综合器 · 学科切换</span></div>
+      <div class="dom-oneline">目标不是指令，是电路；编译以小时计</div>
+      <div class="mflow">
+        <div class="mnode"><b>C++ / Verilog / VHDL</b></div>
+        <div class="marr h"></div>
+        <div class="mnode split"><span><b>HLS</b><br>C++ → RTL</span><span><b>综合</b><br>→ LUT 网表</span><span><b>布局布线</b><br>→ 比特流</span></div>
+        <div class="marr"></div>
+        <div class="mnode hot"><b>比特流 = 数字电路本身</b> —— 没有"指令集"概念</div>
+        <div class="mnote">编译小时级（有增量编译 / IP 缓存）；开源侧 Yosys 是唯一"公共池"；商业栈全私有。</div>
+      </div>
+    </div>
+
+    <div class="dom-box d-wasm">
+      <div class="dom-head"><h3>⑦ WebAssembly</h3><span class="dom-role">虚拟 ISA · 全球统一</span></div>
+      <div class="dom-oneline">唯一硬件无关的统一编译目标</div>
+      <div class="mflow">
+        <div class="mnode"><b>各语言源码</b>（C/C++/Rust/Go…）</div>
+        <div class="marr"></div>
+        <div class="mnode hl"><b>LLVM wasm 后端 / Emscripten</b> —— 在公共池上游</div>
+        <div class="marr"></div>
+        <div class="mnode"><b>.wasm 字节码</b>（标准公开）</div>
+        <div class="marr"></div>
+        <div class="mnode"><b>浏览器 / 运行时 JIT</b> → 本机 ISA（x86 / Arm / RISC-V…）</div>
+        <div class="mnote">CPU 世界"字节码 ≠ 后端"的镜像：这次字节码自己成了标准；四类硬件的代码理论都汇到这层。</div>
+      </div>
+    </div>
+
+    <div class="dom-box d-q">
+      <div class="dom-head"><h3>⑧ 量子计算机（Qiskit / Cirq / Q#）</h3><span class="dom-role">编译到物理</span></div>
+      <div class="dom-oneline">无常驻 ISA；程序不存储、执行即湮灭</div>
+      <div class="mflow">
+        <div class="mnode"><b>量子电路</b>（逻辑层）</div>
+        <div class="marr"></div>
+        <div class="mnode hl"><b>transpiler</b>：门分解 + 拓扑适配 + 优化</div>
+        <div class="marr"></div>
+        <div class="mnode hot"><b>适配具体比特耦合图的电路</b> —— "后端"就是那台物理机</div>
+        <div class="marr"></div>
+        <div class="mnode"><b>执行</b> → 测量结果（电路即弃）</div>
+        <div class="mnote">每台机器拓扑不同 = 每台机器一个"后端"；编译目标从 ISA 变成物理耦合图。</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="mnote" style="margin-top:12px"><b>读图口诀</b>：看每框最上面那个输入框——CPU/GPU/嵌入式吃的是<b>源码</b>，ASIC 吃的是<b>内部固件源码</b>，NPU 吃<b>模型图</b>，FPGA 吃<b>电路描述</b>，WASM 输出<b>字节码</b>而非机器码，量子输出<b>物理电路</b>且不留存。输入物的不同，就是"编译器被重新定义"的具体含义。</div>
+</section>
+
+<section id="cpu">
+  <h2><span class="num">02</span>CPU 与 GPU 编译器世界</h2>
+  <p class="sub">出机器码的两个主力世界。CPU 是公共池型——图上蓝色池子是新 ISA 最先出现的地方；GPU 是私有主线型——nvcc/ptxas 独家首发，公共池只剩 LLVM 底座加一层跨厂 DSL。</p>
+  <div class="ssub">CPU <span class="tag cpu">公共池型 · 工具透明</span></div>
+  <p class="sub">读法：蓝色公共池是新 ISA 最先出现的地方；虚线厂商 fork 只是在公共池上调优；橙色自研后端每家要单独重写 ISA 支持。所有线汇入一条机器码生成总线，再分发给三条 ISA。</p>
+  <div class="eco">
+    <div class="eco-row">
+      <div class="eco-col pool">
+        <h3>公共池（开源社区）<span class="hint">新 ISA 落地第一站</span></h3>
+        <div class="eco-box"><b>GCC</b>Linux 发行版默认 C/C++ 编译器；RISC-V 早期全靠它。</div>
+        <div class="eco-box"><b>LLVM（Clang）+ binutils</b>事实上的主流；binutils 是同一池里的汇编 / 反汇编工具（三关第一关）。</div>
+      </div>
+      <div class="eco-link ll">fork<br>自 LLVM</div>
+      <div class="eco-col fork">
+        <h3>厂商 fork<span class="hint">前后端都来自 LLVM，只加自家调优</span></h3>
+        <div class="eco-box"><b>Apple Clang · AOCC（AMD）· icx/ifx（Intel）</b>macOS 默认链 / Zen 调优 / oneAPI（旧 icc 已退役）。</div>
+        <div class="eco-box"><b>NVHPC · Armclang · IAR / Keil / Green Hills</b>CUDA 生态 / 安全合规 / 航空汽车认证（EDG 前端或付费证书）。</div>
+      </div>
+      <div class="eco-link">独立<br>后端</div>
+      <div class="eco-col self eco-self">
+        <h3>自研后端<span class="hint">不依赖 LLVM，ISA 支持要单独重写</span></h3>
+        <div class="eco-group">AOT（编译期出机器码）</div>
+        <div class="eco-box"><b>Go gc · MSVC · GHC NCG · FPC/Delphi · CompCert</b>Go 覆盖最广（x86/Arm64/RISC-V/LoongArch…）；CompCert 形式化验证。</div>
+        <div class="eco-group">JIT（运行期出机器码）</div>
+        <div class="eco-box"><b>HotSpot C2/Graal · .NET RyuJIT/Mono · V8 · JavaScriptCore · SpiderMonkey · LuaJIT · PyPy · HHVM · Dart VM · PHP JIT</b>自研 JIT 是跟进最慢的一环。</div>
+      </div>
+    </div>
+    <div class="eco-down">↓</div>
+    <div class="eco-bus">机器码生成总线 —— 每个后端都直接面对全部主流 ISA<span>总线表达拓扑关系，不等于全覆盖：LuaJIT 无 RISC-V；JSC 无 RISC-V；Go 覆盖最广</span></div>
+    <div class="eco-down">↓</div>
+    <div class="eco-isa">
+      <div class="isa">x86-64<span>含 32-bit 遗留</span></div>
+      <div class="isa">AArch64<span>含 32-bit 遗留</span></div>
+      <div class="isa">RISC-V<span>RV32 / RV64</span></div>
+    </div>
+    <div class="eco-side">
+      <div class="side"><b>不接总线 · 特殊通道：</b>Cray CCE（HPC 向量化专用）；EDG 前端（nvcc、老 icc 共用的商业 C/C++ 前端授权）——不参与公共池协作。</div>
+      <div class="side"><b>不接总线 · 自研字节码 ≠ ISA 后端：</b>Erlang BEAM、Solidity EVM 编译到自研 VM 字节码，不出 CPU 机器码，与上图不是一层东西。</div>
+    </div>
+    <div class="flow-note"><b>伪自研别算错</b>：rustc / Swift / Julia 本体是自己的，后端就是 LLVM——新 ISA 自动继承；Nim 编成 C 再走 GCC/Clang；Zig 是 LLVM + 自研混合。<b>三家联动节奏</b>：x86 靠 SDE 模拟器早于硅片开工；Arm 随架构版本同步进 LLVM；RISC-V 在扩展设计阶段就让编译器参与（ABI 先行）。</div>
+  </div>
+  <div class="ssub">GPU <span class="tag gpu">私有主线型 · 入口</span></div>
+  <p class="sub">读法：左侧三条厂商主线，只有中间一条真正私有；虚线是兼容 / 转换层（把别家代码搬过来）；橙色是上层跨厂 DSL——GPU 世界唯一的“公共入口”。</p>
+  <div class="eco">
+    <div class="eco-row">
+      <div class="eco-col pool">
+        <h3>厂商主线（自研）<span class="hint">每家一套，ISA 支持只此一家</span></h3>
+        <div class="eco-box"><b>NVIDIA：nvcc → PTX → ptxas → SASS</b><span style="color:#8a2b1e">私有</span>。两段编译：PTX 是稳定虚拟 ISA（驱动可 JIT 兜底），SASS 是每代具体机器码（fatbin 逐架构存）。host 端借用 GCC/Clang/MSVC，设备端独家。</div>
+        <div class="eco-box"><b>AMD：hipcc / clang → gfx ISA</b><span style="color:#1e5c2e">开源</span>。就是 LLVM：AMD 员工是 AMDGPU 后端维护者，架构发布即进主线。</div>
+        <div class="eco-box"><b>Intel：DPC++/ICX + IGC</b><span style="color:#1e5c2e">开源</span>。oneAPI 基于 LLVM/SYCL；IGC 同一套编译器服务图形与计算。</div>
+      </div>
+      <div class="eco-link ll">接口<br>在 PTX</div>
+      <div class="eco-col fork">
+        <h3>兼容 / 转换层<span class="hint">把别家代码搬过来的桥</span></h3>
+        <div class="eco-box"><b>HIP + hipify</b>CUDA 源码 → HIP 源码，可同时编 NVIDIA / AMD。</div>
+        <div class="eco-box"><b>SYCLomatic（CUDA → SYCL）</b>Intel 官方迁移工具。</div>
+        <div class="eco-box"><b>图形栈 API</b>Vulkan / DX12 / Metal compute——AI 推理引擎的另一种入口。</div>
+      </div>
+      <div class="eco-link">编译到<br>各家</div>
+      <div class="eco-col self eco-self">
+        <h3>上层跨厂 DSL / ML 编译器<span class="hint">写一次，多家后端</span></h3>
+        <div class="eco-group">Python DSL</div>
+        <div class="eco-box"><b>Triton</b>PyTorch 2.x 默认 kernel 语言；后端覆盖 NVIDIA / AMD / Intel / CPU。</div>
+        <div class="eco-group">ML 编译器</div>
+        <div class="eco-box"><b>MLIR · XLA · IREE · TVM</b>框架侧中间表示与自动调优；新矩阵指令常从这里适配进来。</div>
+        <div class="eco-group">内核库</div>
+        <div class="eco-box"><b>CUTLASS · cuDNN · oneDNN · rocBLAS/MIOpen</b>多数用户实际消费的“指令集”在这层。</div>
+      </div>
+    </div>
+    <div class="eco-down">↓</div>
+    <div class="eco-bus">目标 ISA 层 —— 每条主线只面向自家硬件<span>PTX/SASS（NVIDIA）· gfx 目标（AMD）· SPIR-V → Xe ISA（Intel）；跨厂 DSL 靠各后端落地</span></div>
+    <div class="eco-down">↓</div>
+    <div class="eco-isa">
+      <div class="isa">NVIDIA<span>sm_75 → sm_90 → sm_100/103 → sm_110/120/121</span></div>
+      <div class="isa">AMD<span>gfx90a → gfx942 → gfx950（CDNA 线）</span></div>
+      <div class="isa">Intel<span>Xe → Xe2 → Xe3 / Xe3P</span></div>
+    </div>
+    <div class="eco-side">
+      <div class="side"><b>缝 1 · PTX 是开放文本格式：</b>编译器只要吐出 PTX，NVIDIA 驱动就负责 JIT。所以 Clang 上游有 NVPTX/CUDA 支持（<code>clang++ --cuda-gpu-arch=sm_120 x.cu</code>），GCC 也有 NVPTX 后端（<code>gcc -fopenmp -foffload=nvptx64-nvidia-cuda</code> 走 OpenMP offload）——但最后一步 SASS 仍要 NVIDIA 的 <code>ptxas</code>，这就是私有边界。</div>
+      <div class="side"><b>缝 2 · LLVM 的角色三家不同：</b>AMD/Intel——LLVM 是全部；NVIDIA——LLVM 只是 host 外壳 + Clang NVPTX 通道，新指令（如 NVFP4）先进 ptxas/CUTLASS，Clang/GCC 的 NVPTX 后端往往滞后一代。</div>
+    </div>
+    <div class="flow-note"><b>PTX 与 SASS 的兼容语义</b>（排查常客）：SASS 只对目标 CC 有效，跨代不兼容；PTX 可由新驱动 JIT 到新卡（向后兼容硬件），但老驱动读不了新 CUDA 生成的 PTX（向前不兼容）。fatbin = 多架构 SASS + PTX 兜底的打包格式，CUDA 13.0 起默认 Zstd 压缩。</div>
+  </div>
+  <div class="ssub">两个世界的本质差别</div>
+  <p class="sub">同一件事，CPU 侧和 GPU 侧的答案不同——迁移经验时最容易在这里翻车。</p>
+  <div class="tblock">
+    <div class="thead"><b>CPU vs GPU 编译器生态对照</b><span>按“新 ISA 怎么进软件”这条主线逐行比</span></div>
+    <div class="twrap">
+      <table>
+        <thead><tr><th>维度</th><th>CPU 世界</th><th>GPU 世界</th></tr></thead>
+        <tbody>
+          <tr><td class="k">新指令谁首发支持</td><td>GCC / LLVM 公共池（x86 发早期文档 + SDE；RISC-V 设计阶段就参与）</td><td>厂商私有编译器独家（nvcc/ptxas + CUTLASS），公共池事后跟进</td></tr>
+          <tr><td class="k">公共池的地位</td><td>生态中心：binutils + gcc + glibc 是发行版标配三件套</td><td>退化成 LLVM 底座（AMD/Intel 用）+ Triton/MLIR 上层入口</td></tr>
+          <tr><td class="k">LLVM 的角色</td><td>多个后端之一；Arm 员工直接维护 AArch64 后端</td><td>AMD/Intel 的全部；NVIDIA 只有 Clang NVPTX 外壳</td></tr>
+          <tr><td class="k">主流用户写什么</td><td>C/C++，编译器透明（<code>-march=native</code> 就够）</td><td>kernel 语言（CUDA C++ / HIP / SYCL / Triton），编译器是第一入口</td></tr>
+          <tr><td class="k">汇编器关卡</td><td>独立存在（binutils 的 <code>as</code> 是三关第一关）</td><td>合一（nvcc/hipcc 直接出目标 ISA，没有单独汇编器关卡）</td></tr>
+          <tr><td class="k">二进制兼容语义</td><td>编出来直接跑；老 OS 管老指令（OS 侧还要过 XCR0/HWCAP）</td><td>fatbin = 各代 SASS + PTX 兜底 JIT；SASS 跨代不兼容，PTX 跨代可 JIT</td></tr>
+          <tr><td class="k">多租户 / 运行时探测</td><td>glibc ifunc 运行时挑最优实现</td><td>kernel 库按 CC / gfx 目标预编归档，运行时无 ifunc 等价物</td></tr>
+          <tr><td class="k">排查锚点</td><td><code>CPUID</code> flags / <code>HWCAP</code> / <code>isa</code> + 三关口诀</td><td>CC 号 / gfx 目标 / <code>sycl-ls</code> + 四关口诀（多了框架 kernel 库关）</td></tr>
+        </tbody>
+      </table>
+      <div class="empty-note">当前搜索条件下无匹配行。</div>
+    </div>
+  </div>
+  <div class="ssub">落地关卡：三关 vs 四关</div>
+  <p class="sub">一段代码到机器码的完整路径。GPU 比 CPU 多一关（框架 kernel 库先行），少一关（汇编器与编译器合一）。</p>
+
+  <div class="flowh3"><span class="tag cpu">CPU</span>三关：binutils → 编译器 → 内核/glibc</div>
+  <div class="flow">
+    <div class="gate">
+      <span class="gnum">关卡 1</span>
+      <h3>binutils：认识编码</h3>
+      <p class="gdo">汇编器 / 反汇编器支持新指令的机器码与助记符。</p>
+      <div class="gsig"><b>过了的信号</b><code>as</code> 汇编通过；<code>objdump -d</code> 能反汇编出新指令。</div>
+      <div class="gfail"><b>没过的症状</b><code>as: unrecognized opcode</code>。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 2</span>
+      <h3>编译器：会生成 + ABI 定死</h3>
+      <p class="gdo">自动向量化 / intrinsic / <code>-march</code> 能出指令，且调用约定定死。</p>
+      <div class="gsig"><b>过了的信号</b>编出的二进制 <code>objdump -d</code> 能看到目标指令。</div>
+      <div class="gfail"><b>没过的症状</b>选项 / intrinsic 报错；ABI 未定时二进制互不兼容。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 3</span>
+      <h3>内核 + glibc：保存现场 + 运行时探测</h3>
+      <p class="gdo">内核写 <code>XCR0</code> / 经 HWCAP 暴露；glibc 用 ifunc 运行时挑实现。</p>
+      <div class="gsig"><b>过了的信号</b><code>/proc/cpuinfo</code> 出现 flags / Features / isa。</div>
+      <div class="gfail"><b>没过的症状</b>运行即 SIGILL；或静默回退标量路径。</div>
+    </div>
+  </div>
+
+  <div class="flowh3"><span class="tag gpu">GPU</span>四关：框架 kernel 库 → 编译器 → 驱动/JIT → 硬件特性</div>
+  <div class="flow">
+    <div class="gate">
+      <span class="gnum">关卡 1</span>
+      <h3>框架 / 内核库：有没有这个架构的 kernel</h3>
+      <p class="gdo">cuDNN、CUTLASS、Triton 要为该代架构编过 kernel；库太老 = 新硬件没货。</p>
+      <div class="gsig"><b>过了的信号</b>PyTorch/JAX 正常运行。</div>
+      <div class="gfail"><b>没过的症状</b><code>no kernel image is available for execution on the device</code>；或静默回退慢路径。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 2</span>
+      <h3>编译器：能生成目标 ISA（汇编器已合一）</h3>
+      <p class="gdo"><code>nvcc -arch=sm_120</code> / HIP <code>-amdgpu-target=gfx950</code> / SYCL 目标三元组。</p>
+      <div class="gsig"><b>过了的信号</b><code>cuobjdump -sass</code> / <code>roc-obj</code> 能看到目标指令。</div>
+      <div class="gfail"><b>没过的症状</b>unknown architecture；编译器版本不支持新 CC / gfx。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 3</span>
+      <h3>驱动 + 运行时：版本矩阵 + PTX JIT</h3>
+      <p class="gdo">驱动版本决定支持的 CUDA 上限；无目标 SASS 时驱动用 PTX JIT 兜底。</p>
+      <div class="gsig"><b>过了的信号</b><code>nvidia-smi</code> 正常、kernel 加载无报错。</div>
+      <div class="gfail"><b>没过的症状</b><code>driver too old</code>；或首次启动异常慢（JIT）后正常。</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="gate">
+      <span class="gnum">关卡 4</span>
+      <h3>硬件特性：这代卡真的有吗</h3>
+      <p class="gdo">GeForce 无 MIG、FP64 吞吐 1/64；稀疏算力是结构稀疏峰值；FP4 分 NVFP4/MXFP4 阵营。</p>
+      <div class="gsig"><b>过了的信号</b>吞吐符合该卡官方 dense 口径。</div>
+      <div class="gfail"><b>没过的症状</b>能跑但精度/吞吐与宣传不符；选项直接不存在。</div>
+    </div>
+  </div>
+
+  <div class="flow-note"><b>口诀对照</b>：CPU——汇编报错 → 关 1；编译/链接报错 → 关 2；SIGILL 或性能异常 → 关 3。GPU——no kernel image → 关 1；编译报错 → 关 2；driver too old 或首启慢 → 关 3；能跑但性能不对 → 关 4。</div>
+</section>
+
+<section id="embedded">
+  <h2><span class="num">03</span>嵌入式 / ASIC 与更远的世界</h2>
+  <p class="sub">嵌入式是公共池直接包圆的下游消费者型，专用 ASIC 工具链隐形——和 GPU 正好是两个极端；后半的四个边界外世界不再以生成 CPU/GPU 机器码为目标，编译器从工具变成入口甚至产品本体。</p>
+  <div class="ssub">嵌入式与专用芯片 <span class="tag emb">下游消费者型</span></div>
+  <p class="sub">一句话：嵌入式没有自己的编译器生态，绝大多数是 GCC/LLVM 的下游消费者；私有编译器集中在老架构和 DSP；专用 ASIC 工具链隐形。和 GPU 正好是两个极端：GPU 私有太多，嵌入式公共池直接包圆。</p>
+
+  <div class="tblock">
+    <div class="thead"><b>四分类：编译器本体属于谁</b><span>以 ESP32 / STM32 / C51 / 硬盘主控为例，覆盖全部分类</span></div>
+    <div class="twrap">
+      <table>
+        <thead><tr><th>类别</th><th>编译器本体</th><th>典型例子</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="k">A · 上游后端直用</td><td>GCC / LLVM 原版，只换 target 三元组</td><td><b>STM32</b>（<code>arm-none-eabi-gcc</code>）、Arduino/AVR（<code>avr-gcc</code>）、<b>ESP32 的 RISC-V 核</b></td><td>Arm Cortex-M、AVR、MSP430、RISC-V、Qualcomm Hexagon 的后端都在上游，不需要 fork</td></tr>
+          <tr><td class="k">B · 厂商 fork</td><td>fork GCC/LLVM 补自家 ISA</td><td><b>ESP32 的 Xtensa 核</b>（<code>xtensa-esp-elf-gcc</code>，Espressif GitHub 公开）、Microchip XC32、TI C7000 的 <code>tiarmclang</code></td><td>Xtensa 没进上游；ESP-IDF 异构双核并存两套工具链（Xtensa + RISC-V）</td></tr>
+          <tr><td class="k">C · 完全私有</td><td>厂商自有或授权</td><td><b>C51</b>（Keil C51）、IAR、COSMIC（STM8）、TI C2000 的 <code>cl2000</code>、XC8/XC16</td><td>集中在老架构和 DSP；开源侧由 SDCC 补位（8051/STM8/PIC14/16）</td></tr>
+          <tr><td class="k">D · 编译到 VM</td><td>VM 移植，不出机器码</td><td>MicroPython（ESP32 上常见）、TinyGo（走 LLVM）</td><td>同 CPU 世界“字节码 ≠ ISA 后端”的逻辑</td></tr>
+        </tbody>
+      </table>
+      <div class="empty-note">当前搜索条件下无匹配行。</div>
+    </div>
+  </div>
+
+  <div class="eco-side">
+    <div class="side"><b>C51 为什么没进公共池</b>（私有案例）：① 架构老（1980 年设计），公共池没动力补后端；② 非标准 C——8051 有多块独立存储空间（<code>data</code>/<code>idata</code>/<code>xdata</code>/<code>code</code>），Keil 用 <code>sfr</code>/<code>sbit</code>/<code>xdata</code> 关键字扩展，GCC 后端无法直接表达；③ 市场小，Keil 卖私有编译器活得很好，SDCC 负责开源补位。</div>
+    <div class="side"><b>专用 ASIC · 工具链隐形</b>：硬盘 / SSD 主控内部通常是 Arm Cortex-R/M 核或 RISC-V 小核，固件用标准 <code>arm-none-eabi-gcc</code> 或厂商 NDA 内部工具链，不对外暴露 SDK——对工具链生态来说“隐形”，不构成生态。</div>
+  </div>
+
+  <div class="flow-note"><b>与 CPU/GPU 相比的结构差异</b>：① 三关变两关——没有 OS 和 glibc，关卡 3（内核保存现场 + HWCAP）整体消失，裸机下只有 startup + <code>newlib</code>/<code>picolibc</code>；② 运行时探测消失——目标编译期定死（<code>-mcpu=cortex-m4</code>），没有 CPUID/HWCAP，也没有“运行时挑最优实现”；③ 优化优先级反转——体积 &gt; 功耗 &gt; 速度（CPU/GPU 是速度优先），所以 <code>-Os</code> 在嵌入式是默认项；④ 调试链独立成生态——OpenOCD/GDB + JTAG/SWD 替代 GUI profiler 的地位。</div>
+
+  <div class="ssub">更远的世界：编译器被重新定义 <span class="tag x">边界外</span></div>
+  <p class="sub">这四个世界不再以“生成 CPU/GPU 机器码”为目标——编译器从工具变成入口甚至产品本体。01 节八个方框里后四框就是它们；前面已覆盖全部“出机器码”的世界，这里收录边界外。</p>
+
+  <div class="tblock">
+    <div class="thead"><b>四个边界外世界</b><span>共同点：编译器的含义被重新定义</span></div>
+    <div class="twrap">
+      <table>
+        <thead><tr><th>世界</th><th>代表</th><th>编译栈</th><th>结构特征</th></tr></thead>
+        <tbody>
+          <tr><td class="k">NPU / AI 加速器</td><td>TPU / 昇腾 / Groq LPU / Tenstorrent / 寒武纪</td><td><code>XLA</code>（TPU 唯一入口）、CANN + <code>Ascend C</code>、tt-metal（开源）、各私有 SDK</td><td>编译对象从 kernel 升级到模型图（图级编译）；硬件规格几乎不公开；Groq 最极端——指令时序编译期排死，运行时没有调度器</td></tr>
+          <tr><td class="k">FPGA / EDA</td><td>Vivado（AMD/Xilinx）· Quartus（Intel）· Catapult · Yosys（开源独苗）</td><td>综合 + 布局布线 → 比特流；HLS（C++ → 电路）</td><td>没有指令集概念；编译以小时计（有增量编译 / IP 缓存）；输出从“指令”换成“数字电路”</td></tr>
+          <tr><td class="k">WebAssembly</td><td>Emscripten · LLVM wasm 后端 + 浏览器 / 运行时 JIT</td><td>编译到 <code>.wasm</code> 虚拟 ISA 字节码</td><td>唯一“硬件无关且全球统一”的编译目标——CPU/GPU/嵌入式四类硬件的代码理论上都汇到这一层</td></tr>
+          <tr><td class="k">量子计算机</td><td>Qiskit（IBM）· Cirq · Q#</td><td>transpiler 编译到具体量子比特耦合图</td><td>每台机器拓扑不同 = “后端”就是那台物理机；无常驻 ISA，程序不存储、执行即湮灭</td></tr>
+        </tbody>
+      </table>
+      <div class="empty-note">当前搜索条件下无匹配行。</div>
+    </div>
+  </div>
+
+  <div class="flow-note"><b>编译器角色光谱</b>：工具（CPU）→ 入口（GPU）→ 下游（嵌入式）→ 隐形（ASIC）→ 产品本体（NPU）→ 学科切换（FPGA）→ 目标虚拟化（WASM）→ 编译到物理（量子）。01 节的八个方框是这张光谱的展开视图。</div>
+</section>
+
+<footer>
+  <span>编译器世界一览 · 数据截止 2026-12-29</span>
+  <span>配套手册：ISA-CPU-Matrix-v1.3.0（CPU 侧展开）· GPU-Compute-Matrix-v1.0.0（GPU 侧展开）</span>
+</footer>
+
+</div>
+
+<script>
+/* ---------- search over diagram boxes / gates / table rows / sides ---------- */
+const q = document.getElementById("q");
+const clr = document.getElementById("clr");
+const stat = document.getElementById("stat");
+const targets = [...document.querySelectorAll(".eco-box, .eco-col h3, .gate, .side, .flow-note, .tblock tbody tr, .card li")];
+let total = targets.length;
+
+function apply(){
+  const qv = q.value.trim().toLowerCase();
+  clr.style.display = qv ? "block" : "none";
+  let shown = 0;
+  targets.forEach(el=>{
+    const ok = !qv || el.textContent.toLowerCase().includes(qv);
+    el.classList.toggle("hide", !ok);
+    if(ok) shown++;
+  });
+  stat.textContent = qv ? `匹配 ${shown} / ${total} 项` : `共 ${total} 项`;
+}
+q.addEventListener("input", apply);
+clr.addEventListener("click", ()=>{ q.value=""; apply(); q.focus(); });
+apply();
+
+/* ---------- nav highlight ---------- */
+const links = [...document.querySelectorAll("nav a")];
+const secs = links.map(a=>document.querySelector(a.getAttribute("href")));
+const io = new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      const i = secs.indexOf(e.target);
+      links.forEach((a,j)=>a.classList.toggle("on", j===i));
+    }
+  });
+},{rootMargin:"-45% 0px -50% 0px"});
+secs.forEach(s=>s && io.observe(s));
+
+/* smooth anchor offset */
+document.querySelectorAll("nav a").forEach(a=>{
+  a.addEventListener("click", e=>{
+    const t = document.querySelector(a.getAttribute("href"));
+    if(t){ e.preventDefault(); window.scrollTo({top: t.getBoundingClientRect().top + window.scrollY - 96, behavior:"smooth"}); history.replaceState(null,"",a.getAttribute("href")); }
+  });
+});
+</script>
+</body>
+</html>

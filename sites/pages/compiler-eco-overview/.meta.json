@@ -1,0 +1,9 @@
+{
+    "title":  "编译器世界一览：CPU · GPU · 嵌入式 · 专用芯片",
+    "description":  "八个领域的编译器生态方框图：公共池型 vs 私有主线型、本质差别对照、落地关卡对比（三关 vs 四关）、嵌入式四分类与边界外世界（NPU/FPGA/WASM/量子）。",
+    "symbol":  "编译器",
+    "created":  "2026-12-29T19:54:58.3605828+08:00",
+    "updated":  "2026-12-29T19:54:58.3625998+08:00",
+    "source":  "D:\\Workspace\\Stream",
+    "sourceHash":  "fcb32031257021ecc14a71a052207a26383001bb31cce8017b2fcd0caf14c9a6"
+}

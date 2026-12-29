@@ -1,0 +1,9 @@
+{
+    "title":  "GPU 计算能力对照手册",
+    "description":  "NVIDIA / AMD / Intel GPU 计算生态对照：Compute Capability 代际、CDNA 与 Xe 路线、精度格式口径、落地四关、工具链生态图与口径坑。",
+    "symbol":  "GPU",
+    "created":  "2026-12-29T19:54:49.5619871+08:00",
+    "updated":  "2026-12-29T19:54:49.5630038+08:00",
+    "source":  "D:\\Workspace\\Stream",
+    "sourceHash":  "fcb32031257021ecc14a71a052207a26383001bb31cce8017b2fcd0caf14c9a6"
+}

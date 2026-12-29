@@ -1,0 +1,9 @@
+{
+    "title":  "ISA 与 CPU 支持对照手册",
+    "description":  "Intel x86-64 / Arm AArch64 / RISC-V 指令集扩展与 CPU 支持矩阵：能力对照、代际表、扩展反查、落地三关图、自查命令与口径坑。",
+    "symbol":  "ISA",
+    "created":  "2026-12-29T19:54:41.4245834+08:00",
+    "updated":  "2026-12-29T19:54:41.4255816+08:00",
+    "source":  "D:\\Workspace\\Stream",
+    "sourceHash":  "fcb32031257021ecc14a71a052207a26383001bb31cce8017b2fcd0caf14c9a6"
+}
