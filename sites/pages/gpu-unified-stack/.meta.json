@@ -1,9 +1,9 @@
 {
   "title": "GPU 图形与计算统一全栈图",
-  "description": "图形渲染 + 计算生态合一全栈关系图：A 层应用到 L4 硬件 ISA；左侧窗口管理栈 W 两行（W0 窗口合成器对齐 L1、W1 操作系统/驱动对齐 L4）；8 条青色点线为 OS 向上支撑的 L3 字节码；悬停/点击高亮全部相关节点（上下游 + OS 补齐字节码编译链 + 字节码反向可见支持 OS；不再串亮无关 API/OS）；87 节点、135 连线、255 条路线；18 张知识卡",
+  "description": "图形渲染 + 计算生态合一全栈关系图：新增 RPG Maker XP（RGSS + DirectDraw 2D，仅 Windows，虚线直落 CPU 向量单元 + 1 条 Windows 窗口紫虚线；旧代 VX / VX Ace 同链，MV / MZ 节点改名 RPG Maker MV/MZ 经 Chromium）；Chromium 浏览器运行时节点（Web 应用 / GameMaker HTML5 / RPG Maker MV/MZ 经 Chromium → WebGL·WebGPU·OpenGL ES·Canvas 2D）；104 节点、254 连线（181 编译/呈现 + 8 OS + 65 窗口）、957 条路线（858 渲染 + 99 呈现）；18 张知识卡",
   "symbol": "GPU栈",
   "created": "2026-12-27T14:43:53.4040848+08:00",
-  "updated": "2026-12-28T17:49:28.3871851+08:00",
+  "updated": "2026-12-29T20:01:16.6479777+08:00",
   "source": "D:\\Workspace\\WebGL\\gpu-unified-stack-v1.0.0.html",
-  "sourceHash": "abcbb051b4a8c572258fb6ca67517d12e08d9b65f27734dd8136ca759aa067b2"
+  "sourceHash": "f76b0f340be871ef99f996797bd1ed3ecd23809a4cc71bcd9fa2f9c894033b56"
 }
