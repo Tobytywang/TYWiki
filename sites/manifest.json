@@ -1,121 +1,128 @@
 {
-  "francais-atlas": {
-    "title": "法语入门展板",
-    "source": "D:\\Workspace\\Francais",
-    "sourceHash": "08b24c0088478d64864069f1e2a3719cd2dc6001e066a33e8efb4fe193330e96",
-    "publishedAt": "2026-12-27T14:46:32.0572399+08:00",
-    "url": "./pages/francais-atlas/法语入门展板_v1.0.0.html"
-  },
-  "compiler-knowledge-map": {
-    "title": "编译原理知识图谱",
-    "source": "D:/Workspace/compiler/publish/compiler-knowledge-map",
-    "sourceHash": "eab389bc10650cdda01a8a7f80c6ff91eb4bc2eff69571d52d7cff5958c4313a",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/compiler-knowledge-map/index.html"
-  },
-  "cryptography-tree": {
-    "title": "密码学知识全景",
-    "source": "D:/Workspace/Encrypt",
-    "sourceHash": "3ee8255e3c8726fd7f04db04f9c781b2f1b9c8a5f8237b043050619b7aaacbf3",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/cryptography-tree/index.html"
-  },
-  "embedded-comm": {
-    "title": "嵌入式常用通信",
-    "source": "D:/Workspace/Embedded/embedded-comm",
-    "sourceHash": "1aa7d676536834c2c4e0648bf2f901fe3ae0da3ce2f1790b287010dc0f34acd1",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/embedded-comm/index.html"
-  },
-  "git-guide": {
-    "title": "Git 主流操作命令行指南",
-    "source": "D:/Workspace/Git",
-    "sourceHash": "ce627873a20174e71f1d8aa9d2f9b8f346dca626972532c4ef9cf51de734988a",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/git-guide/git-guide.html"
-  },
-  "lang-tool-matrix": {
-    "title": "语言 × 职能工具正交表",
-    "source": "D:/Workspace/Rust",
-    "sourceHash": "2d6d20f4c4061f90ca20dc566b2852b2acb30c6e44eeace166871b3d50c122bf",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/lang-tool-matrix/language-toolchain-matrix_1.html"
-  },
-  "linux-knowledge-map": {
-    "title": "Linux 使用知识图谱",
-    "source": "D:/Workspace/LinuxUser/linux-knowledge-map",
-    "sourceHash": "756d25f0d9463b829bc26abeda966ac039a3c0619beb01fa53a7c1971838670e",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/linux-knowledge-map/index.html"
-  },
-  "linux-trio": {
-    "title": "Linux 文本三剑客语法速查",
-    "source": "D:/Workspace/AwkSed",
-    "sourceHash": "1c0890ebc320daea9f69f1d669e63b1b3333df22c96a5ebfcd6e0cbb5f0e27b4",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/linux-trio/linux-text-trio-cheatsheet.html"
-  },
-  "llm-tech-guide": {
-    "title": "大模型技术系统学习指南",
-    "source": "D:/Workspace/Transformer",
-    "sourceHash": "7aa51129a9049353faa66b8968a3f3fe8bcff00ea85fb1b9425dc426425886dc",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/llm-tech-guide/llm-tech-guide.html"
-  },
-  "mcu-graph": {
-    "title": "MCU 知识图谱",
-    "source": "D:/Workspace/MCU",
-    "sourceHash": "368fe20a6f15993fb5dc1fda3738f1419d5443d8496aa8beabe769a713b6d011",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/mcu-graph/MCU知识图谱_1.html"
-  },
-  "package-managers": {
-    "title": "包管理器命令速查手册",
-    "source": "D:/Workspace/Package/outputs",
-    "sourceHash": "ec4e5f68a7fe9af08ba967b4e172efefe563ee7231ddbf7cc1e22af93c998e46",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/package-managers/package-managers-cheatsheet.html"
-  },
-  "hanzi-atlas": {
-    "title": "说文解字 · 汉字图谱",
-    "source": "D:/Workspace/HanZi",
-    "sourceHash": "a198754ec51a8e11cfd303348d09ace87f7bb255eb6256d531d5715df26fd125",
-    "publishedAt": "2026-12-27T14:49:31.822051+08:00",
-    "url": "./pages/hanzi-atlas/index.html"
-  },
-  "gpu-unified-stack": {
-    "title": "GPU 图形与计算统一全栈图",
-    "source": "D:\\Workspace\\WebGL\\gpu-unified-stack-v1.0.0.html",
-    "sourceHash": "f76b0f340be871ef99f996797bd1ed3ecd23809a4cc71bcd9fa2f9c894033b56",
-    "publishedAt": "2026-12-29T20:01:16.6479777+08:00",
-    "url": "./pages/gpu-unified-stack/gpu-unified-stack-v1.0.0.html"
-  },
-  "isa-cpu-matrix": {
-    "title": "ISA 与 CPU 支持对照手册",
-    "source": "D:\\Workspace\\Stream",
-    "sourceHash": "fcb32031257021ecc14a71a052207a26383001bb31cce8017b2fcd0caf14c9a6",
-    "publishedAt": "2026-12-29T19:54:41.4255816+08:00",
-    "url": "./pages/isa-cpu-matrix/ISA-CPU-Matrix-v1.3.0.html"
-  },
-  "gpu-compute-matrix": {
-    "title": "GPU 计算能力对照手册",
-    "source": "D:\\Workspace\\Stream",
-    "sourceHash": "fcb32031257021ecc14a71a052207a26383001bb31cce8017b2fcd0caf14c9a6",
-    "publishedAt": "2026-12-29T19:54:49.5630038+08:00",
-    "url": "./pages/gpu-compute-matrix/GPU-Compute-Matrix-v1.0.0.html"
-  },
-  "dnd-panel": {
-    "title": "D&D 5e 桌面参考面板",
-    "source": "D:\\Workspace\\DND",
-    "sourceHash": "4c7f695ca11771ca3e902a76c34b90f2ecb5fc26d062540d71e6d1447b9e1360",
-    "publishedAt": "2026-12-29T19:54:56.0531437+08:00",
-    "url": "./pages/dnd-panel/DND5e_城主帷幕_v1.49.0.html"
-  },
-  "compiler-eco-overview": {
-    "title": "编译器世界一览：CPU · GPU · 嵌入式 · 专用芯片",
-    "source": "D:\\Workspace\\Stream",
-    "sourceHash": "fcb32031257021ecc14a71a052207a26383001bb31cce8017b2fcd0caf14c9a6",
-    "publishedAt": "2026-12-29T19:54:58.3625998+08:00",
-    "url": "./pages/compiler-eco-overview/Compiler-Ecosystem-Overview-v1.4.0.html"
-  }
+    "francais-atlas":  {
+                           "title":  "法语入门展板",
+                           "source":  "D:\\Workspace\\Francais",
+                           "sourceHash":  "08b24c0088478d64864069f1e2a3719cd2dc6001e066a33e8efb4fe193330e96",
+                           "publishedAt":  "2026-12-27T14:46:32.0572399+08:00",
+                           "url":  "./pages/francais-atlas/法语入门展板_v1.0.0.html"
+                       },
+    "compiler-knowledge-map":  {
+                                   "title":  "编译原理知识图谱",
+                                   "source":  "D:/Workspace/compiler/publish/compiler-knowledge-map",
+                                   "sourceHash":  "eab389bc10650cdda01a8a7f80c6ff91eb4bc2eff69571d52d7cff5958c4313a",
+                                   "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                                   "url":  "./pages/compiler-knowledge-map/index.html"
+                               },
+    "cryptography-tree":  {
+                              "title":  "密码学知识全景",
+                              "source":  "D:/Workspace/Encrypt",
+                              "sourceHash":  "3ee8255e3c8726fd7f04db04f9c781b2f1b9c8a5f8237b043050619b7aaacbf3",
+                              "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                              "url":  "./pages/cryptography-tree/index.html"
+                          },
+    "embedded-comm":  {
+                          "title":  "嵌入式常用通信",
+                          "source":  "D:/Workspace/Embedded/embedded-comm",
+                          "sourceHash":  "1aa7d676536834c2c4e0648bf2f901fe3ae0da3ce2f1790b287010dc0f34acd1",
+                          "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                          "url":  "./pages/embedded-comm/index.html"
+                      },
+    "git-guide":  {
+                      "title":  "Git 主流操作命令行指南",
+                      "source":  "D:/Workspace/Git",
+                      "sourceHash":  "ce627873a20174e71f1d8aa9d2f9b8f346dca626972532c4ef9cf51de734988a",
+                      "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                      "url":  "./pages/git-guide/git-guide.html"
+                  },
+    "lang-tool-matrix":  {
+                             "title":  "语言 × 职能工具正交表",
+                             "source":  "D:/Workspace/Rust",
+                             "sourceHash":  "2d6d20f4c4061f90ca20dc566b2852b2acb30c6e44eeace166871b3d50c122bf",
+                             "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                             "url":  "./pages/lang-tool-matrix/language-toolchain-matrix_1.html"
+                         },
+    "linux-knowledge-map":  {
+                                "title":  "Linux 使用知识图谱",
+                                "source":  "D:/Workspace/LinuxUser/linux-knowledge-map",
+                                "sourceHash":  "756d25f0d9463b829bc26abeda966ac039a3c0619beb01fa53a7c1971838670e",
+                                "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                                "url":  "./pages/linux-knowledge-map/index.html"
+                            },
+    "linux-trio":  {
+                       "title":  "Linux 文本三剑客语法速查",
+                       "source":  "D:/Workspace/AwkSed",
+                       "sourceHash":  "1c0890ebc320daea9f69f1d669e63b1b3333df22c96a5ebfcd6e0cbb5f0e27b4",
+                       "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                       "url":  "./pages/linux-trio/linux-text-trio-cheatsheet.html"
+                   },
+    "llm-tech-guide":  {
+                           "title":  "大模型技术系统学习指南",
+                           "source":  "D:/Workspace/Transformer",
+                           "sourceHash":  "7aa51129a9049353faa66b8968a3f3fe8bcff00ea85fb1b9425dc426425886dc",
+                           "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                           "url":  "./pages/llm-tech-guide/llm-tech-guide.html"
+                       },
+    "mcu-graph":  {
+                      "title":  "MCU 知识图谱",
+                      "source":  "D:/Workspace/MCU",
+                      "sourceHash":  "368fe20a6f15993fb5dc1fda3738f1419d5443d8496aa8beabe769a713b6d011",
+                      "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                      "url":  "./pages/mcu-graph/MCU知识图谱_1.html"
+                  },
+    "package-managers":  {
+                             "title":  "包管理器命令速查手册",
+                             "source":  "D:/Workspace/Package/outputs",
+                             "sourceHash":  "ec4e5f68a7fe9af08ba967b4e172efefe563ee7231ddbf7cc1e22af93c998e46",
+                             "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                             "url":  "./pages/package-managers/package-managers-cheatsheet.html"
+                         },
+    "hanzi-atlas":  {
+                        "title":  "说文解字 · 汉字图谱",
+                        "source":  "D:/Workspace/HanZi",
+                        "sourceHash":  "a198754ec51a8e11cfd303348d09ace87f7bb255eb6256d531d5715df26fd125",
+                        "publishedAt":  "2026-12-27T14:49:31.822051+08:00",
+                        "url":  "./pages/hanzi-atlas/index.html"
+                    },
+    "gpu-unified-stack":  {
+                              "title":  "GPU 图形与计算统一全栈图",
+                              "source":  "D:\\Workspace\\WebGL\\gpu-unified-stack-v1.0.0.html",
+                              "sourceHash":  "f76b0f340be871ef99f996797bd1ed3ecd23809a4cc71bcd9fa2f9c894033b56",
+                              "publishedAt":  "2026-12-29T20:01:16.6479777+08:00",
+                              "url":  "./pages/gpu-unified-stack/gpu-unified-stack-v1.0.0.html"
+                          },
+    "isa-cpu-matrix":  {
+                           "title":  "ISA 与 CPU 支持对照手册",
+                           "source":  "D:\\Workspace\\Stream",
+                           "sourceHash":  "fcb32031257021ecc14a71a052207a26383001bb31cce8017b2fcd0caf14c9a6",
+                           "publishedAt":  "2026-12-29T19:54:41.4255816+08:00",
+                           "url":  "./pages/isa-cpu-matrix/ISA-CPU-Matrix-v1.3.0.html"
+                       },
+    "gpu-compute-matrix":  {
+                               "title":  "GPU 计算能力对照手册",
+                               "source":  "D:\\Workspace\\Stream",
+                               "sourceHash":  "fcb32031257021ecc14a71a052207a26383001bb31cce8017b2fcd0caf14c9a6",
+                               "publishedAt":  "2026-12-29T19:54:49.5630038+08:00",
+                               "url":  "./pages/gpu-compute-matrix/GPU-Compute-Matrix-v1.0.0.html"
+                           },
+    "dnd-panel":  {
+                      "title":  "D\u0026D 5e 桌面参考面板",
+                      "source":  "D:\\Workspace\\DND",
+                      "sourceHash":  "4c7f695ca11771ca3e902a76c34b90f2ecb5fc26d062540d71e6d1447b9e1360",
+                      "publishedAt":  "2026-12-29T19:54:56.0531437+08:00",
+                      "url":  "./pages/dnd-panel/DND5e_城主帷幕_v1.49.0.html"
+                  },
+    "compiler-eco-overview":  {
+                                  "title":  "编译器世界一览：CPU · GPU · 嵌入式 · 专用芯片",
+                                  "source":  "D:\\Workspace\\Stream",
+                                  "sourceHash":  "fcb32031257021ecc14a71a052207a26383001bb31cce8017b2fcd0caf14c9a6",
+                                  "publishedAt":  "2026-12-29T19:54:58.3625998+08:00",
+                                  "url":  "./pages/compiler-eco-overview/Compiler-Ecosystem-Overview-v1.4.0.html"
+                              },
+    "binary-format-loader":  {
+                                 "title":  "二进制格式与 Loader 全景手册",
+                                 "source":  "D:\\Workspace\\Binary",
+                                 "sourceHash":  "b6caedbb53ac5fa70143f0ad38fc288669d8ecb6b2d5ebf1750ce2d409f459c7",
+                                 "publishedAt":  "2026-12-30T09:41:10.7324227+08:00",
+                                 "url":  "./pages/binary-format-loader/binary-format-loader-handbook-v1.0.0.html"
+                             }
 }

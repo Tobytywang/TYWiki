@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计算机二进制格式与 Loader 全景手册 v1.0.0</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --panel:#ffffff; --ink:#1c2430; --muted:#5b6675;
+    --line:#e2e6ec; --accent:#2563eb; --accent-bg:#eff6ff;
+    --code-bg:#f1f4f8; --tag-bg:#e8f0fe; --tag-ink:#1d4ed8;
+    --warn-bg:#fff7ed; --warn-line:#fdba74; --warn-ink:#9a3412;
+    --ok-bg:#ecfdf5; --ok-ink:#047857;
+    --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 var(--sans)}
+  .layout{display:flex;min-height:100vh}
+  aside{width:248px;flex:0 0 248px;background:var(--panel);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto;padding:20px 14px}
+  aside h1{font-size:16px;margin:0 0 4px;letter-spacing:.2px}
+  .ver{font:11px var(--mono);color:var(--muted);margin-bottom:16px}
+  .nav-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:14px 8px 6px}
+  aside a{display:block;padding:6px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:13px}
+  aside a:hover{background:var(--accent-bg);color:var(--accent)}
+  aside a .cnt{float:right;font:11px var(--mono);color:var(--muted)}
+  main{flex:1;min-width:0;padding:28px 36px 80px;max-width:1500px}
+  .hero{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 26px;margin-bottom:20px}
+  .hero h2{margin:0 0 8px;font-size:22px}
+  .hero p{margin:6px 0;color:var(--muted)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 6px}
+  input[type=search]{flex:1;min-width:260px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:14px var(--sans);color:var(--ink);outline:none}
+  input[type=search]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  button{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px;border-radius:8px;font:13px var(--sans)}
+  button:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#1d4ed8;color:#fff}
+  button.sm{padding:4px 10px;font-size:12px}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 24px;margin-bottom:18px;scroll-margin-top:16px}
+  section h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
+  .badge{font:11px var(--mono);background:var(--tag-bg);color:var(--tag-ink);padding:2px 8px;border-radius:99px}
+  .desc{color:var(--muted);margin:0 0 14px;font-size:13px}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#f8fafc;font-weight:700;color:#334155;white-space:nowrap;position:sticky;top:0}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#f8fbff}
+  td code,p code,li code{font:12px var(--mono);background:var(--code-bg);padding:1px 5px;border-radius:4px;color:#0f172a;white-space:nowrap}
+  td.idx{font:11px var(--mono);color:var(--muted);width:42px}
+  .fmt{font:12px var(--mono);font-weight:700;color:#0f172a}
+  mark{background:#fef08a;padding:0 2px;border-radius:2px}
+  .hidden{display:none!important}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+  .card{border:1px solid var(--line);border-radius:8px;padding:13px 15px;background:#fcfdff}
+  .card b{display:block;margin-bottom:4px;font-size:13px}
+  .card p{margin:0;color:var(--muted);font-size:12.5px}
+  .warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:14px 18px;margin:12px 0}
+  .warn h4{margin:0 0 8px;color:var(--warn-ink);font-size:14px}
+  .warn ul{margin:0;padding-left:18px}
+  .warn li{margin:6px 0;font-size:13px}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .steps li{counter-increment:s;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13px}
+  .steps li::before{content:counter(s);display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font:11px var(--mono);align-items:center;justify-content:center;margin-right:7px}
+  .steps b{display:inline}
+  .steps span{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+  .diagram{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0;overflow-x:auto}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0}
+  .stat{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:#f8fafc;min-width:120px}
+  .stat .n{font:20px var(--mono);font-weight:700;color:var(--accent)}
+  .stat .t{font-size:11px;color:var(--muted)}
+  .ok{background:var(--ok-bg);color:var(--ok-ink);border-radius:4px;padding:2px 6px;font:11px var(--mono)}
+  #toast{position:fixed;right:22px;bottom:22px;background:#1c2430;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:99}
+  #toast.show{opacity:1;transform:translateY(0)}
+  footer{color:var(--muted);font-size:12px;margin-top:22px}
+  @media(max-width:900px){aside{display:none}main{padding:18px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <h1>二进制格式 × Loader</h1>
+  <div class="ver">v1.0.0 · 2026-12-30</div>
+  <div class="nav-label">概念基线</div>
+  <a href="#concept">0. 名词与层级纠偏</a>
+  <a href="#pipeline">1. Loader 统一骨架</a>
+  <div class="nav-label">格式矩阵</div>
+  <a href="#g1">2. 固件与引导层 <span class="cnt" data-cnt="g1"></span></a>
+  <a href="#g2">3. 通用 OS × 架构 <span class="cnt" data-cnt="g2"></span></a>
+  <a href="#g3">4. 内核镜像与驱动 <span class="cnt" data-cnt="g3"></span></a>
+  <a href="#g4">5. 嵌入式 / RTOS / 裸机 <span class="cnt" data-cnt="g4"></span></a>
+  <a href="#g5">6. 主机 / 专用 / 历史 <span class="cnt" data-cnt="g5"></span></a>
+  <a href="#g6">7. 字节码 / 托管运行时 <span class="cnt" data-cnt="g6"></span></a>
+  <div class="nav-label">反查与校验</div>
+  <a href="#loaders">8. 按 Loader 反查实现 <span class="cnt" data-cnt="loaders"></span></a>
+  <a href="#summary">9. 数量账与闭合校验</a>
+  <a href="#pitfalls">10. 常见坑</a>
+</aside>
+
+<main>
+<div class="hero">
+  <h2>不同计算机形态与 OS 下的二进制格式及 Loader 全景</h2>
+  <p><b>一句话结论：</b>CPU 只认 ISA 机器码；ELF/PE/Mach-O 等是「容器 + ABI 契约」，不是 CPU 的要求。Loader 也不是单个程序，而是「固件 → 引导器 → 内核 exec → 动态链接器」四级链条。格式与 OS 是多对多关系，不是一一绑定。</p>
+  <p style="font-size:12px">本手册未依赖工作区任何项目文件；内容为公开技术规范的整理，覆盖格式、加载路径与具体实现组件。</p>
+</div>
+
+<div class="toolbar">
+  <input id="q" type="search" placeholder="搜索格式 / OS / 架构 / Loader，例如 ELF、PE、dyld、XCOFF、UEFI、RISC-V…">
+  <button id="copyAll" class="primary">复制全部为 Markdown</button>
+  <button id="clearQ">清空搜索</button>
+</div>
+<div id="filterInfo" style="font-size:12px;color:var(--muted);min-height:20px"></div>
+
+<section id="concept">
+  <h3>0. 名词与层级纠偏 <span class="badge">先对齐，再看表</span></h3>
+  <p class="desc">你观察到的现象是对的，但因果链要拆成四层，否则会把「格式」「OS」「加载器」混成一件事。</p>
+  <div class="cards">
+    <div class="card"><b>① ISA / 机器码</b><p>CPU 硬件定义的指令编码（x86-64、AArch64、RISC-V…）。与 OS 无关。裸机上直接跑的就是它。</p></div>
+    <div class="card"><b>② 二进制文件格式</b><p>容器规范：魔数、入口地址、段/节布局、重定位表、符号表、依赖列表、签名。ELF / PE / Mach-O / XCOFF / GOFF…</p></div>
+    <div class="card"><b>③ ABI</b><p>调用约定、寄存器用途、栈对齐、系统调用号、数据类型宽度。同 ISA 不同 OS 的真正差异在这里，格式只是 ABI 的载体。</p></div>
+    <div class="card"><b>④ Loader（不是单个）</b><p>固件加载器 → 引导加载器 → 内核 exec 加载器 → 用户态动态链接器。每一级负责不同的「把字节变成运行中进程」。</p></div>
+  </div>
+  <div class="warn">
+    <h4>三条关键纠偏</h4>
+    <ul>
+      <li><b>「同 CPU → Linux ELF / Windows PE」不是 CPU 决定的</b>，是两套 OS 各自选了不同的容器规范；同一 x86-64 CPU 上 FreeBSD、Solaris、illumos、BeOS、QNX 也都用 ELF。</li>
+      <li><b>格式不绑定 OS</b>：PE 同时是 Windows 可执行文件、UEFI 固件应用 (<code>.efi</code>)、ReactOS/Wine 的格式；ELF 同时是 Linux、BSD、Solaris、Android、PS2、多数 RTOS 的格式。</li>
+      <li><b>OS 不绑定单一格式</b>：Linux 用 <code>binfmt_misc</code> 注册任意格式的用户态解释器（可运行 PE、Java、Wasm、脚本）；Windows 通过 WSL 跑 ELF；macOS 用 Rosetta 2 转译 x86-64 Mach-O。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="pipeline">
+  <h3>1. Loader 统一骨架 <span class="badge">所有 Loader 做同一件事</span></h3>
+  <p class="desc">无论 ELF、PE 还是 Mach-O，加载器的工作可以收敛成下面 6 步。差别只在「读哪个头、按什么规则重定位」。</p>
+  <div class="diagram">
+  <svg viewBox="0 0 980 190" width="100%" style="max-width:980px;display:block;margin:auto" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#2563eb"/></marker></defs>
+    <rect x="8" y="18" width="168" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="92" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">① 固件加载器</text>
+    <text x="92" y="62" text-anchor="middle" font-size="11" fill="#334155">BIOS / UEFI / U-Boot</text>
+    <line x1="176" y1="48" x2="212" y2="48" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="216" y="18" width="168" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="300" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">② 引导加载器</text>
+    <text x="300" y="62" text-anchor="middle" font-size="11" fill="#334155">GRUB / winload / iBoot</text>
+    <line x1="384" y1="48" x2="420" y2="48" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="424" y="18" width="168" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="508" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">③ 内核镜像加载</text>
+    <text x="508" y="62" text-anchor="middle" font-size="11" fill="#334155">bzImage / PE kernel / Mach-O</text>
+    <line x1="592" y1="48" x2="628" y2="48" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="632" y="18" width="168" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="716" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">④ 内核 exec 加载器</text>
+    <text x="716" y="62" text-anchor="middle" font-size="11" fill="#334155">load_elf_binary / Ldr / dyld</text>
+    <line x1="800" y1="48" x2="836" y2="48" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="840" y="18" width="132" height="60" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+    <text x="906" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">⑤ 动态链接器</text>
+    <text x="906" y="62" text-anchor="middle" font-size="11" fill="#334155">ld.so / ntdll / dyld</text>
+    <rect x="8" y="118" width="964" height="56" rx="8" fill="#f8fafc" stroke="#e2e6ec"/>
+    <text x="24" y="140" font-size="12" font-weight="700" fill="#334155">最终产出相同：</text>
+    <text x="120" y="140" font-size="12" fill="#475569">把代码/数据字节映射到虚拟地址 → 完成重定位与依赖解析 → 设置栈与寄存器 → 跳转到入口地址，CPU 开始取指执行机器码。</text>
+    <text x="24" y="161" font-size="11" fill="#64748b">裸机/固件场景通常止于 ① 或 ②，没有 ④⑤：程序静态链接后直接映射到物理地址执行。</text>
+  </svg>
+  </div>
+  <ol class="steps">
+    <li><b>识别与校验</b><span>读魔数（<code>\x7fELF</code> / <code>MZ</code> / <code>0xfeedfacf</code> / <code>XCOFF</code>），检查架构、字长、字节序、签名。</span></li>
+    <li><b>解析布局</b><span>读 Program Header（ELF）/ Section Table（PE）/ Load Command（Mach-O），确定哪些段要映射、权限 Rx/RW。</span></li>
+    <li><b>建立地址空间</b><span><code>mmap</code> / <code>VirtualAlloc</code> / <code>vm_map</code> 建页表映射；分配栈、堆、TLS；ASLR 随机化基址。</span></li>
+    <li><b>重定位</b><span>静态重定位或动态重定位（GOT/PLT、PE 的 IAT/Base Relocation、Mach-O 的 rebase/bind）。</span></li>
+    <li><b>解析依赖</b><span>递归加载共享库：<code>DT_NEEDED</code> / Import Directory / <code>LC_LOAD_DYLIB</code>；符号绑定。</span></li>
+    <li><b>移交控制权</b><span>设置入口 <code>e_entry</code> / <code>AddressOfEntryPoint</code> / <code>LC_MAIN</code>，压入 argc/argv/env，跳转。</span></li>
+  </ol>
+</section>
+
+<div id="sections"></div>
+
+<section id="summary">
+  <h3>9. 数量账与闭合校验</h3>
+  <p class="desc">以下数字由页面数据实时统计，与上方各表行数严格一致；搜索过滤时统计同步显示「命中 / 总数」。</p>
+  <div class="stats" id="stats"></div>
+  <p style="margin-top:14px;font-size:13px" id="closure"></p>
+</section>
+
+<section id="pitfalls">
+  <h3>10. 常见坑</h3>
+  <div class="warn">
+    <h4>容易搞错的点</h4>
+    <ul>
+      <li><b>「ELF = Linux」/「PE = Windows」</b>：错。ELF 是跨 OS 的 Unix 系标准（也用于 PS2/Wii U/Android/TEE）；PE 是 UEFI 固件与 Windows 家族共用的格式。</li>
+      <li><b>「bzImage 里的 bz 是 bzip2」</b>：错，是 <code>big zImage</code> 的历史命名，压缩用的是 gzip（新内核也支持 xz/zstd）。</li>
+      <li><b>「内核本身是 ELF 所以 bootloader 直接跳 ELF 入口」</b>：不完全对。x86 Linux 引导走 16/32 位 <code>setup.bin</code> → <code>startup_64</code>；ARM64 用未压缩 raw <code>Image</code>；UEFI 下 <code>vmlinuz</code> 靠 EFI stub 变成 PE/COFF 应用被固件加载。</li>
+      <li><b>「.obj / .o 和 .exe 是同一种格式」</b>：目标文件是重定位过的未链接中间体（ELF <code>ET_REL</code> / COFF .obj），可执行文件是 <code>ET_EXEC</code> / <code>ET_DYN</code> / PE Image。</li>
+      <li><b>「UEFI 只认 PE」</b>：UEFI <b>应用与驱动</b>必须是 PE/COFF；但固件镜像整体由 FV/FFS 组织，且 Coreboot、U-Boot、Open Firmware 属于另一套引导体系。</li>
+      <li><b>「裸机没有 Loader」</b>：仍有加载环节——ROM bootloader / MCUboot / U-Boot 把镜像从 Flash 搬到 RAM 或 XIP 执行，只是没有 OS 的 exec 与动态链接器。</li>
+      <li><b>「同 ISA 就能直接跑对方的程序」</b>：还差 ABI（系统调用号、调用约定、库路径）。Linux 跑 PE 靠 Wine 翻译 Win32 API，Windows 跑 ELF 靠 WSL 提供 Linux 内核 ABI。</li>
+      <li><b>「格式是安全边界」</b>：加载器才是。ASLR、DEP/NX、CFG、签名校验（Secure Boot / Code Signing / AMFI）都由加载器与内核执行，格式只提供签名与标志位存放位置。</li>
+    </ul>
+  </div>
+</section>
+
+<footer>二进制格式与 Loader 全景手册 · v1.0.0 · 生成于 2026-12-30 · 支持全文搜索与逐表/全量复制</footer>
+</div>
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+const SECTIONS = [
+  {
+    id:"g1", title:"2. 固件与引导层（机器启动的第一棒）",
+    desc:"这一层决定「内核镜像按什么格式被找到并装进内存」。裸机与嵌入式系统经常到此为止，不进入 OS exec 阶段。",
+    cols:["形态 / 固件","体系","承载格式","加载器 / 执行路径"],
+    rows:[
+      ["Legacy BIOS","x86 16-bit 实模式","MBR / VBR 引导扇区（512B，签名 0x55AA，无标准容器头）；Option ROM 为 16/32-bit 二进制或 PE/COFF","BIOS INT 19h → MBR → 活动分区 VBR → bootmgr / NTLDR / GRUB / LILO"],
+      ["UEFI（PC / 服务器 / ARM64 / RISC-V）","x86-64 / AArch64 / RISC-V","PE/COFF 应用与驱动（.efi，Subsystem=EFI Application / Boot Service Driver / Runtime Driver）；Secure Boot 用 Authenticode 签名","UEFI Boot Manager → CoreLoadImage / LoadImage → StartImage；EDK2 MdeModulePkg/Core/Dxe/Image/Image.c"],
+      ["UEFI 固件卷","PI Specification","FV / FFS（Firmware Volume / Firmware File System，DXE / PEI 模块封装 PE/COFF + TE 头）","DXE Core / FFS Dispatcher → 调度 PEI/DXE/SMM 模块"],
+      ["Coreboot","x86 / ARM","Flash 中的 CBFS；payload 可为 SeaBIOS / GRUB / Tianocore / LinuxBoot","bootblock → romstage → ramstage → payload 跳转"],
+      ["U-Boot","ARM / RISC-V / PowerPC / MIPS / x86","uImage（64B legacy header + CRC）与 FIT image（Flattened Image Tree，基于 DTB 描述多组件/签名）","U-Boot bootm / booti / bootz → 解析 header → 解压 → 跳转内核入口"],
+      ["Open Firmware（IEEE 1275）","PowerPC / SPARC","Forth 源码 + 客户端程序（ELF / PEF / XCOFF），设备树描述硬件","Open Firmware `boot` → 加载客户端程序 → 交付设备树"],
+      ["ARM Trusted Firmware / Boot ROM","Armv8-A / Armv9-A","BL1/BL2/BL31/BL32/BL33 为 ELF 或 raw bin，FIP 封装；可选 TBBR 签名链","ROM BL1 → BL2 → BL31（EL3 运行时）→ BL33（UEFI/U-Boot）"],
+      ["MCU ROM Bootloader","Cortex-M / RISC-V / AVR / ESP","raw .bin / Intel HEX / Motorola S-record / UF2 / DFU；有时带 vector table 与 CRC 头","芯片 ROM bootloader → 串口/USB/SPI 接收 → 写 Flash → 复位跳转；或 MCUboot 做 A/B 与签名校验"]
+    ]
+  },
+  {
+    id:"g2", title:"3. 通用 OS × 架构（用户态原生可执行格式）",
+    desc:"按 CPU 架构与 OS 分组。注意同一行中的「格式」是容器，「内核加载器」负责建进程，「动态链接器」负责解析共享库；静态链接程序不需要后者。",
+    cols:["架构","OS / 平台","可执行格式","内核加载路径","动态链接器 / 运行时 Loader"],
+    rows:[
+      ["x86 / x86-64","Linux","ELF（ET_EXEC / ET_DYN PIE）","execve → do_execve → search_binary_handler → binfmt_elf → load_elf_binary → start_thread","ld-linux-x86-64.so.2 (glibc) / ld-musl-x86_64.so.1；binfmt_misc 可扩展其他格式"],
+      ["x86 / x86-64","Windows","PE32 / PE32+（.exe / .dll / .sys）","NtCreateProcessEx → MiCreateImageFileMap → 映射节 → 入口 LdrpInitializeProcess","ntdll.dll：LdrpInitializeProcess / LdrLoadDll / LdrpWalkImportDescriptor（IAT 填实）"],
+      ["x86 / x86-64","FreeBSD","ELF","execve → exec_elf64_imgact / exec_elf32_imgact","/libexec/ld-elf.so.1（rtld-elf）"],
+      ["x86 / x86-64","OpenBSD","ELF","execve → exec_elf64 / exec_elf32","/usr/libexec/ld.so"],
+      ["x86 / x86-64","NetBSD","ELF","execve → exec_elf64 / exec_elf32","/usr/libexec/ld.elf_so"],
+      ["x86 / x86-64","DragonFly BSD","ELF","execve → exec_elf64_imgact","/libexec/ld-elf.so.2"],
+      ["x86 / x86-64","Solaris / illumos","ELF","execve → exec_common → exec_elf","/usr/lib/ld.so.1（32/64 位）"],
+      ["x86 / x86-64","Haiku","ELF","execve → elf_load","/system/lib/runtime_loader（BeOS 系）"],
+      ["x86 / x86-64","ReactOS","PE32 / PE32+","NtCreateProcessEx → MiCreateImageFileMap","ntdll Ldr（兼容 Windows ABI）"],
+      ["x86","MS-DOS","COM（无头纯 16-bit 镜像）/ MZ EXE（可带 NE/LE/LX 扩展）","INT 21h AH=4Bh（EXEC）→ PSP + 重定位 → 跳转","无动态链接器；TSR / 中断向量共享"],
+      ["x86","Windows 3.x / 95 / 98 / Me","NE（16-bit）、LE（VxD 驱动）、PE（32-bit）","Win16 LoadModule / Win32 CreateProcess","NE 段加载器；Win32 用 ntdll Ldr"],
+      ["x86","OS/2","NE（16-bit）、LE / LX（32-bit，Linear Executable）","DosExecPgm / DosLoadModule","OS/2 动态链接器（DOSCALL1 / LX 修复表）"],
+      ["x86","BeOS / Zeta","ELF","execve → elf_load","runtime_loader（/boot/beos/system/lib/runtime_loader）"],
+      ["x86 / x86-64","QNX Neutrino","ELF","execve → elf 加载器（内核 procnto）","ldqnx.so.2"],
+      ["x86 / x86-64","MINIX 3","ELF","execve → elf_load","/lib/ld.so"],
+      ["x86-64","Plan 9","Plan 9 a.out（历史自制变体）；部分移植使用 ELF","exec → a.out / ELF loader","以静态链接为主，无固定动态链接器"],
+      ["x86 / x86-64","ChromeOS / Android x86","ELF","execve → binfmt_elf","ld-linux-* 或 bionic linker64"],
+      ["ARM / ARM64","Linux","ELF（ARM / AArch64）","execve → binfmt_elf → load_elf_binary","ld-linux-armhf.so.3 / ld-linux-aarch64.so.1 / ld-musl-*"],
+      ["ARM / ARM64","Windows（Windows on ARM）","PE32 / PE32+（ARM、ARM64、ARM64EC）","NtCreateProcessEx → MiCreateImageFileMap","ntdll Ldr；x64/x86 程序经模拟层（Prism / WOW64 类机制）"],
+      ["ARM64","macOS / iOS / iPadOS / tvOS / watchOS / visionOS","Mach-O（arm64 / arm64e；Universal/Fat 含多架构切片，IMG4 封装用于签名）","execve → kern_exec.c → load_machfile → 映射 LC_SEGMENT_64","dyld（现代为 dyld4）+ dyld_shared_cache；AMFI 代码签名校验"],
+      ["ARM / ARM64","Android","ELF（PIE 可执行 + .so）","execve → binfmt_elf → load_elf_binary","/system/bin/linker64（bionic linker）；SELinux 强制校验"],
+      ["ARM / ARM64","FreeBSD / NetBSD / OpenBSD","ELF","exec_elf64_imgact / exec_elf32","rtld-elf / ld.elf_so / ld.so"],
+      ["ARM64","ChromeOS","ELF","execve → binfmt_elf","ld-linux-aarch64.so.1"],
+      ["RISC-V（RV32/RV64）","Linux","ELF（lp64 / lp64d / ilp32 等 ABI 变体）","execve → binfmt_elf → load_elf_binary","ld-linux-riscv64-lp64d.so.1 / ld-musl-riscv64.so.1"],
+      ["RISC-V","FreeBSD / NetBSD / OpenBSD","ELF","exec_elf64_imgact / exec_elf32","rtld-elf / ld.elf_so / ld.so"],
+      ["PowerPC / POWER","Linux","ELF（32/64，BE/LE）","execve → binfmt_elf","ld.so.1 / ld64.so.1"],
+      ["PowerPC / POWER","AIX","XCOFF（eXtended COFF，32/64-bit）","execve → AIX 系统 loader（/usr/lib/boot/unix）","AIX 链接编辑器 / loader（导入导出由 XCOFF loader section 描述）"],
+      ["PowerPC","macOS（Classic 及 Mac OS X 10.0–10.5）","Mach-O（10.5 前支持 PPC）；PEF（Classic 旧程序）","execve → load_machfile；Classic 用 PEF loader","dyld / PEF loader"],
+      ["PowerPC","AmigaOS 1–3 / MorphOS / AROS / AmigaOS 4","Hunk（AmigaOS 1–3）；ELF（AmigaOS 4 / MorphOS / AROS）","exec.library!LoadSeg()（Hunk）；ELF loader","Hunk 无动态链接器；ELF 变体用各自 rtld"],
+      ["PowerPC","FreeBSD / NetBSD","ELF","exec_elf32_imgact / exec_elf64_imgact","rtld-elf / ld.elf_so"],
+      ["MIPS","Linux","ELF（32/64，BE/LE，o32/n32/n64 ABI）","execve → binfmt_elf","ld-linux-mipsn8.so.1 等（随 ABI 不同）"],
+      ["MIPS","IRIX（SGI）","ELF（IRIX 5 起；早期 COFF）","execve → ELF loader","/lib/ld.so.1"],
+      ["MIPS","FreeBSD / NetBSD","ELF","exec_elf_imgact","rtld-elf / ld.elf_so"],
+      ["SPARC / SPARC64","Solaris / illumos","ELF（32/64）","execve → exec_elf","/usr/lib/ld.so.1（sparcv9 为 64 位路径）"],
+      ["SPARC64","Linux / FreeBSD / NetBSD","ELF","execve → binfmt_elf / exec_elf64","ld-linux-sparc64.so.1 / rtld-elf"],
+      ["s390 / s390x","Linux on IBM Z","ELF（31/64-bit）","execve → binfmt_elf","ld64.so.1 / ld-linux-s390x.so.1"],
+      ["s390x","z/OS（MVS）","GOFF（General Object File Format）/ Program Object（PDSE 中的 LOAD 模块）","LOAD / LOADEP（SVC 服务）→ 装入主存并转移控制","链接编辑器（BINDER / IEWL）绑定；非 Unix 动态链接模型"],
+      ["s390x","z/VM / z/VSE","GOFF / 360 目标模块、CMS 可执行模块","CMS `LOAD` / VSE 加载程序","静态绑定为主"],
+      ["PA-RISC","HP-UX","SOM（System Object Module，旧）/ ELF（11.x 起）","execve → SOM / ELF loader","/usr/lib/dld.sl（SOM）/ /usr/lib/ld.so.1（ELF）"],
+      ["IA-64（Itanium）","Linux / Windows / HP-UX","ELF / PE32+ / ELF","execve / NtCreateProcessEx","ld-linux-ia64.so.1 / ntdll / ld.so.1"],
+      ["Alpha","Linux / FreeBSD / NetBSD / OpenBSD / Tru64 UNIX","ELF","execve → binfmt_elf / exec_elf64","ld-linux-alpha.so.1 / rtld-elf / ld.so"],
+      ["Alpha / Itanium","OpenVMS","OpenVMS EXE（VMS 可执行镜像格式，非 ELF/PE）","DCL `RUN` → 镜像激活器（Image Activator）","VMS 链接器（LINK）静态/共享镜像绑定"],
+      ["LoongArch（LA32/LA64）","Linux","ELF","execve → binfmt_elf → load_elf_binary","ld-linux-loongarch-lp64d.so.1 / ld-musl-loongarch64.so.1"],
+      ["IBM Power / x86","IBM i（AS/400）","原生程序对象（PASE 环境另为 ELF）","IBM i 程序调用 / PASE execve","IBM i 系统运行库 / PASE ld.so.1"],
+      ["x86 / ARM64 虚拟硬件","VMware ESXi / Xen / KVM / Hyper-V Guest","客户机 OS 自身格式（ELF / PE / Mach-O），虚拟化不引入新用户态格式","Guest 固件（UEFI/BIOS）→ Guest bootloader → Guest 内核","同对应 Guest OS；宿主侧由 VMM 截获敏感指令"]
+    ]
+  },
+  {
+    id:"g3", title:"4. 内核镜像、模块与驱动",
+    desc:"OS 自己以什么格式被加载，以及内核态代码（模块/驱动）如何装入。很多人把 bzImage、vmlinuz、vmlinux 混为一谈。",
+    cols:["OS / 场景","镜像或模块格式","加载器 / 入口路径"],
+    rows:[
+      ["Linux x86（BIOS/UEFI）","bzImage / vmlinuz：gzip 压缩内核 + 16/32-bit setup 头；带 CONFIG_EFI_STUB 时 vmlinuz 自身为 PE/COFF 应用","GRUB / bootmgr / systemd-boot → 解压 → setup.bin → startup_32 → startup_64"],
+      ["Linux x86（UEFI 原生）","vmlinuz.efi / EFI stub（PE/COFF 头 + 压缩内核）","UEFI Boot Manager 以 PE 加载 → efi_stub_entry → 解压内核 → 跳转"],
+      ["Linux ARM64","Image（未压缩 raw 内核）/ Image.gz / fitImage（U-Boot FIT）","U-Boot booti / bootm → 按 Image header 搬运到 DRAM → 跳转；或 UEFI stub"],
+      ["Linux 未压缩内核","vmlinux（ELF，含符号表，供调试、kdump、kexec 使用）","kexec / kdump 可直接按其 ELF Program Header 装载"],
+      ["Linux 内核模块","*.ko（ELF ET_REL 可重定位对象，带 .modinfo / __versions）","insmod/modprobe → init_module / finit_module 系统调用 → kernel/module/main.c load_module → 重定位 → 调 module_init"],
+      ["Windows 内核与引导器","ntoskrnl.exe / hal.dll / winload.efi / winresume.efi（均为 PE32+）","UEFI → bootmgr → winload.efi → MiLoadSystemImage / OslLoadImage → 移交 ntoskrnl"],
+      ["Windows 内核驱动","*.sys（PE32+；用户态驱动为 .dll）","PnP Manager / Service Control Manager → MiLoadSystemImage → DriverEntry"],
+      ["macOS / iOS 内核","mach_kernel（历史单独 Mach-O）/ kernelcache（Mach-O 与 kext 链接后由 IMG4/压缩封装）","BootX（Intel UEFI）/ iBoot（Apple Silicon）→ 验签 → 解压 kernelcache → 跳转"],
+      ["macOS / iOS 内核扩展","*.kext（Mach-O bundle，Info.plist 描述依赖）","kextd / kmutil → kextload → OSKext::loadKext"],
+      ["FreeBSD / NetBSD / OpenBSD 内核","/boot/kernel/kernel（ELF）","loader.efi / loader（Forth 引导器）→ 解析 ELF → 跳转"],
+      ["illumos / Solaris 内核","/platform/.../unix（ELF）","GRUB 或 illumos boot loader → 解析 ELF → 跳转"],
+      ["eBPF 程序","ELF 对象文件内嵌 BPF 指令（.text 节为 BPF ISA）","bpftool / libbpf → bpf(BPF_PROG_LOAD) → 内核 verifier 校验 → JIT 编译为本机 ISA 或解释执行"]
+    ]
+  },
+  {
+    id:"g4", title:"5. 嵌入式 / RTOS / 裸机 / 专用执行环境",
+    desc:"多数没有「进程」概念：镜像静态链接，由 bootloader 或 ROM 装入后直接跳入口；无可动态的 exec 与共享库链接器。",
+    cols:["形态 / 系统","镜像格式","加载器 / 执行方式"],
+    rows:[
+      ["FreeRTOS / ThreadX / uC/OS / Zephyr / RTEMS","ELF（开发调试）、raw .bin、Intel HEX、Motorola S-record、UF2；XIP 时直接在 Flash 执行","芯片 ROM bootloader → MCUboot / U-Boot / 厂商 bootloader → 搬移或 XIP → 静态链接无动态链接器"],
+      ["QNX Neutrino","ELF（进程与共享库均为 ELF）","procnto（微内核 + 进程管理器）execve → ldqnx.so.2"],
+      ["VxWorks","ELF（VxWorks 6/7）；早期 a.out 风格目标模块","VxWorks module loader：loadModule() / ld() → 重定位并注册符号表"],
+      ["Contiki / RIOT / TinyOS","ELF、IHEX、.bin（部分为可重定位模块动态加载）","ROM bootloader / 802.15.4 OTA bootloader；RIOT 支持 mod 动态加载"],
+      ["Android","ELF（native 可执行与 .so）+ DEX / OAT / VDEX（托管字节码）","kernel binfmt_elf + bionic linker64；ART 负责 DEX/OAT 加载与 JIT/AOT"],
+      ["TEE（ARM TrustZone / OP-TEE / Intel SGX）","Trusted Application 为 ELF（OP-TEE 常封装为 .ta），SGX enclave 为 ELF/SGX2 结构","Secure Boot → BL31/ATF → OP-TEE core TA loader / SGX driver + urts 加载与验签"],
+      ["FPGA / CPLD / ASIC 配置","bitstream（.bit / .bin / .svf / .mcs），不是 CPU 指令流","配置控制器（JTAG / QSPI / SelectMAP）加载位流；逻辑电路直接重构"],
+      ["GPU / 加速器","PTX、cubin（CUDA）、SPIR-V（Vulkan/OpenCL）、AMD GCN/RDNA ISA","驱动编译/装载 → GPU command processor 与硬件调度器分发到计算单元"],
+      ["网工设备 / 交换机（IOS / Junos / NX-OS）","厂商私有打包镜像（多为 ELF 或压缩 ELF + 签名封装）","BootROM / 引导镜像 → 解包验签 → 加载系统进程"],
+      ["PLC / 工业控制器","厂商私有运行时镜像或 IEC 61131-3 编译后的目标码/字节码","厂商固件加载器 + 实时运行时解释/执行"]
+    ]
+  },
+  {
+    id:"g5", title:"6. 游戏主机、专用设备与历史平台",
+    desc:"这一组最能说明「格式是生态选择，不是 CPU 或 OS 的必然」。很多格式本质上是 ELF/PE 的签名封装变体。",
+    cols:["平台 / 架构","可执行格式","加载器 / 说明"],
+    rows:[
+      ["PlayStation 2（MIPS）","ELF","PS2 BIOS / ROM ELF loader"],
+      ["PlayStation 3（Cell PPE + SPE）","SELF（Signed ELF）+ SPU 程序（SPU ELF）","bootldr → lv0/lv1/lv2 分级验签 → 加载 SELF"],
+      ["PSP（MIPS）","EBOOT.PBP（PBP 容器封装加密/签名 ELF）","PSP Kernel 加载器解包并验签"],
+      ["PlayStation 4 / 5（x86-64）","SELF / eBoot.bin（ELF 变体，带签名与 FPKG 等封装）","FreeBSD 派生内核与 self loader"],
+      ["Nintendo GameCube / Wii（PowerPC）","DOL（主可执行）/ REL（可重定位模块）","IPL / IOS → DOL loader 按各段偏移加载；REL 由游戏内动态加载"],
+      ["Nintendo DS / 3DS（ARM）","DS：ROM 头 + ARM9/ARM7 二进制；3DS：NCCH 容器（内含 ELF 派生的 exheader/代码）","固件 loader 按 ROM 头指定的入口与加载地址搬运"],
+      ["Nintendo Switch（ARM64）","NSO（Nintendo Switch Object，基于 ELF 的自有结构）","Horizon 内核 loader + 签名校验"],
+      ["Xbox（2001，x86）","XBE（Xbox Executable）","xboxkrnl.exe 内核加载器"],
+      ["Xbox 360（PowerPC）","XEX（Xbox Executable，带媒体/签名头）","XeOS 内核加载器"],
+      ["Sega Dreamcast（SH-4）","Windows CE 用 ELF；原生程序为自定义二进制","Windows CE loader / BIOS IP.BIN 引导"],
+      ["Classic Mac OS（68k）","CODE 资源（资源 fork 中的分段代码资源）","Segment Loader（LoadSeg）按段加载并修正跨段跳转"],
+      ["Classic Mac OS（PPC）/ 早期 Mac OS X","PEF（Preferred Executable Format，含代码碎片与导入表）","PEF loader；Mac OS X 初期与 Mach-O 并存，后由 dyld 统一"],
+      ["AmigaOS 1–3（68k）","Hunk（Hunk header 描述 code/data/bss/reloc）","exec.library!LoadSeg()；动态库 .library 由 exec.library OpenLibrary() 加载"],
+      ["AmigaOS 4 / MorphOS / AROS","ELF","ELF loader（部分兼容 Hunk）"],
+      ["Atari TOS / GEMDOS（68k）","PRG / .TOS / .GEM（含 TXT/DATA/BSS/REL 段头）","GEMDOS Pexec()"],
+      ["Symbian OS（ARM）","E32Image（.exe / .dll，带 UID 与能力签名）","E32Loader / Symbian 内核执行器"],
+      ["Palm OS（68k / ARM）","PRC（Palm Resource Database，含 code 资源）","SysAppLaunch / 资源加载器"],
+      ["RISC OS（ARM）","AIF（Acorn Image Format）/ Absolute 可执行文件","FileSwitch + OS_Load / 非 AIF 直接绝对地址执行"],
+      ["NeXTSTEP / OPENSTEP（68k / x86 / PPC）","Mach-O（NeXT 首创该格式，后被 Apple 继承）","NeXT dynamic loader（dyld 的前身）"],
+      ["HP 3000 / DEC VAX / PDP-11（历史）","各厂商原生可执行格式（如 VAX/VMS EXE、RSX 任务镜像）","各自操作系统镜像激活器"]
+    ]
+  },
+  {
+    id:"g6", title:"7. 字节码 / 托管 / 虚拟 ISA（非 CPU 原生机器码）",
+    desc:"这些不是 CPU 直接取指的机器码，需要运行时解释或 JIT/AOT 编译到宿主 ISA。放在最后是为了和上面的原生格式划清界限。",
+    cols:["生态","格式","加载 / 执行器"],
+    rows:[
+      ["WebAssembly","*.wasm（线性字节码模块，有明确二进制编码与导入/导出段）","浏览器引擎（V8 Liftoff/TurboFan、SpiderMonkey、JSC）或 Wasmtime(Cranelift)/Wasmer JIT/AOT"],
+      ["eBPF","ELF 对象内的 BPF 指令（虚拟 RISC ISA）","内核 verifier（kernel/bpf/verifier.c）+ 架构 JIT（arch/*/net/bpf_jit_comp.c）"],
+      ["Java / JVM","*.class / *.jar / *.jmod（JVM 字节码）","HotSpot / OpenJ9 / GraalVM 类加载器 + 解释器 + C2/Graal JIT"],
+      [".NET / CLR","PE 文件 + CLI 头与 CIL 元数据（.dll / .exe，Native AOT 时为原生码）","CoreCLR / CLR 加载器 + RyuJIT；或 NGen / NativeAOT 预编译"],
+      ["Android ART","DEX（.dex / .apk 内）/ OAT / VDEX","ART：dex2oat AOT 编译 + JIT + 解释器；加载 OatFile"],
+      ["GPU 计算","SPIR-V / NVIDIA PTX / cubin / AMD IL 与 GCN ISA","Vulkan/OpenCL/CUDA 驱动编译器（如 ptxas、SPIR-V 后端）+ GPU 硬件调度"],
+      ["脚本与动态语言 VM","Python .pyc、Lua .luac、Erlang .beam、Ruby .rbc","CPython / Lua VM / BEAM / YARV 各自的加载器与字节码解释器"],
+      ["编译器中间表示","LLVM IR 文本 / bitcode（.bc）","并非最终加载格式；由 clang/LLVM 后端编译为 ELF/PE/Mach-O 等目标格式"]
+    ]
+  },
+  {
+    id:"loaders", title:"8. 按 Loader 反查具体实现",
+    desc:"从「我手上有某种格式，谁负责加载它」反查到具体组件与源码位置，便于实际排障与验证。",
+    cols:["Loader 组件","所属层","负责格式","源码 / 位置线索"],
+    rows:[
+      ["Linux binfmt_elf","内核 exec 层","ELF（含 PIE、ET_DYN、解释器脚本）","fs/binfmt_elf.c：load_elf_binary()；fs/exec.c：do_execve() / search_binary_handler()"],
+      ["Linux binfmt_misc","内核 exec 层","用户注册的任意格式（PE、Wasm、脚本等）","fs/binfmt_misc.c；通过 /proc/sys/fs/binfmt_misc/register 注册解释器"],
+      ["glibc ld.so / musl ld-musl","用户态动态链接器","ELF 共享库依赖与重定位","ld-linux-<arch>.so.2（glibc）/ ld-musl-<arch>.so.1（musl）；入口 _dl_start"],
+      ["Windows MiCreateImageFileMap / ntdll Ldr","内核 + 用户态","PE32 / PE32+","ntoskrnl 映射节；ntdll.dll 的 LdrpInitializeProcess / LdrLoadDll / LdrpResolveDllName"],
+      ["Windows winload.efi","引导层","PE 格式内核与驱动","System32/winload.efi，由 bootmgr 经 UEFI LoadImage 启动"],
+      ["XNU load_machfile","内核 exec 层","Mach-O","bsd/kern/kern_exec.c → mach_loader.c；配合 LC_MAIN / LC_LOAD_DYLIB"],
+      ["dyld（dyld4）","用户态动态链接器","Mach-O 与 dyld_shared_cache","/usr/lib/dyld；共享缓存位于 /System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/"],
+      ["FreeBSD rtld-elf","用户态动态链接器","ELF","/libexec/ld-elf.so.1；内核 sys/kern/kern_exec.c → exec_elf64_imgact()"],
+      ["OpenBSD ld.so","用户态动态链接器","ELF","/usr/libexec/ld.so；内核 sys/kern/exec_elf.c"],
+      ["NetBSD ld.elf_so","用户态动态链接器","ELF","/usr/libexec/ld.elf_so；内核 sys/kern/exec_elf.c"],
+      ["Solaris / illumos rtld","用户态动态链接器","ELF","/usr/lib/ld.so.1；内核 uts/common/os/exec.c"],
+      ["bionic linker","用户态动态链接器","Android ELF","/system/bin/linker64（bionic/linker/linker.cpp）"],
+      ["AIX loader / binder","内核 + 链接器","XCOFF","/usr/lib/boot/unix 中的 loader；/usr/bin/ld 生成 XCOFF 可执行与共享库"],
+      ["z/OS BINDER / LOAD","链接器 + 系统服务","GOFF / Program Object","IEWL/BINDER 绑定；LOAD/LOADEP 系统服务装入"],
+      ["UEFI CoreLoadImage","固件层","PE/COFF（.efi）与 FV/FFS 中的 DXE 模块","EDK2 MdeModulePkg/Core/Dxe/Image/Image.c"],
+      ["U-Boot image loader","引导层","uImage / FIT image","common/image.c、boot/image-fit.c；命令 bootm / booti / bootz"],
+      ["GRUB loader 模块","引导层","Linux bzImage、Image、EFI 应用、multiboot 内核","grub-core/loader/{i386,arm64,efi}/；支持 Multiboot / Multiboot2 规范"],
+      ["Linux module loader","内核模块层","ELF ET_REL（.ko）","kernel/module/main.c：load_module() / init_module 系统调用"],
+      ["ART（dex2oat / OatFileManager）","托管运行时","DEX / OAT / VDEX","art/runtime/oat_file_manager.cc、art/dex2oat/"],
+      ["eBPF verifier + JIT","内核虚拟 ISA","BPF 字节码（ELF 内嵌）","kernel/bpf/verifier.c、kernel/bpf/syscall.c、arch/*/net/bpf_jit_comp.c"]
+    ]
+  }
+];
+
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const hl = (s, q) => !q ? esc(s) : esc(s).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')','gi'), '<mark>$1</mark>');
+
+let currentQ = '';
+function render(){
+  const q = document.getElementById('q').value.trim();
+  currentQ = q;
+  const host = document.getElementById('sections');
+  host.innerHTML = SECTIONS.map(sec => {
+    const vis = sec.rows.filter(r => !q || r.join(' ').toLowerCase().includes(q.toLowerCase()));
+    return `<section id="${sec.id}">
+      <div class="sec-head"><div><h3>${esc(sec.title)} <span class="badge">${vis.length} / ${sec.rows.length} 条</span></h3>
+      <p class="desc">${esc(sec.desc)}</p></div>
+      <button class="sm" data-copy="${sec.id}">复制本表 (Markdown)</button></div>
+      <div class="table-wrap"><table><thead><tr><th>#</th>${sec.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${vis.map((r,i)=>`<tr><td class="idx">${i+1}</td>${r.map((c,j)=>`<td>${j===2 && sec.id==='g2'||j===1 && sec.id!=='g2' ? `<span class="fmt">${hl(c,q)}</span>` : hl(c,q)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${sec.cols.length+1}" style="color:var(--muted)">无匹配项</td></tr>`}</tbody></table></div>
+    </section>`;
+  }).join('');
+
+  // 侧栏计数
+  document.querySelectorAll('[data-cnt]').forEach(el=>{
+    const s = SECTIONS.find(x=>x.id===el.dataset.cnt);
+    el.textContent = s ? s.rows.length : '';
+  });
+
+  // 统计与闭合校验
+  const total = SECTIONS.reduce((a,s)=>a+s.rows.length,0);
+  const hits  = SECTIONS.reduce((a,s)=>a+s.rows.filter(r=>!q||r.join(' ').toLowerCase().includes(q.toLowerCase())).length,0);
+  const g2arch = new Set(SECTIONS.find(s=>s.id==='g2').rows.map(r=>r[0])).size;
+  document.getElementById('stats').innerHTML =
+    `<div class="stat"><div class="n">${SECTIONS.length}</div><div class="t">分类表</div></div>` +
+    SECTIONS.map(s=>`<div class="stat"><div class="n">${s.rows.length}</div><div class="t">${s.title.split('.')[0]} 组</div></div>`).join('') +
+    `<div class="stat"><div class="n">${total}</div><div class="t">条目总计</div></div>` +
+    `<div class="stat"><div class="n">${g2arch}</div><div class="t">表 3 覆盖架构行</div></div>`;
+  document.getElementById('closure').innerHTML = q
+    ? `当前搜索「<b>${esc(q)}</b>」命中 <b>${hits}</b> / ${total} 条。`
+    : `闭合校验：${SECTIONS.map(s=>s.rows.length).join(' + ')} = <b>${total}</b> 条，与侧栏各组计数、各表行数一致。<span class="ok">已闭合</span>`;
+  document.getElementById('filterInfo').textContent = q ? `过滤中：命中 ${hits} 条（共 ${total} 条）` : '';
+
+  host.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
+    const s = SECTIONS.find(x=>x.id===b.dataset.copy);
+    const md = `## ${s.title}\n\n| ${s.cols.join(' | ')} |\n| ${s.cols.map(()=>'---').join(' | ')} |\n` +
+      s.rows.map(r=>`| ${r.map(c=>c.replace(/\|/g,'\\|')).join(' | ')} |`).join('\n');
+    copy(md, `已复制「${s.title.split('.')[1].trim()}」共 ${s.rows.length} 条`);
+  });
+}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+function copy(text, msg){
+  navigator.clipboard.writeText(text).then(()=>toast(msg)).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');ta.remove();toast(msg);
+  });
+}
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('clearQ').onclick=()=>{document.getElementById('q').value='';render();};
+document.getElementById('copyAll').onclick=()=>{
+  const md = '# 计算机二进制格式与 Loader 全景手册 v1.0.0\n\n' +
+    SECTIONS.map(s=>`## ${s.title}\n\n${s.desc}\n\n| ${s.cols.join(' | ')} |\n| ${s.cols.map(()=>'---').join(' | ')} |\n` +
+      s.rows.map(r=>`| ${r.map(c=>c.replace(/\|/g,'\\|')).join(' | ')} |`).join('\n')).join('\n\n');
+  copy(md, `已复制全部 ${SECTIONS.reduce((a,s)=>a+s.rows.length,0)} 条`);
+};
+render();
+</script>
+</body>
+</html>
