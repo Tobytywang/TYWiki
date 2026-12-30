@@ -121,8 +121,8 @@
     "binary-format-loader":  {
                                  "title":  "二进制格式与 Loader 全景手册",
                                  "source":  "D:\\Workspace\\Binary",
-                                 "sourceHash":  "b6caedbb53ac5fa70143f0ad38fc288669d8ecb6b2d5ebf1750ce2d409f459c7",
-                                 "publishedAt":  "2026-12-30T09:41:10.7324227+08:00",
+                                 "sourceHash":  "46519190de1e2f3a1b55c5f507fd5a99ae118299e94dec3dee4607120a5af64c",
+                                 "publishedAt":  "2026-12-30T10:21:49.5400034+08:00",
                                  "url":  "./pages/binary-format-loader/binary-format-loader-handbook-v1.0.0.html"
                              }
 }

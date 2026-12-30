@@ -3,7 +3,7 @@
     "description":  "不同计算机形态与 OS 下的可执行二进制格式与 Loader 全景手册：6 张分类表 103 条 + 1 张 Loader 反查表 20 条，共 123 条；覆盖固件引导、通用 OS × 架构、内核镜像与模块、嵌入式 RTOS、游戏主机与历史平台、字节码运行时；含四级加载骨架、常见坑、全文搜索与 Markdown 复制。",
     "symbol":  "加载器",
     "created":  "2026-12-30T09:41:10.7324227+08:00",
-    "updated":  "2026-12-30T09:41:10.7324227+08:00",
+    "updated":  "2026-12-30T10:21:49.5400034+08:00",
     "source":  "D:\\Workspace\\Binary",
-    "sourceHash":  "b6caedbb53ac5fa70143f0ad38fc288669d8ecb6b2d5ebf1750ce2d409f459c7"
+    "sourceHash":  "46519190de1e2f3a1b55c5f507fd5a99ae118299e94dec3dee4607120a5af64c"
 }
