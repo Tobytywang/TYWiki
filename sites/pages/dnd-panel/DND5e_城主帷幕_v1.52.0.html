@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D&amp;D 5e 桌面参考面板 · 玩家可共览 6 面 A4 v1.52.0（六主题重组 + 密度放宽：六主题建卡/探索/休息采购/战斗/法术/成长与状态；升级·转职要点新增；状态条件战斗接排；武器/护甲表回填全量）</title>
+<style>
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; }
+:root{
+  --ink:#2a2016; --ink-soft:#5c4d3c; --accent:#7b2d26; --accent2:#384f3e;
+  --line:#b7a687; --line-soft:#d7cbb3; --paper:#faf7ee; --head:#e8dfc9;
+  --stripe:#f3eee1; --box:#fffdf7;
+}
+html,body{ margin:0; padding:0; }
+body{
+  background:#e4dfd3; color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+  font-size:9pt; line-height:1.28;
+}
+.toolbar{
+  position:sticky; top:0; z-index:50; background:#2a2016; color:#f4ead6;
+  padding:8px 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  font-size:12px; box-shadow:0 2px 8px rgba(0,0,0,.22);
+}
+.toolbar b{ color:#e6c48a; letter-spacing:.5px; }
+.toolbar input{
+  padding:5px 9px; border:1px solid #8a775b; border-radius:3px;
+  background:#faf7ee; color:#2a2016; font-size:12px; width:210px;
+}
+.toolbar button{
+  padding:5px 10px; border:1px solid #8a775b; border-radius:3px;
+  background:#3d3022; color:#f4ead6; cursor:pointer; font-size:12px;
+}
+.toolbar button:hover{ background:#5a4530; }
+.toolbar .tip{ color:#c8b89c; font-size:11px; margin-left:auto; }
+mark{ background:#ffe08a; color:#2a2016; padding:0 1px; }
+
+.sheet{
+  width:210mm; height:297mm; margin:7mm auto; padding:7mm 8.5mm 7mm;
+  background:var(--paper); box-shadow:0 3px 14px rgba(0,0,0,.18);
+  display:flex; flex-direction:column; overflow:hidden;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+.sheet-head{
+  display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1.2pt solid var(--accent); padding-bottom:1.8mm; margin-bottom:3mm;
+}
+.sheet-head .brand{ font-size:var(--fs-body); color:var(--ink-soft); letter-spacing:.6px; }
+.sheet-head .title{ font-size:15pt; font-weight:700; color:var(--accent); letter-spacing:1px; }
+.sheet-head .meta{ font-size:8pt; color:var(--ink-soft); text-align:right; line-height:1.3; }
+.sheet-head .meta b{ color:var(--accent); font-size:var(--fs-body); }
+.body{ flex:1; min-height:0; display:grid; grid-template-columns:repeat(3,1fr); gap:3.6mm; }
+.body.cols-2{ grid-template-columns:1fr 1fr; gap:4.5mm; }
+.body.cols-top{ grid-template-columns:1.05fr 1fr; grid-template-rows:auto 1fr; gap:4mm 5mm; }
+.span-2{ grid-column:1 / -1; }
+.col{ display:flex; flex-direction:column; gap:2.8mm; min-height:0; }
+/* v1.38.0 同行各列末块自动拉伸补满列高，使底边对齐（消除列间参差白缝；单元格 padding 不变）
+   v1.39.0 拉伸范围扩到列内全部块：余量按块数均分，块内底部留白一致（此前全部堆在末块内部） */
+.body > .col > .block{ flex:1 0 auto; }
+/* v1.41.0 有余量的块加大表格行距吃掉块内底部留白（列预算 = 列slack−4px；每行 +1/+2px 两档） */
+.roomy table td, .roomy table th{ padding-bottom:calc(1.7pt + var(--roomy, 0px)); }
+.roomy-1{ --roomy:1px; }
+.roomy-2{ --roomy:2px; }
+.block{
+  border:.7pt solid var(--line); background:var(--box);
+  padding:2.2mm 2.8mm; border-radius:1pt;
+}
+.block.tight{ padding:1.8mm 2.6mm; }
+.block h3{
+  margin:0 0 1.8mm; padding:0 0 1.3mm; font-size:10pt; font-weight:700;
+  color:var(--accent); border-bottom:.7pt solid var(--line); letter-spacing:.3px;
+}
+.block h4{
+  margin:1.8mm 0 1mm; font-size:var(--fs-body); font-weight:700; color:var(--accent2);
+}
+p{ margin:0 0 1.3mm; }
+ul{ margin:0; padding-left:4mm; }
+li{ margin:0 0 .8mm; }
+/* 统一字号阶梯与表格单元格内边距：全文同一套值，不再按页差异压缩 */
+.sheet{ --fs-body:8pt; --fs-note:8pt; --cell-pv:1.7pt; --cell-ph:2.6pt; }
+table{ width:100%; border-collapse:collapse; font-size:var(--fs-body); line-height:1.2; }
+th{
+  background:var(--head); color:var(--ink); font-weight:700; text-align:left; vertical-align:middle;
+  padding:var(--cell-pv) var(--cell-ph); border:.4pt solid var(--line); white-space:nowrap;
+}
+td{ padding:var(--cell-pv) var(--cell-ph); border:.4pt solid var(--line-soft); vertical-align:middle; }
+td.lbl{ font-weight:700; white-space:nowrap; }
+tr:nth-child(even) td{ background:var(--stripe); }
+td.c,th.c{ text-align:center; vertical-align:middle; font-variant-numeric:tabular-nums; }
+td.num{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; vertical-align:middle; }
+.sheet p, ul li, ol li{ font-size:var(--fs-body); line-height:1.3; }
+table.kv td:first-child{ font-weight:700; white-space:nowrap; width:26%; }
+.note{ font-size:var(--fs-note); color:var(--ink-soft); }
+/* v1.18.0 表格 / 法术位表与紧随其后的说明文字之间留出全篇统一的上间距 */
+table + .note, .slots + .note{ margin-top:1.2mm; }
+.small{ font-size:var(--fs-body); }
+.tag{
+  display:inline-block; background:var(--head); border:.4pt solid var(--line);
+  padding:0 2pt; font-weight:700; color:var(--accent); font-size:var(--fs-body);
+}
+.sheet-foot{
+  margin-top:2.4mm; padding-top:1.4mm; border-top:.6pt solid var(--line);
+  display:flex; justify-content:space-between; align-items:baseline;
+  font-size:var(--fs-body); color:var(--ink-soft);
+}
+.formula{
+  background:#efe7d4; border-left:2pt solid var(--accent); padding:1.2mm 2mm;
+  font-size:var(--fs-body); margin:1mm 0 1.5mm; font-weight:700;
+}
+.blank-lines{ margin-top:1.2mm; }
+.blank-lines div{ border-bottom:.4pt dashed var(--line); height:5.8mm; }
+.init-grid{ display:grid; grid-template-columns:1fr 1fr; gap:1mm 2.5mm; font-size:var(--fs-body); }
+.init-grid span{ border-bottom:.4pt dotted var(--line); display:block; height:5mm; }
+/* ================= v1.26.0 主题重排后的页面布局 ================= */
+/* 通用：类选择器（宽度/不断行）保持与内容无关 */
+.nowrap{ white-space:nowrap; }
+.cls{ font-style:normal; color:var(--accent2); font-weight:400; font-size:inherit; margin-left:1pt; white-space:nowrap; letter-spacing:-.55pt; }
+.sheet td, .sheet th{ letter-spacing:-.12pt; }
+table.key td:first-child, table.key th:first-child{ white-space:nowrap; }
+table.dc td.c{ white-space:nowrap; }
+/* 熟练加值 / 属性调整值表：四列均为短数值，固定列宽并禁止折行 */
+table.prof th, table.prof td{ white-space:nowrap; }
+table.prof th:nth-child(1), table.prof td:nth-child(1){ width:26%; }
+table.prof th:nth-child(2), table.prof td:nth-child(2){ width:23%; }
+table.prof th:nth-child(3), table.prof td:nth-child(3){ width:18%; }
+table.prof th:nth-child(4), table.prof td:nth-child(4){ width:33%; }
+/* 按内容量分配列宽：短标签列收窄，长说明列放宽 */
+table.w-tc, table.w-mv, table.w-vis, table.w-rest, table.w-haz,
+table.w-derive, table.w-attr, table.w-light, table.w-dmg, table.w-core{ table-layout:fixed; }
+table.w-tc td:first-child, table.w-tc th:first-child{ width:28%; white-space:normal; }
+table.w-mv td:first-child, table.w-mv th:first-child{ width:42%; white-space:normal; }
+table.w-vis td:first-child, table.w-vis th:first-child{ width:34%; white-space:normal; }
+table.w-rest td:first-child, table.w-rest th:first-child{ width:32%; white-space:normal; }
+table.w-haz td:first-child, table.w-haz th:first-child{ width:34%; white-space:normal; }
+table.w-derive td:first-child, table.w-derive th:first-child{ width:30%; white-space:normal; }
+table.w-attr td:first-child, table.w-attr th:first-child{ width:34%; white-space:normal; }
+table.w-attr td:first-child .note{ white-space:normal; }
+table.w-light td:first-child, table.w-light th:first-child{ width:30%; white-space:normal; }
+table.w-dmg td:first-child, table.w-dmg th:first-child{ width:17%; }
+table.w-core td:first-child, table.w-core th:first-child{ width:32%; }
+table.w-class{ table-layout:fixed; }
+table.w-class th:nth-child(1), table.w-class td:nth-child(1){ width:7%; }
+table.w-class th:nth-child(2), table.w-class td:nth-child(2){ width:13%; }
+table.w-class th:nth-child(3), table.w-class td:nth-child(3){ width:7%; }
+table.w-class th:nth-child(4), table.w-class td:nth-child(4){ width:23%; }
+table.w-class th:nth-child(5), table.w-class td:nth-child(5){ width:4%; }
+table.w-class th:nth-child(6), table.w-class td:nth-child(6){ width:46%; }
+/* 3 环及以上高频法术表（第 5 面下半） */
+table.sp3 th:first-child, table.sp3 td:first-child{ width:8%; }
+table.sp3 td:nth-child(2){ white-space:nowrap; }
+table.sp3 th:nth-child(2), table.sp3 td:nth-child(2){ width:20%; }
+table.sp3 th:nth-child(3), table.sp3 td:nth-child(3){ width:72%; }
+
+/* P1 检定与属性 */
+#p1 .col{ gap:3mm; }
+#p1 .block{ padding:2.4mm 2.8mm; }
+#p1 table.dc{ table-layout:fixed; }
+#p1 table.dc td:first-child{ width:62%; }
+#p1 table.dc td:nth-child(2){ width:38%; white-space:nowrap; }
+#p1 table.key{ table-layout:fixed; }
+#p1 table.key td:first-child, #p1 table.key th:first-child{ width:24%; }
+#p1 table.key td:nth-child(2), #p1 table.key th:nth-child(2){ width:76%; }
+
+/* P2 战斗与动作 */
+#p2 .col{ gap:4.5mm; }
+#p2 .block{ padding:3.4mm 3mm; }
+
+/* P3 状态 · 环境 · 休息 */
+#p3 .col{ gap:1.2mm; }
+#p3 .block{ padding:1.7mm 2.2mm; }
+#p3 .block h3{ margin-bottom:.5mm; padding-bottom:.4mm; }
+
+/* P4 法术速查（原第 6 面整段迁入） */
+#p4{ padding:4.8mm 8.5mm 4.8mm; }
+#p4 .body{ grid-template-columns:1fr 1fr 1fr; gap:.3mm 2.2mm; grid-template-rows:auto 1fr; }
+#p4 .col{ gap:.3mm; }
+#p4 .block.tight{ padding:.55mm 1.5mm; }
+#p4 .block h3{ margin-bottom:.3mm; padding-bottom:.2mm; }
+#p4 .col.span-2{ grid-column:1 / -1; display:flex; flex-direction:column; gap:0; }
+#p4 .slots{ display:grid; grid-template-columns:repeat(3,1fr); gap:.2mm; }
+#p4 .slots table{ line-height:1; table-layout:fixed; }
+#p4 .slots table th:first-child, #p4 .slots table td:first-child{ width:15%; }
+#p4 .slots table th:not(:first-child), #p4 .slots table td:not(:first-child){ width:9.44%; }
+#p4 table{ line-height:1.1; }
+.spells{ table-layout:fixed; line-height:1; }
+.spells th:nth-child(1),.spells td:nth-child(1){ width:35%; }
+.spells th:nth-child(2),.spells td:nth-child(2){ width:10%; }
+.spells td:nth-child(3){ width:55%; }
+.spells th{ white-space:normal; }
+.spells td:first-child{ font-weight:700; }
+.spells th:nth-child(2), .spells td:nth-child(2){
+  text-align:center; vertical-align:middle; white-space:nowrap; color:var(--ink);
+}
+.spells .nm{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:1.2pt; row-gap:3pt; white-space:nowrap; }
+.spells .nm .cls{ margin-left:0; }
+#p4 .col.span-2 .note{ letter-spacing:-.15pt; }
+#p4 > .sheet-head{ margin-bottom:1mm; padding-bottom:1.2mm; }
+#p4 > .sheet-foot{ margin-top:1mm; padding-top:.6mm; }
+
+/* P5 装备 · 物品 + 中段页眉 + 法术（续） */
+#p5 .body{ grid-template-columns:1fr 1fr 1fr; gap:1.1mm; }
+#p5 .col{ display:flex; flex-direction:column; gap:.6mm; }
+#p5 .block{ padding:.7mm 2.2mm; }
+/* v1.33.0 左栏（武器）余量 101px：放宽块 padding 与 h3 间距吸收一部分，其余用武器特性行补 */
+#p5 .col:first-child .block{ padding:2mm 2.2mm; }
+#p5 .col:first-child .block h3{ margin-bottom:.8mm; padding-bottom:.6mm; }
+#p5 .col:first-child{ gap:2.2mm; }
+#p5 .col:first-child .formula{ margin-bottom:.8mm; }
+#p5 .block h3{ margin:0 0 .2mm; padding:0 0 .2mm; }
+#p5 table{ line-height:1.1; }
+#p5 table.wp td:nth-child(2){ white-space:nowrap; }
+#p5 .sec-head{
+  grid-column:1 / -1; display:flex; align-items:center; gap:1.4mm;
+  padding:.6mm 2.4mm; background:var(--head); border:.7pt solid var(--line);
+  border-left:2.4pt solid var(--accent); border-radius:1pt;
+  font-size:10pt; font-weight:700; color:var(--accent); letter-spacing:.4px;
+}
+#p5 .cont2{ grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:1.5mm; align-items:stretch; }
+#p5 .cont2 > .block{ padding:.7mm 2.4mm; }
+
+/* P6 角色：数值 · 职业 · 种族 */
+/* v1.32.0 职业表全单行腾出 ~41px 后，放宽块级 padding 与各级间距把顶部行占满
+   （单元格 padding 1.7/2.6pt 全篇统一，不动；仅块级/间距层面调整） */
+#p6{ padding:4.8mm 8.5mm 4.8mm; }
+#p6 .body{ grid-template-rows:1fr auto auto; gap:1mm 3.6mm; margin-bottom:1.5mm; }
+#p6 .col{ gap:1.5mm; }
+#p6 .col.span-2{ grid-column:1 / -1; }
+#p6 .block{ padding:1.7mm 2.4mm; }
+#p6 .block h3{ margin-bottom:.4mm; padding-bottom:.3mm; }
+#p6 > .sheet-head{ margin-bottom:1mm; padding-bottom:1.2mm; }
+#p6 > .sheet-foot{ margin-top:1mm; padding-top:.7mm; }
+/* col0 只有一块（核心数值），用更大的块 padding + 注释上边距对齐三列底边 */
+#p6 .col:first-child .block{ padding:3.2mm 2.4mm; }
+#p6 .col:first-child .note{ margin-top:1mm; }
+/* col2（熟练+XP）基础内容最高，块 padding 相应收紧 */
+#p6 .col:nth-child(3) .block{ padding:.8mm 2.4mm; }
+
+/* v1.26.0 新增：升级 XP 表（3 组 等级/XP 紧凑并排） */
+table.xp{ table-layout:fixed; }
+table.xp th, table.xp td{ white-space:nowrap; padding-left:1pt; padding-right:1pt; }
+table.xp th:nth-child(1), table.xp td:nth-child(1),
+table.xp th:nth-child(3), table.xp td:nth-child(3),
+table.xp th:nth-child(5), table.xp td:nth-child(5){ width:12%; }
+table.xp th:nth-child(2), table.xp td:nth-child(2),
+table.xp th:nth-child(4), table.xp td:nth-child(4),
+table.xp th:nth-child(6), table.xp td:nth-child(6){ width:21.33%; }
+/* v1.31.0 职业表列宽显式分配：关键属性 17% 消灭孤字折行（魅力→人、力量或敏捷、体质→质），
+   施法能力 27% 让「魔契魔法（短休回复，至 5 环）」单行；尾列吃余量 ~33.5%（最长 17 字仍单行），
+   全表 13 行无一折行，表高约 -41px */
+#p6 .w-class th:nth-child(1), #p6 .w-class td:nth-child(1){ width:9%; }
+#p6 .w-class th:nth-child(2), #p6 .w-class td:nth-child(2){ width:17%; }
+#p6 .w-class th:nth-child(3), #p6 .w-class td:nth-child(3){ width:9%; }
+#p6 .w-class th:nth-child(4), #p6 .w-class td:nth-child(4){ width:27%; }
+#p6 .w-class th:nth-child(5), #p6 .w-class td:nth-child(5){ width:4.5%; }
+/* v1.26.0 统一：职业缩写一律第二行；法术表样式全局化 + 两行间隙 1.2pt */
+.spells .nm .cls{ flex:0 0 100%; }
+.spells .nm{ row-gap:1.2pt; }
+/* v1.26.0 法术表「时间」列 10%→11% 并收紧该列左右 padding：表头两字不再贴边挤压 */
+.spells th:nth-child(2), .spells td:nth-child(2){ width:11%; white-space:nowrap; padding-left:1pt; padding-right:1pt; }
+/* v1.26.0 表头「法术/职业」缩短后重排列宽：首列 35%→32.5%（内边距 1.2pt、缩写组字距 -.7pt），
+   时间列 11%→13% 让「10 分」不再溢出色框，关键效果 54%→54.5% */
+/* v1.30.0 「侦测魔法→全部、人类定身术→除游」后最长缩写 5 字：首列 32.5%→24%，
+   关键效果列 54.5%→63% 吃进省出的宽度 */
+.spells th:nth-child(1), .spells td:nth-child(1){ width:26%; padding-left:1.2pt; padding-right:1.2pt; }
+.spells th:nth-child(2), .spells td:nth-child(2){ width:13%; padding-left:.8pt; padding-right:.8pt; }
+.spells td:nth-child(3){ width:61%; }
+.spells .nm .cls{ letter-spacing:-.7pt; }
+/* v1.29.0：P6 两张主表（12 职业 / 9 种族）8pt→8.5pt（注释仍 8pt）；
+   顶部「核心数值」块精简描述与注释折行，补偿底部表长高（约 46px） */
+#p6 .col.span-2 table{ font-size:8.5pt; }
+@media print{
+  body{ background:#fff; }
+  .toolbar{ display:none !important; }
+  .sheet{ margin:0; box-shadow:none; page-break-after:always; break-after:page; }
+  .sheet:last-of-type{ page-break-after:auto; break-after:auto; }
+}
+
+/* v1.50/51 重组遗留 */
+#p2 .col{ gap:1.4mm; }
+#p2{ --cell-pv:1.0pt; }
+#p5 .col{ gap:1mm; }
+#p3 .col{ gap:1mm; }
+/* v1.51 p5 三列正块化：压平旧接排布局残留 + 密度微调（仅 p5） */
+#p5{ --cell-pv:1.2pt; }
+#p5 .body{ margin-bottom:0; }
+#p5 table{ line-height:1.04; }
+#p5 .block{ padding:.6mm 2.2mm; }
+#p5 .col:first-child .block{ padding:.6mm 2.2mm; }
+#p5 .col:first-child{ gap:1mm; }
+#p5 .col:first-child .block h3{ margin-bottom:.2mm; padding-bottom:.2mm; }
+#p6 .col:first-child .block{ padding:.6mm 2.8mm; }
+/* p5 第 3 列（施法要点/休息/补遗）加密 */
+#p5 .col:last-child{ --cell-pv:.6pt; gap:.6mm; }
+#p5 .col:last-child ul{ padding-left:2mm; }
+#p5 .col:last-child ul li{ line-height:1.05; margin-bottom:.2mm; }
+#p5 .col:last-child table.spells{ line-height:1; }
+
+/* v1.52 密度放宽：按列吸收重组余留空白（目标每列 ≤8mm） */
+.dc-flow{ columns:2; column-gap:3mm; }
+.dc-flow h4{ break-after:avoid; }
+#p1 .block{ padding:3mm 2.8mm; }
+#p1 .col{ gap:4.5mm; }
+#p1 ul li{ line-height:1.5; }
+#p1 table{ line-height:1.3; }
+#p1{ --cell-pv:2.6pt; }
+#p1 .col:nth-child(1){ --cell-pv:2.2pt; }
+#p1 .col:nth-child(3){ --cell-pv:3.4pt; }
+#p1 .col:nth-child(3) .block{ padding:3mm 2.8mm; }
+#p2 .col:nth-child(2){ --cell-pv:4pt; }
+#p2 .col:nth-child(3){ --cell-pv:1.6pt; }
+#p3 .col:nth-child(1){ --cell-pv:2.6pt; }
+#p3 .col:nth-child(1) ul li{ line-height:1.45; }
+#p3 .col:nth-child(2){ --cell-pv:4pt; }
+#p3 .col:nth-child(2) table{ line-height:1.4; }
+#p6 .col:nth-child(3){ --cell-pv:3.5pt; }
+#p6 .col:nth-child(3) .block{ padding:3.5mm 2.8mm; }
+#p6 .col:nth-child(3) table{ font-size:9pt; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <b>D&D 5e 桌面参考面板 v1.35.0 · 玩家可共览</b>
+  <input id="q" type="search" placeholder="搜索规则关键词（如：掩护、力竭、DC）">
+  <button onclick="jump(1)">第1面</button><button onclick="jump(2)">第2面</button>
+  <button onclick="jump(3)">第3面</button><button onclick="jump(4)">第4面</button>
+  <button onclick="jump(5)">第5面</button><button onclick="jump(6)">第6面</button>
+  <button onclick="window.print()">打印 / 导出 PDF</button>
+  <span class="tip">A4 纵向 · 长边翻转双面打印 · 3 张纸 = 6 面</span>
+</div>
+
+<section class="sheet" id="p6">
+  <div class="sheet-head">
+    <div><span class="brand">D&amp;D 5e · 桌面共用参考面板 · </span><span class="title">建卡：数值 · 职业 · 种族</span></div>
+    <div class="meta">纸张 1 · 正面<br><b>第 1 / 6 面</b></div>
+  </div>
+  <div class="body">
+<div class="col">
+<div class="roomy roomy-2 block">
+        <h3>7 项核心数值（6 属性 + 熟练）</h3>
+        <table class="dense key w-core">
+          <tr><th>项目</th><th>代表什么 / 主要用途</th></tr>
+          <tr><td>力量 STR</td><td>肌肉与爆发：近战攻击与伤害、运动、举重、擒抱、破门</td></tr>
+          <tr><td>敏捷 DEX</td><td>协调与反应：先攻、远程、潜行/特技、敏豁、轻中甲</td></tr>
+          <tr><td>体质 CON</td><td>耐力与生命：HP 上限、专注检定、体质豁免、抗寒热</td></tr>
+          <tr><td>智力 INT</td><td>学识与推理：调查/奥术/历史/宗教、法师 DC</td></tr>
+          <tr><td>感知 WIS</td><td>直觉与观察：察觉/洞察/医药/生存、抗魅惑、牧师 DC</td></tr>
+          <tr><td>魅力 CHA</td><td>社交与意志：说服/威吓/欺骗/表演、交涉、驱散、术士/吟游诗人法术 DC</td></tr>
+          <tr><td>熟练加值</td><td>只加一次：熟练的检定、豁免、攻击与法术 DC；随等级 +2 升至 +6</td></tr>
+          <tr><td>被动检定</td><td>10 + 技能修正；有优势 +5、劣势 −5</td></tr>
+        </table>
+        <p class="note">属性调整值 = ⌊(属性值 − 10) / 2⌋。</p>
+      </div>
+    </div>
+<div class="col">
+<div class="roomy roomy-2 block">
+        <h3>派生数值速算</h3>
+        <table class="dense kv w-derive">
+          <tr><td>先攻</td><td>敏捷调整值（+ 熟练加值，若有）</td></tr>
+          <tr><td>护甲等级 AC</td><td>无甲 10+敏捷；轻甲基础+敏捷；中甲基础+敏捷(上限+2)；重甲基础；盾牌 +2</td></tr>
+          <tr><td>生命值 HP</td><td>1 级取满值 + 体质调整；之后每级职业骰均值/掷骰 + 体质调整（至少 +1）</td></tr>
+          <tr><td>攻击 / 豁免</td><td>对应属性调整值 +（熟练时）熟练加值</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>六项豁免速查</h3>
+        <table class="dense">
+          <tr><td>力量豁免</td><td>抗推撞、擒抱脱身、被束缚</td></tr>
+          <tr><td>敏捷豁免</td><td>躲避范围法术、陷阱、火焰</td></tr>
+          <tr><td>体质豁免</td><td>毒素、疾病、专注、强行军</td></tr>
+          <tr><td>智力豁免</td><td>幻术、记忆抹除、心灵冲击</td></tr>
+          <tr><td>感知豁免</td><td>魅惑、恐惧、魅惑类法术</td></tr>
+          <tr><td>魅力豁免</td><td>驱散、放逐、灵魂类效果</td></tr>
+        </table>
+      </div>
+    </div>
+<div class="col">
+<div class="roomy roomy-1 block">
+        <h3>熟练加值 / 属性调整值</h3>
+        <table class="dense prof">
+          <tr><th>等级</th><th class="c">熟练</th><th>属性</th><th class="c">调整值</th></tr>
+          <tr><td>1–4</td><td class="c">+2</td><td>1–3</td><td class="c">−5 至 −4</td></tr>
+          <tr><td>5–8</td><td class="c">+3</td><td>4–5</td><td class="c">−3 至 −2</td></tr>
+          <tr><td>9–12</td><td class="c">+4</td><td>6–7</td><td class="c">−2 至 −1</td></tr>
+          <tr><td>13–16</td><td class="c">+5</td><td>8–9</td><td class="c">−1 至 +0</td></tr>
+          <tr><td>17–20</td><td class="c">+6</td><td>10–11</td><td class="c">+0 至 +1</td></tr>
+          <tr><td colspan="2" rowspan="2"></td><td>12–19</td><td class="c">+1 至 +4</td></tr>
+          <tr><td>20–29</td><td class="c">+5 至 +9（无上限）</td></tr>
+        </table>
+      </div>
+    </div>
+<div class="col span-2">
+<div class="block tight">
+        <h3>12 职业关键属性与施法关联（PHB 2014）</h3>
+        <table class="dense w-class">
+          <tr><th>职业</th><th>关键属性</th><th>施法属性</th><th>施法能力</th><th class="c">HD</th><th>核心定位与标志</th></tr>
+          <tr><td>野蛮人</td><td>力量、体质</td><td>—</td><td>无（狂暴时不可施法）</td><td class="c">d12</td><td>狂暴减伤、鲁莽攻击、无甲防御</td></tr>
+          <tr><td>吟游诗人</td><td>魅力</td><td><b>魅力</b></td><td>全施法 0–9 环</td><td class="c">d8</td><td>吟游灵感骰、万能辅助、魔法秘密</td></tr>
+          <tr><td>牧师</td><td>感知、体质</td><td><b>感知</b></td><td>全施法 0–9 环</td><td class="c">d8</td><td>治疗、神域法术、引导神力、驱散亡灵</td></tr>
+          <tr><td>德鲁伊</td><td>感知、体质</td><td><b>感知</b></td><td>全施法 0–9 环</td><td class="c">d8</td><td>野兽变形、自然法术、大地/月亮结社</td></tr>
+          <tr><td>战士</td><td>力量或敏捷、体质</td><td>—</td><td>无</td><td class="c">d10</td><td>全武器全护甲、战斗风格、动作如潮</td></tr>
+          <tr><td>武僧</td><td>敏捷、感知</td><td>—</td><td>无（部分特性用感知 DC）</td><td class="c">d8</td><td>徒手连击、疾风步、气点</td></tr>
+          <tr><td>圣武士</td><td>力量、魅力</td><td><b>魅力</b></td><td>半施法 2 级起至 5 环</td><td class="c">d10</td><td>正义之击、圣盾、治疗增益、勇气光环</td></tr>
+          <tr><td>游侠</td><td>敏捷、感知</td><td><b>感知</b></td><td>半施法 2 级起至 5 环</td><td class="c">d10</td><td>追踪、远程与双持、自然法术</td></tr>
+          <tr><td>盗贼</td><td>敏捷</td><td>—</td><td>无</td><td class="c">d8</td><td>潜行、偷袭、灵巧手、技能专精</td></tr>
+          <tr><td>术士</td><td>魅力、体质</td><td><b>魅力</b></td><td>全施法 0–9 环</td><td class="c">d6</td><td>血脉天赋、超魔、法术点</td></tr>
+          <tr><td>邪术师</td><td>魅力、体质</td><td><b>魅力</b></td><td>魔契魔法（短休回复，至 5 环）</td><td class="c">d8</td><td>契约、魔契祈唤、短休补法术位</td></tr>
+          <tr><td>法师</td><td>智力</td><td><b>智力</b></td><td>全施法 0–9 环</td><td class="c">d6</td><td>法术书、仪式施法、学派专精</td></tr>
+        </table>
+        <p class="note"><b>关键属性</b>决定攻击、豁免 DC、AC 与技能；<b>施法属性</b>决定法术 DC 与法术攻击 = 8 + 熟练 + 施法属性修正。例：法师用智力，牧师/德鲁伊/游侠用感知，吟游/术士/邪术师/圣武士用魅力；第 3 面缩写即本表可用职业。</p>
+      </div>
+    </div>
+<div class="col span-2">
+<div class="block tight">
+        <h3>9 个标准种族速查（PHB / Basic Rules 2014）</h3>
+        <table class="dense key">
+          <tr><th>种族</th><th>属性加成</th><th>体型 / 速度</th><th class="c nowrap">暗视</th><th>标志性特性与主要亚种</th></tr>
+          <tr><td>矮人</td><td>体质 +2</td><td>中 / 25 尺</td><td class="c nowrap">60 尺</td><td>毒抗与毒豁免优势、穿重甲不减速、石造物史检双倍熟练；山丘 +感知1/每级+1HP，山地 +力量2/轻中甲熟练</td></tr>
+          <tr><td>精灵</td><td>敏捷 +2</td><td>中 / 30 尺</td><td class="c nowrap">60 尺</td><td>察觉熟练、魅惑豁免优势、魔法无法催眠、4 小时冥想代睡眠；高精灵 +智力1/1 法师戏法，木精灵 +感知1/35 尺/自然躲藏</td></tr>
+          <tr><td>半身人</td><td>敏捷 +2</td><td>小 / 25 尺</td><td class="c nowrap">—</td><td>d20 掷 1 可重掷、恐慌豁免优势、可穿过大型生物空间；轻足 +魅力1/躲藏，壮实 +体质1/毒抗</td></tr>
+          <tr><td>人类</td><td>全属性 +1</td><td>中 / 30 尺</td><td class="c nowrap">—</td><td>额外 1 项技能熟练与 1 种语言；变体人类：2 项属性各 +1、1 项技能熟练、1 个专长</td></tr>
+          <tr><td>龙裔</td><td>力量 +2 魅力 +1</td><td>中 / 30 尺</td><td class="c nowrap">—</td><td>龙息喷吐（2d6 起，6/11/16 级增至 3/4/5d6，DC = 8+体质+熟练，短休回复）、对应元素抗性、威吓熟练</td></tr>
+          <tr><td>侏儒</td><td>智力 +2</td><td>小 / 25 尺</td><td class="c nowrap">60 尺</td><td>对抗魔法的智力/感知/魅力豁免优势；岩侏儒 +体质1/工匠工具与发条小装置</td></tr>
+          <tr><td>半精灵</td><td>魅力 +2，另两项各 +1</td><td>中 / 30 尺</td><td class="c nowrap">60 尺</td><td>魅惑豁免优势、魔法无法催眠、2 项自选技能熟练、额外 1 种语言</td></tr>
+          <tr><td>半兽人</td><td>力量 +2 体质 +1</td><td>中 / 30 尺</td><td class="c nowrap">60 尺</td><td>降至 0 HP 时改留 1 HP（每长休 1 次）、近战重击额外 1 个伤害骰、威吓熟练</td></tr>
+          <tr><td>提夫林</td><td>魅力 +2 智力 +1</td><td>中 / 30 尺</td><td class="c nowrap">60 尺</td><td>火焰抗性、已知奇术、3 级狱火斥责 / 5 级黑暗术各 1 次每长休（魅力施法）</td></tr>
+        </table>
+        <p class="note">属性加成为 2014 版固定值（2024 版改自选 +2/+1，勿混用）；黑暗视觉 = 黑暗中灰度视野。</p>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <span>依据：PHB 2014 / SRD 5.1（属性、职业、种族）</span>
+    <span>双面打印：长边翻转 · 本张背面 = 第 2 面</span>
+  </div>
+</section>
+<section class="sheet" id="p1">
+  <div class="sheet-head">
+    <div><span class="brand">D&amp;D 5e · 桌面共用参考面板 · </span><span class="title">探索：检定 · 环境与行进</span></div>
+    <div class="meta">纸张 1 · 背面<br><b>第 2 / 6 面</b></div>
+  </div>
+  <div class="body">
+    <div class="col">
+<div class="block">
+        <h3>典型难度等级 DC</h3>
+        <table>
+          <tr><th>难度</th><th class="c">DC</th><th>参考情形</th></tr>
+          <tr><td>极简单</td><td class="c">5</td><td>例行、几乎不会失败</td></tr>
+          <tr><td>简单</td><td class="c">10</td><td>常规、无压力的动作</td></tr>
+          <tr><td>中等</td><td class="c">15</td><td>需要技巧或稍有风险</td></tr>
+          <tr><td>困难</td><td class="c">20</td><td>高难度、危险或专业</td></tr>
+          <tr><td>极难</td><td class="c">25</td><td>接近能力极限</td></tr>
+          <tr><td>几乎不可能</td><td class="c">30</td><td>传奇壮举</td></tr>
+        </table>
+      </div>
+<div class="block dc-flow">
+        <h3>常用动作 DC 速查（难度参考）</h3>
+        <h4>力量（运动）</h4>
+        <table class="dense">
+          <tr><td>破开腐朽木门、栅栏</td><td class="c">10–13</td></tr>
+          <tr><td>攀爬粗糙墙面</td><td class="c">10–15</td></tr>
+          <tr><td>撞开普通木门</td><td class="c">15</td></tr>
+          <tr><td>攀爬湿滑 / 无立足点墙</td><td class="c">15–20</td></tr>
+          <tr><td>游过湍流、危险水域</td><td class="c">15</td></tr>
+          <tr><td>接住坠落同伴并站稳</td><td class="c">15–20</td></tr>
+          <tr><td>撞开加固木门 / 铁门</td><td class="c">20–25</td></tr>
+        </table>
+        <h4>敏捷（特技 / 潜行 / 巧手）</h4>
+        <table class="dense dc">
+          <tr><td>跳远落入困难地形站稳（特技）</td><td class="c">10</td></tr>
+          <tr><td>越过不高于跳距 1/4 的低障（运动）</td><td class="c">10</td></tr>
+          <tr><td>穿过狭窄缝隙 / 保持平衡</td><td class="c">10–15</td></tr>
+          <tr><td>雨夜在屋檐间跳跃（特技）</td><td class="c">15–20</td></tr>
+          <tr><td>藏匿于掩护或隐蔽后（潜行）</td><td class="c">对抗被动感知</td></tr>
+          <tr><td>撬锁、扒窃（盗贼工具）</td><td class="c">10 / 15 / 20 / 25</td></tr>
+        </table>
+        <h4>体质 / 智力</h4>
+        <table class="dense dc">
+          <tr><td>强行军（每日额外小时数 n）</td><td class="c">10 + n</td></tr>
+          <tr><td>憋气、抗寒抗热</td><td class="c">10–15</td></tr>
+          <tr><td>饮下可疑水源（判断毒性）</td><td class="c">10–15</td></tr>
+          <tr><td>回忆常识（常见 / 冷门 / 秘闻）</td><td class="c">10 / 15 / 20</td></tr>
+          <tr><td>辨识法术（奥术）</td><td class="c">10 + 法术环位</td></tr>
+          <tr><td>调查线索、估价、破译文字</td><td class="c">10–20</td></tr>
+        </table>
+        <h4>感知 / 魅力</h4>
+        <table class="dense">
+          <tr><td>察觉隐藏物、陷阱</td><td class="c">10–20</td></tr>
+          <tr><td>追踪足迹（视地面与时长）</td><td class="c">10–20</td></tr>
+          <tr><td>在酒馆 / 集市打探消息</td><td class="c">10–15</td></tr>
+          <tr><td>识别动植物 / 地貌</td><td class="c">10–20</td></tr>
+          <tr><td>稳定濒死伤势（医药）</td><td class="c">10</td></tr>
+          <tr><td>洞察谎言</td><td class="c">对抗对方欺骗</td></tr>
+          <tr><td>说服 / 威吓 / 欺骗<br><span class="note">友好 / 中立 / 敌对</span></td><td class="c">10 / 15 / 20<br><span class="note">或对抗洞察</span></td></tr>
+        </table>
+        <p class="note">以上为参考区间，按任务难度、环境、资源与对手调整；不要因一次失败立刻封死剧情。</p>
+      </div>
+    </div>
+    <div class="col">
+<div class="block">
+        <h3>d20 检定核心规则</h3>
+        <div class="formula">d20 + 属性调整值 + 熟练加值（熟练时） ≥ DC</div>
+        <ul>
+          <li><b>优势 / 劣势</b>：掷两个 d20 取高 / 取低。同类不叠加；同时存在则相互抵消（多对一亦抵消）。</li>
+          <li><b>被动检定</b>：10 + 全部相关修正；有优势 +5，有劣势 −5。常用于察觉、洞察。</li>
+          <li><b>协助</b>：花一个动作帮盟友，盟友下一次相关检定获优势（须在你下回合开始前进行）。</li>
+          <li><b>对抗检定</b>：双方各自掷检定比总值，不适用固定 DC；平局视为防守方守住（由 DM 裁定）。</li>
+          <li><b>自然 20 / 1</b>：自动成功/失败只适用于攻击检定与死亡豁免；属性检定掷 20 仍可能失败。</li>
+          <li><b>固定值（可选）</b>：取 10 = 至少 10+修正；取 20 = 保证成功，仅在有足够时间且无压力时可用。</li>
+          <li><b>发动时机</b>：只在不确定结果且有失败代价时要求检定；无风险直接成功。</li>
+        </ul>
+      </div>
+<div class="block">
+        <h3>常用判定公式与被动值</h3>
+        <table class="kv dense">
+          <tr><td>被动感知</td><td>10 + 感知(察觉)修正</td></tr>
+          <tr><td>潜行对抗</td><td>敏捷(潜行) vs 观察者被动感知 / 主动察觉</td></tr>
+          <tr><td>法术豁免 DC</td><td>8 + 施法属性调整值 + 熟练加值</td></tr>
+          <tr><td>法术攻击加值</td><td>施法属性调整值 + 熟练加值</td></tr>
+          <tr><td>死亡豁免</td><td>d20 ≥ 10；1 = 两次失败；20 = 回 1 HP</td></tr>
+          <tr><td>专注检定</td><td>d20 + 体质调整值 ≥ 10 或伤害一半（取高）</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>18 项技能 ↔ 属性</h3>
+        <table class="dense key">
+          <tr><th>属性</th><th>技能</th></tr>
+          <tr><td>力量 STR</td><td>运动</td></tr>
+          <tr><td>敏捷 DEX</td><td>特技、躲藏、巧手</td></tr>
+          <tr><td>智力 INT</td><td>奥术、历史、调查、自然、宗教</td></tr>
+          <tr><td>感知 WIS</td><td>察觉、洞察、医药、生存、驯兽</td></tr>
+          <tr><td>魅力 CHA</td><td>欺骗、威吓、表演、说服</td></tr>
+        </table>
+        <p class="note">技能加值 = 属性调整值 +（熟练时）熟练加值；可自主分配熟练，不必受职业列表限制（PHB 2014 规则）。</p>
+      </div>
+    </div>
+    <div class="col">
+<div class="block">
+        <h3>光照与能见度</h3>
+        <table class="dense w-light">
+          <tr><td class="lbl">明亮</td><td>无减值</td></tr>
+          <tr><td class="lbl">昏暗（微光）</td><td>依赖视觉的感知检定劣势（有微光 / 黑暗视觉者除外）</td></tr>
+          <tr><td class="lbl">黑暗</td><td>视同目盲；需光源、微光视觉或黑暗视觉</td></tr>
+          <tr><td class="lbl">微光视觉</td><td>昏暗光照下视同明亮</td></tr>
+          <tr><td class="lbl">黑暗视觉</td><td>黑暗中视同昏暗，昏暗下视同明亮；有效距离按种族 / 怪物条目</td></tr>
+          <tr><td class="lbl">隐蔽 / 掩护</td><td>重度遮蔽可作躲藏检定；半遮蔽只提供掩护</td></tr>
+          <tr><td class="lbl">声音</td><td>室外清晰交谈约 300 尺，隔墙与门衰减</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>环境危害速查</h3>
+        <table class="dense key w-haz">
+          <tr><td>坠落</td><td>每 10 尺 1d6 钝击，上限 20d6</td></tr>
+          <tr><td>憋气</td><td>1 + 体质调整值 分钟（至少 30 秒）；耗尽后降至 0 HP</td></tr>
+          <tr><td>缺水 / 断粮</td><td>缺水 3 天 + 体质豁免失败 → 力竭；按 DMG 环境表裁定</td></tr>
+          <tr><td>极端冷热 / 缺氧</td><td>按暴露时长掷豁免，失败累积力竭</td></tr>
+          <tr><td>结冰 / 湿滑地面</td><td>敏捷 DC 10，失败倒地</td></tr>
+          <tr><td>流沙 / 深泥</td><td>运动 DC 10+ 挣脱</td></tr>
+          <tr><td>医疗与复活</td><td>稳定 DC 10 医药；复活规则见本页「角色成长」</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>优劣势常见来源</h3>
+        <table class="dense adv">
+          <tr><th>情形</th><th class="c">结果</th></tr>
+          <tr><td>目标目盲/麻痹/束缚/昏迷</td><td class="c">优势</td></tr>
+          <tr><td>目标石化/震慑/倒地（近战）</td><td class="c">优势</td></tr>
+          <tr><td>隐形、躲藏或目标未察觉</td><td class="c">优势</td></tr>
+          <tr><td>同伴协助（Help）或法术赋予</td><td class="c">优势</td></tr>
+          <tr><td>看不见目标（隐形/黑暗/目盲）</td><td class="c">劣势</td></tr>
+          <tr><td>自己中毒/恐慌或力竭 3 级</td><td class="c">劣势</td></tr>
+          <tr><td>远程 5 尺内有敌 / 超射程</td><td class="c">劣势</td></tr>
+          <tr><td>无甲/盾牌熟练、水中近战</td><td class="c">劣势</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <span>依据：PHB / SRD 5.1（2014 版 5e）· 检定、探索与环境</span>
+    <span>双面打印：长边翻转 · 本张正面 = 第 1 面</span>
+  </div>
+</section>
+<section class="sheet" id="p5">
+  <div class="sheet-head">
+    <div><span class="brand">D&amp;D 5e · 桌面共用参考面板 · </span><span class="title">休息采购：装备 · 消耗与恢复</span></div>
+    <div class="meta">纸张 2 · 正面<br><b>第 3 / 6 面</b></div>
+  </div>
+  <div class="body">
+<div class="col">
+<div class="roomy roomy-1 block tight">
+        <h3>常用武器速查（PHB 2014）</h3>
+        <table class="dense key wp">
+          <tr><th>武器</th><th>伤害</th><th>特性 / 射程</th><th class="num">价格</th><th class="num">重量</th></tr>
+          <tr><td colspan="5" style="background:#e8dfc9;font-weight:700">简易近战</td></tr>
+          <tr><td>匕首</td><td>1d4 穿刺</td><td>灵巧、轻、投掷 20/60</td><td class="num">2 gp</td><td class="num">1 lb</td></tr>
+          <tr><td>手斧</td><td>1d6 挥砍</td><td>轻、投掷 20/60</td><td class="num">5 gp</td><td class="num">2 lb</td></tr>
+          <tr><td>长棍</td><td>1d6 钝击</td><td>多功能 1d8</td><td class="num">2 sp</td><td class="num">4 lb</td></tr>
+          <tr><td>矛</td><td>1d6 穿刺</td><td>投掷 20/60、多功能 1d8</td><td class="num">1 gp</td><td class="num">3 lb</td></tr>
+          <tr><td colspan="5" style="background:#e8dfc9;font-weight:700">简易远程</td></tr>
+          <tr><td>短弓</td><td>1d6 穿刺</td><td>弹药 80/320、双手</td><td class="num">25 gp</td><td class="num">2 lb</td></tr>
+          <tr><td>轻弩</td><td>1d8 穿刺</td><td>弹药 80/320、装填、双手</td><td class="num">25 gp</td><td class="num">5 lb</td></tr>
+          <tr><td colspan="5" style="background:#e8dfc9;font-weight:700">军用近战</td></tr>
+          <tr><td>长剑</td><td>1d8 挥砍</td><td>多功能 1d10</td><td class="num">15 gp</td><td class="num">3 lb</td></tr>
+          <tr><td>大剑</td><td>2d6 挥砍</td><td>重、双手</td><td class="num">50 gp</td><td class="num">6 lb</td></tr>
+          <tr><td>巨斧</td><td>1d12 挥砍</td><td>重、双手</td><td class="num">30 gp</td><td class="num">7 lb</td></tr>
+          <tr><td>细剑</td><td>1d8 穿刺</td><td>灵巧</td><td class="num">25 gp</td><td class="num">2 lb</td></tr>
+          <tr><td>弯刀 / 短剑</td><td>1d6 挥砍 / 穿刺</td><td>灵巧、轻</td><td class="num">25 / 10 gp</td><td class="num">3 / 2 lb</td></tr>
+          <tr><td>战锤</td><td>1d8 钝击</td><td>多功能 1d10</td><td class="num">15 gp</td><td class="num">2 lb</td></tr>
+          <tr><td colspan="5" style="background:#e8dfc9;font-weight:700">军用远程</td></tr>
+          <tr><td>长弓</td><td>1d8 穿刺</td><td>弹药 150/600、重、双手</td><td class="num">50 gp</td><td class="num">2 lb</td></tr>
+          <tr><td>重弩</td><td>1d10 穿刺</td><td>弹药 100/400、重、装填、双手</td><td class="num">50 gp</td><td class="num">18 lb</td></tr>
+          <tr><td>手弩</td><td>1d6 穿刺</td><td>弹药 30/120、轻、装填</td><td class="num">75 gp</td><td class="num">3 lb</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>武器特性与攻击加值</h3>
+        <div class="formula">攻击掷骰 = d20 + 力量或敏捷调整值 +（熟练时）熟练加值 ≥ AC</div>
+        <table class="dense key w-tc">
+          <tr><td>灵巧</td><td>攻击与伤害可选力量或敏捷（二选一，不可混用）</td></tr>
+          <tr><td>轻 / 双手 / 多功能</td><td>轻：可双持；双手：需两手；多功能：单手与双手各一个伤害骰</td></tr>
+          <tr><td>重 / 触及</td><td>重：小型或微型生物使用有劣势；触及：攻击距离 +5 尺</td></tr>
+          <tr><td>投掷</td><td>可投掷进行远程攻击，用近战属性（灵巧武器可自选）</td></tr>
+          <tr><td>装填</td><td>每回合仅能以其攻击一次，空手装填后再击</td></tr>
+          <tr><td>弹药</td><td>每次攻击消耗 1 支箭 / 弩矢，需单手取用</td></tr>
+          <tr><td>武器熟练</td><td>不熟练的武器不能加熟练加值；近战用力量，远程用敏捷，灵巧武器可自选</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>生活方式与日开销（PHB 2014）</h3>
+        <table class="dense">
+          <tr><td>贫苦 / 俭朴</td><td class="c">1–2 sp</td><td>棚屋合租、粗食</td></tr>
+          <tr><td>舒适</td><td class="c">1 gp</td><td>普通旅店、热食</td></tr>
+          <tr><td>富裕</td><td class="c">2 gp</td><td>上等房间、仆役</td></tr>
+          <tr><td>贵族</td><td class="c">4 gp 起</td><td>豪宅宴请、结权贵</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>角色成长与资源回收</h3>
+        <table class="dense key">
+          <tr><th>里程碑</th><th>获得 / 恢复</th></tr>
+          <tr><td>每 4 级</td><td>2 点属性点（单项上限 20）或按职业规则选专长</td></tr>
+          <tr><td>复活与医疗</td><td>稳定濒死 DC 10 感知(医药)；死者复活需 300 gp 钻石、死亡不超 10 分钟</td></tr>
+        </table>
+      </div>
+
+    </div>
+<div class="col">
+<div class="roomy roomy-1 block tight">
+        <h3>护甲与盾牌（PHB 2014）</h3>
+        <table class="dense">
+          <tr><th>护甲</th><th class="c">AC</th><th class="c">力量</th><th class="c">隐匿</th><th class="num">重量</th><th class="num">价格</th></tr>
+          <tr><td colspan="6" style="background:#e8dfc9;font-weight:700">轻甲（穿戴 1 分钟）</td></tr>
+          <tr><td>布甲</td><td class="c nowrap">11 + 敏捷</td><td class="c nowrap">—</td><td class="c">劣势</td><td class="num">8 lb</td><td class="num">5 gp</td></tr>
+          <tr><td>皮甲</td><td class="c nowrap">11 + 敏捷</td><td class="c nowrap">—</td><td class="c nowrap">—</td><td class="num">10 lb</td><td class="num">10 gp</td></tr>
+          <tr><td>镶钉皮甲</td><td class="c nowrap">12 + 敏捷</td><td class="c nowrap">—</td><td class="c nowrap">—</td><td class="num">13 lb</td><td class="num">45 gp</td></tr>
+          <tr><td colspan="6" style="background:#e8dfc9;font-weight:700">中甲（穿戴 5 分钟，敏捷上限 +2）</td></tr>
+          <tr><td>兽皮甲</td><td class="c nowrap">12 + 敏捷</td><td class="c nowrap">—</td><td class="c nowrap">—</td><td class="num">12 lb</td><td class="num">10 gp</td></tr>
+          <tr><td>链甲衫</td><td class="c nowrap">13 + 敏捷</td><td class="c nowrap">—</td><td class="c nowrap">—</td><td class="num">20 lb</td><td class="num">50 gp</td></tr>
+          <tr><td>鳞甲</td><td class="c nowrap">14 + 敏捷</td><td class="c nowrap">—</td><td class="c">劣势</td><td class="num">45 lb</td><td class="num">50 gp</td></tr>
+          <tr><td>胸甲</td><td class="c nowrap">14 + 敏捷</td><td class="c nowrap">—</td><td class="c nowrap">—</td><td class="num">20 lb</td><td class="num">400 gp</td></tr>
+          <tr><td>半身板甲</td><td class="c nowrap">15 + 敏捷</td><td class="c nowrap">—</td><td class="c">劣势</td><td class="num">40 lb</td><td class="num">750 gp</td></tr>
+          <tr><td colspan="6" style="background:#e8dfc9;font-weight:700">重甲（穿戴 10 分钟，无敏捷加成）</td></tr>
+          <tr><td>环甲</td><td class="c nowrap">14</td><td class="c nowrap">—</td><td class="c">劣势</td><td class="num">40 lb</td><td class="num">30 gp</td></tr>
+          <tr><td>链甲</td><td class="c nowrap">16</td><td class="c">13</td><td class="c">劣势</td><td class="num">55 lb</td><td class="num">75 gp</td></tr>
+          <tr><td>板条甲</td><td class="c nowrap">17</td><td class="c">15</td><td class="c">劣势</td><td class="num">60 lb</td><td class="num">200 gp</td></tr>
+          <tr><td>板甲</td><td class="c nowrap">18</td><td class="c">15</td><td class="c">劣势</td><td class="num">65 lb</td><td class="num">1,500 gp</td></tr>
+          <tr><td>盾牌</td><td class="c nowrap">+2</td><td class="c nowrap">—</td><td class="c nowrap">—</td><td class="num">6 lb</td><td class="num">10 gp</td></tr>
+        </table>
+        <p class="note">力量不足：速度 −10 尺。隐匿劣势：敏捷(潜行)检定劣势。无护甲熟练：力量/敏捷相关检定、豁免、攻击劣势且不能施法。</p>
+      </div>
+<div class="roomy roomy-1 block">
+        <h3>常用装备与消耗品</h3>
+        <table class="dense">
+          <tr><th>物品</th><th>价格 / 重量</th><th>用途</th></tr>
+          <tr><td>背包 / 睡袋</td><td>2 gp / 5 lb · 1 gp / 5 lb</td><td>携行与露宿</td></tr>
+          <tr><td>火把</td><td>1 cp / 1 lb</td><td>明亮 20 尺、昏暗 40 尺，燃 1 小时</td></tr>
+          <tr><td>麻绳 50 尺 / 铁锁</td><td>1 gp / 2 lb · 10 gp / 1 lb</td><td>攀降、封锁（撬锁 DC 15）</td></tr>
+          <tr><td>口粮（1 日）/ 水袋</td><td>2 gp / 1 lb · 1 gp / 5 lb</td><td>饮食；缺水断粮会累积力竭</td></tr>
+          <tr><td>治疗药水</td><td>50 gp / 0.5 lb</td><td>附赠动作饮用，恢复 2d4+2 HP</td></tr>
+          <tr><td>法术材料袋</td><td>25 gp / 5 lb</td><td>替代绝大多数有材料成分的施法</td></tr>
+        </table>
+        <p class="note">货币：1 pp = 10 gp = 10 sp = 100 cp；50 gp ≈ 1 lb。</p>
+      </div>
+<div class="roomy roomy-1 block">
+        <h3>负重与体型</h3>
+        <table class="dense kv">
+          <tr><td>负重上限</td><td>力量值 × 15 磅（小型 / 中型）</td></tr>
+          <tr><td>推 / 拉 / 举</td><td>力量值 × 30 磅；推拉超过负重上限时速度降为 5 尺</td></tr>
+          <tr><td>体型修正</td><td>每比中型大一级翻倍（大型 ×2、巨型 ×4、超巨型 ×8）；微型减半</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>休整期活动（Downtime）</h3>
+        <table class="dense key">
+          <tr><td>制作</td><td>每 5 gp 价值 1 天 + 半价原料</td></tr>
+          <tr><td>执业</td><td>熟练技能谋生，抵俭朴开支</td></tr>
+          <tr><td>复原</td><td>休整 3 天 + 体质豁免 DC 15 结束疾病/中毒</td></tr>
+          <tr><td>研究 / 训练</td><td>查典籍问线人 / 学新语言工具，天数费用由 DM 定</td></tr>
+          <tr><td>狂欢</td><td>花钱换人情与传闻（DMG）</td></tr>
+          <tr><td>修建</td><td>据点/设施，费用工期见 DMG</td></tr>
+          <tr><td>抄卷</td><td>需法术位+材料，按环位定耗时</td></tr>
+        </table>
+      </div>
+
+    </div>
+    <div class="col">
+<div class="block">
+        <h3>施法规则要点</h3>
+        <div class="formula">豁免 DC = 8 + 施法属性调整值 + 熟练加值　｜　法术攻击 = 施法属性调整值 + 熟练加值 ≥ AC</div>
+        <ul>
+          <li><b>戏法与升环</b>：戏法 0 环不耗法术位，伤害在角色 5 / 11 / 17 级时增加骰数；用更高环位施放低环法术，通常每高 1 环增加 1d8 伤害 / 治疗或增强效果。</li>
+          <li><b>施法时间与同回合限制</b>：1 动作 / 1 附赠动作 / 1 反应 / 1 分钟以上；长施法须专注，被打断则失效但不消耗法术位。用附赠动作施放 1 环及以上法术，本回合动作只能施放戏法，反之亦然。</li>
+          <li><b>专注与仪式</b>：同一时间只能维持一个专注法术（见第 2 面判定公式）；带「仪」标记的法术不耗法术位，但施法时间 +10 分钟。</li>
+          <li><b>成分</b>：言语 V / 手势 S / 材料 M；沉默或束缚时按成分判定能否施法。</li></ul>
+      </div>
+<div class="block">
+        <h3>休息与恢复</h3>
+        <table class="dense w-rest">
+          <tr><td class="lbl">短休 ≥1 小时</td><td>轻度活动（交谈、包扎、站岗）。可花费生命骰回血：每掷 1 个 HD + 体质调整值（至少 +1 HP）；部分职业恢复短休资源。</td></tr>
+          <tr><td class="lbl">长休 ≥8 小时</td><td>睡眠 ≥6 小时 + 轻度活动 ≤2 小时；须至少 1 HP 开始。恢复全部 HP、至多一半总生命骰（向下取整）、全部法术位与长休充能资源；足够饮食时降 1 级力竭。每 16 小时仅可长休一次；稳定者未获治疗时 1d4 小时后恢复 1 HP，0 HP 长休不自动回血（须先稳定）。</td></tr>
+          
+        </table>
+      </div>
+<div class="block tight">
+        <h3>戏法 / 1 环补遗（承第 5 面法术页）</h3>
+        <table class="spells">
+          <tr><th>法术/职业</th><th>时间</th><th>关键效果</th></tr>
+          <tr><td><div class="nm">奇术<span class="cls">牧</span></div></td><td>动</td><td>制造可听见的神迹声响、微光或震动</td></tr>
+          <tr><td><div class="nm">传讯术<span class="cls">吟术法</span></div></td><td>动</td><td>120 尺内低语 25 字，可被察觉</td></tr>
+          <tr><td><div class="nm">神恩<span class="cls">圣</span></div></td><td>附</td><td>专注 1 分钟，武器伤害 +1d4 光耀</td></tr>
+          <tr><td><div class="nm">虚假生命<span class="cls">术法</span></div></td><td>动</td><td>1 小时，1d4+4 临时 HP</td></tr>
+          <tr><td><div class="nm">跳跃术<span class="cls">德游术法</span></div></td><td>动</td><td>1 分钟，跳跃距离为力量 ×3</td></tr>
+          <tr><td><div class="nm">树皮术<span class="cls">德游</span></div></td><td>动</td><td>专注 1 小时，目标 AC 不低于 16</td></tr>
+          <tr><td><div class="nm">黑暗视觉<span class="cls">德游术法</span></div></td><td>动</td><td>接触目标获 60 尺黑暗视觉，8 小时</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <span>依据：PHB 2014 / SRD 5.1（武器、护甲、物品、休息与生活方式）· 施法要点与戏法 / 1 环法术补遗并入本面</span>
+    <span>双面打印：长边翻转 · 本张背面 = 第 4 面</span>
+  </div>
+</section>
+<section class="sheet" id="p2">
+  <div class="sheet-head">
+    <div><span class="brand">D&amp;D 5e · 桌面共用参考面板 · </span><span class="title">战斗：回合 · 动作 · 结算</span></div>
+    <div class="meta">纸张 2 · 背面<br><b>第 4 / 6 面</b></div>
+  </div>
+  <div class="body">
+<div class="col">
+<div class="block">
+        <h3>战斗动作表（动作）</h3>
+        <table class="dense key">
+          <tr><th>动作</th><th>效果</th></tr>
+          <tr><td>攻击</td><td>一次近战或远程攻击；擒抱与推撞可替换其中一次攻击</td></tr>
+          <tr><td>施法</td><td>施放施法时间为 1 动作的法术</td></tr>
+          <tr><td>疾走</td><td>本回合额外移动 = 速度（含修正）</td></tr>
+          <tr><td>撤离</td><td>本回合剩余移动不引发借机攻击</td></tr>
+          <tr><td>回避</td><td>至下回合开始：可见攻击者对你攻击劣势，你敏捷豁免优势；失能或速度 0 时失效</td></tr>
+          <tr><td>协助</td><td>盟友下次相关属性检定获优势；或助其攻击 5 尺内敌人，首次攻击优势（须在下回合前）</td></tr>
+          <tr><td>躲藏</td><td>敏捷(潜行)检定；须处于掩护或隐蔽，且未被直接看见</td></tr>
+          <tr><td>预备</td><td>指定可感知触发条件 + 动作或移动，以反应执行；预备法术须专注且施法时间 1 动作</td></tr>
+          <tr><td>搜索</td><td>感知(察觉)或智力(调查)检定</td></tr>
+          <tr><td>使用物件</td><td>使用需动作的物品，或本回合与多件物品交互</td></tr>
+          <tr><td>擒抱</td><td>力量(运动) 对抗目标力量(运动)或敏捷(特技)；目标体型 ≤ 大一号，需空手；成功施加「受擒」</td></tr>
+          <tr><td>推撞</td><td>同上对抗；成功将目标击倒或推开 5 尺</td></tr>
+          <tr><td>稳定伤势</td><td>动作 + 感知(医药) DC 10，使 0 HP 盟友稳定</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>专注 Concentration</h3>
+        <div class="formula">受伤时：d20 + 体质调整值 ≥ max(10, 伤害 ÷ 2)</div>
+        <ul>
+          <li>维持多个专注法术时，每个须分别检定。</li>
+          <li>陷入失能、主动施放另一个专注法术、或法术结束条件达成时立即中断。</li>
+          <li>预备法术需保持专注；专注断裂则法术消散。</li>
+        </ul>
+      </div>
+<div class="block">
+        <h3>常见战斗裁定</h3>
+        <table class="dense key">
+          <tr><td>攻击掷骰</td><td>d20 + 属性调整 +（熟练时）熟练加值 ≥ AC；自然 20 必中、自然 1 必失</td></tr>
+          <tr><td>重击</td><td>自然 20：所有伤害骰掷两次再加修正；5 尺内攻击失能目标必重击</td></tr>
+          <tr><td>突袭</td><td>掷先攻；未察觉者「措手不及」：本回合不能移动与行动、不能反应（至回合结束）</td></tr>
+          <tr><td>掩袭</td><td>藏匿成功后未被发现即攻击，攻击检定优势</td></tr>
+          <tr><td>同时发生</td><td>由 DM 指定先后顺序结算，再结算另一效果</td></tr>
+          <tr><td>半身 / 目标</td><td>生物目标视为困难地形；不可穿过比自己大 2 号以上的敌对生物空间</td></tr>
+        </table>
+              <p class="note">伤害减免：抗性 = 减半（向下取整）· 免疫 = 归零 · 易伤 = 翻倍 · 同一伤害的多来源抗性 / 易伤不叠加。</p>
+      </div>
+    </div>
+<div class="col">
+<div class="block">
+        <h3>玩家会话自检</h3>
+        <ol style="margin:0;padding-left:4mm">
+          <li><b>开场</b>：记下当前地点 / 时间 / 队伍目标与上回线索。</li>
+          <li><b>探索</b>：说明要看、听、摸什么，以及具体动作与目标；记录耗时与消耗。</li>
+          <li><b>战斗</b>：报出先攻、AC、HP、主动作 / 附赠动作、专注与状态；被要求豁免时报总值。</li>
+          <li><b>结算</b>：核对 HP、法术位、生命骰、装备负重与战利品分配。</li>
+          <li><b>收尾</b>：确认升级条件、下回行动与队伍笔记。</li>
+        </ol>
+      </div>
+<div class="block">
+        <h3>移动与地形</h3>
+        <table class="dense key w-mv">
+          <tr><th>情形</th><th>消耗 / 效果</th></tr>
+          <tr><td>困难地形</td><td>每 1 尺额外 +1 尺；多源重叠不叠加</td></tr>
+          <tr><td>攀爬 / 游泳</td><td>每 1 尺额外 +1 尺（无对应速度时）</td></tr>
+          <tr><td>他人占据的空间</td><td>视为困难地形；不可自愿停在其中</td></tr>
+          <tr><td>倒地移动 / 起身</td><td>匍匐每尺 +1；起身消耗一半速度</td></tr>
+          <tr><td>挤压</td><td>每尺 +1；攻击与敏捷豁免劣势，被攻击优势</td></tr>
+          <tr><td>拖拽被擒目标</td><td>速度减半（小两号以上除外）</td></tr>
+          <tr><td>跳远（助跑 ≥10 尺）</td><td>距离 ≤ 力量值尺；立定减半</td></tr>
+          <tr><td>跳高（助跑 ≥10 尺）</td><td>高度 = 3 + 力量调整值尺（至少 0）；立定减半</td></tr>
+          <tr><td>坠落</td><td>每 10 尺 1d6 钝击，上限 20d6；无法避免时落地倒地</td></tr>
+          <tr><td>离开敌人触及</td><td>被可看见的敌人以反应发动借机攻击</td></tr>
+          <tr><td>借机攻击范围</td><td>默认 5 尺 = 武器触及</td></tr>
+          <tr><td>对角线移动</td><td>1 格对角计 1 格</td></tr>
+          <tr><td>有攀爬速度</td><td>攀爬不耗额外移动</td></tr>
+          <tr><td>友军同格</td><td>可自由穿过盟友格</td></tr>
+        </table>
+        <p class="note">体型空间：微型 2.5 尺同格；小 / 中型 1 格；大型 2×2；超大型 3×3；巨型 ≥4×4 格。</p>
+              <p class="note"><b>骑乘作战</b>：受控坐骑用你的先攻，仅能疾走 / 脱离 / 闪避；未受控坐骑掷自身先攻。上下马各耗半速；坐骑倒地 / 死亡时骑手同倒或落空位。</p>
+      </div>
+    </div>
+<div class="col">
+<div class="block">
+        <h3>回合结构</h3>
+        <table class="dense key">
+          <tr><td>移动</td><td>最多等于速度，可拆分到动作前后或多次攻击之间</td></tr>
+          <tr><td>动作</td><td>每回合 1 次（额外攻击等特性可增加攻击次数）</td></tr>
+          <tr><td>附赠动作</td><td>每回合最多 1 次，仅限特性 / 法术 / 物品允许时</td></tr>
+          <tr><td>反应</td><td>每轮 1 次，由触发条件启动（借机攻击、反制等）</td></tr>
+          <tr><td>物品交互</td><td>每回合免费 1 次（拔剑、开门）；第 2 件起用「使用物件」动作</td></tr>
+        </table>
+              <p class="note"><b>我的回合自检</b>：① 先看身上状态与专注检定 ② 决定移动路线（是否经过威胁范围 / 困难地形）③ 选主动作与附赠动作 ④ 是否保留反应（借机攻击 / 护盾 / 反制）⑤ 报告掷骰结果与资源消耗。</p>
+      </div>
+<div class="block">
+        <h3>掩护（不叠加，取最高）</h3>
+        <table class="dense key">
+          <tr><th>程度</th><th>情形</th><th>效果</th></tr>
+          <tr><td>半掩护</td><td>障碍挡住 ≥ 一半身体（含生物）</td><td>AC、敏捷豁免 +2</td></tr>
+          <tr><td>3/4 掩护</td><td>约 3/4 被挡（箭孔、铁栅、粗树）</td><td>AC、敏捷豁免 +5</td></tr>
+          <tr><td>全掩护</td><td>完全遮蔽</td><td>不可被直接指定为目标（范围效果可波及）</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>视线、隐身与借机攻击</h3>
+        <table class="dense key w-vis">
+          <tr><td>攻击看不见的目标</td><td>攻击检定劣势（猜错位置则自动失手）</td></tr>
+          <tr><td>攻击看不见你的目标</td><td>攻击检定优势</td></tr>
+          <tr><td>躲藏（看不见且听不见）</td><td>发动攻击时暴露位置（无论命中与否）</td></tr>
+          <tr><td>借机攻击</td><td>可见敌人离开触及 → 反应 + 一次近战攻击；撤离、传送、被外力移动不触发</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>0 生命值 · 濒死与死亡豁免</h3>
+        <ul>
+          <li>降至 0 HP：若仍有剩余伤害且 ≥ 生命上限 → <b>直接死亡</b>；否则昏迷。</li>
+          <li>每回合开始掷 d20：≥10 成功，&lt;10 失败；<b>累计 3 成功 = 稳定</b>，<b>3 失败 = 死亡</b>（不需连续）。</li>
+          <li>掷 1 计两次失败；掷 20 恢复 1 HP 并清空成败计数。</li>
+          <li>0 HP 时受伤：+1 次失败；遭重击：+2 次；伤害 ≥ 生命上限：直接死亡。</li>
+          <li>稳定：动作 + 医药 DC 10；稳定者不再掷豁免，未治疗则 1d4 小时后回 1 HP。</li>
+          <li>近战攻击打至 0 HP 可宣告<b>击晕</b>（昏迷且稳定）。怪物通常直接死亡。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <span>依据：PHB / SRD 5.1（2014 版 5e）· 动作、移动、掩护与裁定 · 状态条件与力竭接排第 6 面</span>
+    <span>双面打印：长边翻转 · 本张正面 = 第 3 面</span>
+  </div>
+</section>
+<section class="sheet" id="p4">
+  <div class="sheet-head">
+    <div><span class="brand">D&amp;D 5e · 桌面共用参考面板 · </span><span class="title">法术：位表 · 戏法 / 1–2 环</span></div>
+    <div class="meta">纸张 3 · 正面<br><b>第 5 / 6 面</b></div>
+  </div>
+  <div class="body cols-top">
+    <!-- 顶部通栏：法术位 -->
+    <div class="col span-2">
+      <div class="block tight" style="padding:1.6mm 2mm">
+        <h3 style="margin-bottom:1mm">全施法者法术位表（法师 / 牧师 / 德鲁伊 / 术士 / 吟游诗人，PHB 2014）</h3>
+        <div class="slots">
+          <table class="dense">
+            <tr><th class="c">等级</th><th class="c">1</th><th class="c">2</th><th class="c">3</th><th class="c">4</th><th class="c">5</th><th class="c">6</th><th class="c">7</th><th class="c">8</th><th class="c">9</th></tr>
+            <tr><td class="c">1</td><td class="c">2</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">2</td><td class="c">3</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">3</td><td class="c">4</td><td class="c">2</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">4</td><td class="c">4</td><td class="c">3</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">5</td><td class="c">4</td><td class="c">3</td><td class="c">2</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">6</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">7</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">1</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+          </table>
+          <table class="dense">
+            <tr><th class="c">等级</th><th class="c">1</th><th class="c">2</th><th class="c">3</th><th class="c">4</th><th class="c">5</th><th class="c">6</th><th class="c">7</th><th class="c">8</th><th class="c">9</th></tr>
+            <tr><td class="c">8</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">9</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">1</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">10</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">11</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">1</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">12</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">1</td><td class="c">–</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">13</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">1</td><td class="c">1</td><td class="c">–</td><td class="c">–</td></tr>
+            <tr><td class="c">14</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">1</td><td class="c">1</td><td class="c">–</td><td class="c">–</td></tr>
+          </table>
+          <table class="dense">
+            <tr><th class="c">等级</th><th class="c">1</th><th class="c">2</th><th class="c">3</th><th class="c">4</th><th class="c">5</th><th class="c">6</th><th class="c">7</th><th class="c">8</th><th class="c">9</th></tr>
+            <tr><td class="c">15</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">1</td><td class="c">1</td><td class="c">1</td><td class="c">–</td></tr>
+            <tr><td class="c">16</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">1</td><td class="c">1</td><td class="c">1</td><td class="c">–</td></tr>
+            <tr><td class="c">17</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">1</td><td class="c">1</td><td class="c">1</td><td class="c">1</td></tr>
+            <tr><td class="c">18</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">1</td><td class="c">1</td><td class="c">1</td><td class="c">1</td></tr>
+            <tr><td class="c">19</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">1</td><td class="c">1</td><td class="c">1</td></tr>
+            <tr><td class="c">20</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td class="c">2</td><td class="c">1</td><td class="c">1</td></tr>
+          </table>
+        </div>
+        <p class="note"><b>职业缩写</b>：法=法师 牧=牧师 德=德鲁伊 术=术士 吟=吟游诗人 邪=邪术师 游=游侠 圣=圣武士；全部=8 施法职业均可，除X=除 X 外均可　｜　时间：动/附/反/仪　｜　<b>本表仅适用全施法者</b>：圣/游=半施法（2 级起施法、至 5 环、位约减半），邪=魔契施法（位少而环最高、短休回复）　｜　<b>戏法伤害 5/11/17 级自动 +1 骰</b>　｜　施法规则要点见第 3 面 · 判定公式见第 2 面</p>
+      </div>
+    </div>
+    <!-- 左栏：戏法 -->
+    <div class="col">
+      <div class="block tight">
+        <h3>戏法（0 环 · 不消耗法术位）</h3>
+        <table class="spells">
+          <tr><th>法术/职业</th><th>时间</th><th>关键效果</th></tr>
+          <tr><td><div class="nm">火焰箭<span class="cls">术法</span></div></td><td>动</td><td>120 尺法术攻击 1d10 火；5/11/17 级加 1d10</td></tr>
+          <tr><td><div class="nm">霜射线<span class="cls">术法</span></div></td><td>动</td><td>60 尺法术攻击 1d6 冷冻，目标速度 -10 尺</td></tr>
+          <tr><td><div class="nm">电击<span class="cls">术法</span></div></td><td>动</td><td>近战法术攻击 1d8 雷；对金属甲优势，目标无法借机攻击</td></tr>
+          <tr><td><div class="nm">毒液喷吐<span class="cls">德术邪法</span></div></td><td>动</td><td>10 尺内 1 生物，体豁免 1d12 毒</td></tr>
+          <tr><td><div class="nm">圣火<span class="cls">牧</span></div></td><td>动</td><td>60 尺，敏豁免 1d8 光耀，无视掩护</td></tr>
+          <tr><td><div class="nm">亡者之触<span class="cls">术邪法</span></div></td><td>动</td><td>近战法术攻击 1d8 死灵，无法回血至下回合</td></tr>
+          <tr><td><div class="nm">魔能爆<span class="cls">邪</span></div></td><td>动</td><td>120 尺法术攻击 1d10 力场，随等级增加弹道</td></tr>
+          <tr><td><div class="nm">恶意嘲讽<span class="cls">吟</span></div></td><td>动</td><td>60 尺，感豁免 1d4 心灵，下次攻击劣势</td></tr>
+          <tr><td><div class="nm">真实打击<span class="cls">吟术邪法</span></div></td><td>动</td><td>下回合对该目标的一次攻击有优势</td></tr>
+          <tr><td><div class="nm">酸液飞溅<span class="cls">术法</span></div></td><td>动</td><td>60 尺，敏豁免 1d6 强酸，邻近另一生物同受 1d6</td></tr>
+          <tr><td><div class="nm">产生火焰<span class="cls">德</span></div></td><td>动</td><td>手持火把；30 尺投掷法术攻击 1d8 火</td></tr>
+          <tr><td><div class="nm">木杖术<span class="cls">德</span></div></td><td>动</td><td>木棒/短棍伤害骰变 d8，改用感知调整值</td></tr>
+          <tr><td><div class="nm">魔手<span class="cls">吟术邪法</span></div></td><td>动</td><td>30 尺无形手，可拿取搬运 ≤10 磅</td></tr>
+          <tr><td><div class="nm">光亮术<span class="cls">吟牧术法</span></div></td><td>动</td><td>物件发 20 尺亮光 +20 尺微光，1 小时</td></tr>
+          <tr><td><div class="nm">舞光术<span class="cls">吟术法</span></div></td><td>动</td><td>至多 4 团光点可移动，10 分钟</td></tr>
+          <tr><td><div class="nm">小幻象<span class="cls">吟术邪法</span></div></td><td>动</td><td>30 尺 5 尺立方影像或声音，调查检定识破</td></tr>
+          <tr><td><div class="nm">纤巧术<span class="cls">吟术邪法</span></div></td><td>动</td><td>洁净、染色、冷热、点火、简易修补等小把戏</td></tr>
+          <tr><td><div class="nm">修复术<span class="cls">除圣游邪</span></div></td><td>动</td><td>修复 1 尺内破损物件（非魔法物品）</td></tr>
+          <tr><td><div class="nm">抗力<span class="cls">牧德</span></div></td><td>动</td><td>专注 1 分钟，一次豁免可加 d4</td></tr>
+          <tr><td><div class="nm">神导术<span class="cls">牧德</span></div></td><td>动</td><td>专注 1 分钟，一次属性检定可加 d4</td></tr>
+          <tr><td><div class="nm">安抚伤者<span class="cls">牧</span></div></td><td>动</td><td>接触，使 0 HP 濒死者稳定（不回血）</td></tr>
+          <tr><td><div class="nm">德鲁伊戏法<span class="cls">德</span></div></td><td>动</td><td>预报天气、催生花苞、制造微光或气味</td></tr>
+        </table>
+      </div>
+      <div class="roomy roomy-2 block tight">
+        <h3>1 环常用法术</h3>
+        <table class="spells">
+          <tr><th>法术/职业</th><th>时间</th><th>关键效果</th></tr>
+          <tr><td><div class="nm">魔法飞弹<span class="cls">术法</span></div></td><td>动</td><td>3 枚必中飞弹，各 1d4+1 力场</td></tr>
+        </table>
+      </div>
+    </div>
+    <!-- 中栏：1 环 -->
+    <div class="col">
+      <div class="block tight">
+        <h3>1 环常用法术（补遗）</h3>
+        <table class="spells">
+          <tr><th>法术/职业</th><th>时间</th><th>关键效果</th></tr>
+          <tr><td><div class="nm">护盾<span class="cls">术法</span></div></td><td>反</td><td>AC +5 至下回合，含免疫魔法飞弹</td></tr>
+          <tr><td><div class="nm">法师护甲<span class="cls">术法</span></div></td><td>动</td><td>8 小时，不着装时 AC = 13 + 敏捷</td></tr>
+          <tr><td><div class="nm">治疗真言<span class="cls">除圣游</span></div></td><td>附</td><td>60 尺，恢复 1d8 + 施法属性修正</td></tr>
+          <tr><td><div class="nm">治愈真言<span class="cls">除术邪法</span></div></td><td>动</td><td>接触，恢复 1d8 + 施法属性修正</td></tr>
+          <tr><td><div class="nm">祝福术<span class="cls">牧圣</span></div></td><td>动</td><td>专注，3 目标攻击与豁免 +1d4</td></tr>
+          <tr><td><div class="nm">灾祸术<span class="cls">吟牧</span></div></td><td>动</td><td>专注，3 目标攻击与豁免 -1d4</td></tr>
+          <tr><td><div class="nm">燃烧之手<span class="cls">术法</span></div></td><td>动</td><td>15 尺锥，敏豁免 3d6 火</td></tr>
+          <tr><td><div class="nm">雷鸣波<span class="cls">吟德术法</span></div></td><td>动</td><td>15 尺立方，体豁免 2d8 雷并推 10 尺</td></tr>
+          <tr><td><div class="nm">睡眠术<span class="cls">吟术法</span></div></td><td>动</td><td>90 尺内 20 尺半径球，5d8 HP 以内昏迷</td></tr>
+          <tr><td><div class="nm">引导之箭<span class="cls">牧</span></div></td><td>动</td><td>120 尺攻击 4d6 光耀，下回合攻击优势</td></tr>
+          <tr><td><div class="nm">致伤术<span class="cls">牧</span></div></td><td>动</td><td>接触法术攻击 3d10 死灵</td></tr>
+          <tr><td><div class="nm">魅惑人类<span class="cls">除牧圣游</span></div></td><td>动</td><td>30 尺，感豁免失败则魅惑 1 小时</td></tr>
+          <tr><td><div class="nm">命令术<span class="cls">牧圣</span></div></td><td>动</td><td>60 尺，感豁免失败执行一词命令</td></tr>
+          <tr><td><div class="nm">圣盾术<span class="cls">牧圣</span></div></td><td>附</td><td>专注 10 分钟，60 尺目标 AC +2</td></tr>
+          <tr><td><div class="nm">庇护术<span class="cls">牧</span></div></td><td>附</td><td>专注 1 分钟，攻击目标前须通过感豁免</td></tr>
+          <tr><td><div class="nm">好浆果<span class="cls">德游</span></div></td><td>动</td><td>结 10 枚，每枚回 1 HP 兼作一日口粮</td></tr>
+          <tr><td><div class="nm">妖火<span class="cls">吟德</span></div></td><td>动</td><td>专注 1 分钟，敏豁免；发光且被攻击优势</td></tr>
+          <tr><td><div class="nm">纠缠术<span class="cls">德</span></div></td><td>动</td><td>专注 1 分钟，力豁免失败则束缚</td></tr>
+          <tr><td><div class="nm">云雾术<span class="cls">德游术法</span></div></td><td>动仪</td><td>专注 1 小时，20 尺半径浓雾，重度遮蔽</td></tr>
+          <tr><td><div class="nm">油腻术<span class="cls">法</span></div></td><td>动</td><td>10 尺平方困难地形，敏豁免倒地</td></tr>
+          <tr><td><div class="nm">羽落术<span class="cls">吟术法</span></div></td><td>反</td><td>至多 5 目标缓降，免疫坠落伤害</td></tr>
+          <tr><td><div class="nm">长途奔行<span class="cls">吟德游法</span></div></td><td>动</td><td>1 小时，速度 +10 尺，无视困难地形</td></tr>
+          <tr><td><div class="nm">伪装术<span class="cls">吟术法</span></div></td><td>动</td><td>1 小时，改变外观，体型不变</td></tr>
+          <tr><td><div class="nm">侦测魔法<span class="cls">全部</span></div></td><td>动仪</td><td>专注 10 分钟，30 尺魔法光环与学派</td></tr>
+                  <tr><td><div class="nm">无声影像<span class="cls">吟术法</span></div></td><td>动</td><td>60 尺 15 尺立方影像，调查检定识破</td></tr>
+        </table>
+      </div>
+    </div>
+    <!-- 右栏：2 环 -->
+    <div class="col">
+      <div class="block tight">
+        <h3>2 环常用法术</h3>
+        <table class="spells">
+          <tr><th>法术/职业</th><th>时间</th><th>关键效果</th></tr>
+          <tr><td><div class="nm">蛛网术<span class="cls">术法</span></div></td><td>动</td><td>专注 1 小时，20 尺立方困难地形，敏豁免束缚</td></tr>
+          <tr><td><div class="nm">隐形术<span class="cls">吟术邪法</span></div></td><td>动</td><td>专注 1 分钟，接触目标隐形</td></tr>
+          <tr><td><div class="nm">人类定身术<span class="cls">除游圣</span></div></td><td>动</td><td>专注 1 分钟，60 尺人形目标感豁免麻痹</td></tr>
+          <tr><td><div class="nm">灼热射线<span class="cls">术法</span></div></td><td>动</td><td>120 尺，3 道法术攻击各 2d6 火</td></tr>
+          <tr><td><div class="nm">碎裂音<span class="cls">吟术邪法</span></div></td><td>动</td><td>60 尺 10 尺半径球，体豁免 3d8 雷</td></tr>
+          <tr><td><div class="nm">模糊术<span class="cls">术法</span></div></td><td>动</td><td>专注 1 分钟，可见时敌人对你攻击劣势</td></tr>
+          <tr><td><div class="nm">镜像术<span class="cls">术邪法</span></div></td><td>动</td><td>1 分钟，3 个分身替你承受攻击</td></tr>
+          <tr><td><div class="nm">雾步<span class="cls">术邪法</span></div></td><td>附</td><td>30 尺内传送至可见空位</td></tr>
+          <tr><td><div class="nm">次级复原术<span class="cls">除术邪法</span></div></td><td>动</td><td>解除目盲/耳聋/麻痹/中毒之一，或降 1 级力竭</td></tr>
+          <tr><td><div class="nm">灵体武器<span class="cls">牧</span></div></td><td>附</td><td>1 分钟，60 尺法术攻击 1d8+修正 力场</td></tr>
+          <tr><td><div class="nm">炽焰球<span class="cls">德法</span></div></td><td>动</td><td>专注 1 分钟，5 尺直径火球，邻近 2d6 火</td></tr>
+          <tr><td><div class="nm">热金属<span class="cls">吟德</span></div></td><td>动</td><td>专注 1 分钟，金属物 2d8 火，后续附赠可重掷</td></tr>
+          <tr><td><div class="nm">沉默术<span class="cls">吟牧德游</span></div></td><td>动仪</td><td>专注 10 分钟，120 尺 20 尺半径球内无声</td></tr>
+          <tr><td><div class="nm">黑暗术<span class="cls">术邪法</span></div></td><td>动</td><td>专注 10 分钟，20 尺半径球制造黑暗</td></tr>
+          <tr><td><div class="nm">察觉思想<span class="cls">吟术法</span></div></td><td>动</td><td>专注 1 分钟，90 尺内感豁免读表层思想</td></tr>
+          <tr><td><div class="nm">暗示术<span class="cls">吟术邪法</span></div></td><td>动</td><td>专注 1 小时，30 尺感豁免执行合理指令</td></tr>
+          <tr><td><div class="nm">强化能力<span class="cls">吟牧德术</span></div></td><td>动</td><td>专注 1 小时，指定属性检定优势</td></tr>
+          <tr><td><div class="nm">无声无踪<span class="cls">德游</span></div></td><td>动</td><td>专注 1 小时，30 尺内队友潜行 +10</td></tr>
+          <tr><td><div class="nm">蛛行术<span class="cls">术邪法</span></div></td><td>动</td><td>专注 10 分钟，攀爬墙面与天花板</td></tr>
+          <tr><td><div class="nm">浮空术<span class="cls">术法</span></div></td><td>动</td><td>专注 10 分钟，升降 30 尺，可移动物体</td></tr>
+          <tr><td><div class="nm">缩放术<span class="cls">术法</span></div></td><td>动</td><td>专注 10 分钟，变大伤害 +1d4 且力检优势</td></tr>
+          <tr><td><div class="nm">尖刺生长<span class="cls">德游</span></div></td><td>动</td><td>专注 10 分钟，困难地形，每移 5 尺 2d4 穿刺</td></tr>
+          <tr><td><div class="nm">月光术<span class="cls">德</span></div></td><td>动</td><td>专注 1 分钟，120 尺圆柱体豁免 2d6 光耀</td></tr>
+          <tr><td><div class="nm">援助术<span class="cls">牧圣</span></div></td><td>动</td><td>3 目标生命上限与当前 HP 各 +5，8 小时</td></tr>
+          <tr><td><div class="nm">祈祷治疗<span class="cls">牧</span></div></td><td>10 分</td><td>30 尺 8 目标各回 2d8 + 施法属性修正</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <span>依据：PHB / SRD 5.1（2014 版 5e）· 效果为速查精简，完整规则以法术条目为准</span>
+    <span>双面打印：长边翻转 · 本张背面 = 第 6 面</span>
+  </div>
+</section>
+<section class="sheet" id="p3">
+  <div class="sheet-head">
+    <div><span class="brand">D&amp;D 5e · 桌面共用参考面板 · </span><span class="title">成长与状态：升级 · 转职 · 专长</span></div>
+    <div class="meta">纸张 3 · 背面<br><b>第 6 / 6 面</b></div>
+  </div>
+  <div class="body">
+    <div class="col">
+<div class="block">
+        <h3>升级流程要点（PHB 2014）</h3>
+        <table class="dense key">
+          <tr><td>生命值 HP</td><td>每级：职业骰均值（如 d8→5）+ 体质调整；1 级取最大值</td></tr>
+          <tr><td>熟练加值</td><td>1–4 级 +2 · 5–8 级 +3 · 9–12 级 +4 · 13–16 级 +5 · 17–20 级 +6</td></tr>
+          <tr><td>属性提升 ASI</td><td>4 / 8 / 12 / 16 / 19 级：单属性 +2 或两项各 +1（上限 20），可改选 1 项专长</td></tr>
+          <tr><td>法术与新环位</td><td>按职业表获新法术位与新环位；伤害戏法 5 / 11 / 17 级 +1 骰</td></tr>
+          <tr><td>职业特性</td><td>子职、额外攻击等按职业表逐级解锁，升级即时生效</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>转职（多职业）要点（PHB 2014）</h3>
+        <table class="dense key">
+          <tr><td>属性门槛</td><td>拟转入与转出的职业，其关键属性值各 ≥ 13</td></tr>
+          <tr><td>生命值</td><td>转职 HP 按新职业骰均值 + 体质调整（不取最大值）</td></tr>
+          <tr><td>熟练获得</td><td>仅获新职业部分熟练：武器 / 护甲有限，技能与工具熟练不叠加</td></tr>
+          <tr><td>法术位合并</td><td>按合并施法者等级查第 5 面位表（圣 / 游折半累加）；邪术师位独立另算</td></tr>
+          <tr><td>戏法与已知</td><td>各施法职业的戏法数与已知法术单独计算，不合并</td></tr>
+        </table>
+      </div>
+<div class="roomy roomy-2 block">
+        <h3>常见专长速查（PHB 2014）</h3>
+        <table class="dense key">
+          <tr><td>警觉</td><td>先攻 +5 · 不被突袭</td></tr>
+          <tr><td>健壮</td><td>生命上限 +2/级</td></tr>
+          <tr><td>幸运</td><td>3 点/长休 · 额外掷 1 个 d20</td></tr>
+          <tr><td>双武器客</td><td>双持非轻型武器 · AC +1</td></tr>
+          <tr><td>神射手</td><td>远程 +10 伤害 · 无视掩护</td></tr>
+          <tr><td>长柄大师</td><td>长武附赠攻击 · 进触及可借机</td></tr>
+          <tr><td>战斗施法</td><td>专注优势 · 借机攻击可施法</td></tr>
+        </table>
+      </div>
+<div class="roomy roomy-1 block">
+        <h3>常见专长速查（续）</h3>
+        <table class="dense key">
+          <tr><td>巨武器客</td><td>重武 -5 命中 +10 伤；重击/击杀可附赠近战</td></tr>
+          <tr><td>盾牌大师</td><td>附赠盾击推撞；单体 DEX 豁免 +2</td></tr>
+          <tr><td>机动</td><td>速度 +10 尺；被你近战攻击者本回合不借机</td></tr>
+          <tr><td>弩箭专家</td><td>无视装填；5 尺内射弩无劣势</td></tr>
+          <tr><td>顽强</td><td>一项属性 +1 且获其豁免熟练</td></tr>
+          <tr><td>魔法学徒</td><td>学 2 个戏法；每长休可放 1 次 1 环法术</td></tr>
+          <tr><td>重甲大师</td><td>着重甲时钝击/穿刺/挥砍伤害 -3</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="col">
+<div class="block">
+        <h3>属性 ↔ 擅长行为对照</h3>
+        <table class="dense kv w-attr">
+          <tr><th>属性</th><th>擅长行为（对应技能 / 场景）</th></tr>
+          <tr><td>力量 STR<br><span class="note">运动</span></td><td>攀爬湿滑墙面、跳远与跳高、逆流游泳、撞开门扉与破障、举起与负重、擒抱与推撞、挥舞重武器、拉住悬垂同伴</td></tr>
+          <tr><td>敏捷 DEX<br><span class="note">特技 / 潜行 / 巧手</span></td><td>闪避与回避、潜行藏匿、保持平衡与走钢丝、扒窃与撬锁、先攻抢先、弓弩远程射击、挣脱束缚、快速拔取武器</td></tr>
+          <tr><td>体质 CON<br><span class="note">无对应技能</span></td><td>承受伤害（HP 上限）、憋气潜水、忍耐酷寒与高温、抵抗毒素与疾病、维持法术专注、强行军、承受负重与疲劳</td></tr>
+          <tr><td>智力 INT<br><span class="note">奥术 / 历史 / 调查 / 自然 / 宗教</span></td><td>回忆历史与传说、调查线索与搜查、辨识法术与魔法物品、估价与鉴定、解读文字与密码、破解机关、研究法术与炼金</td></tr>
+          <tr><td>感知 WIS<br><span class="note">察觉 / 洞察 / 医药 / 生存 / 驯兽</span></td><td>察觉陷阱与暗门、洞察谎言与情绪、辨认动植物与追踪足迹、急救与稳定伤势、野外觅食与辨向、安抚与驯兽、抵抗魅惑与恐惧</td></tr>
+          <tr><td>魅力 CHA<br><span class="note">欺骗 / 威吓 / 表演 / 说服</span></td><td>说服与谈判、威吓与震慑、欺骗与伪装身份、表演与演艺、交涉与领导、号召随从、驱散与放逐超自然存在、施放魅惑类法术</td></tr>
+        </table>
+        <p class="note">技能熟练来自职业、种族与背景；有熟练时在该检定上加熟练加值。无对应技能的属性检定同样用该属性调整值。</p>
+      </div>
+<div class="block">
+        <h3>工具与语言熟练</h3>
+        <table class="dense key">
+          <tr><td>盗贼工具</td><td>开锁、拆陷阱、开袋</td></tr>
+          <tr><td>易容工具</td><td>伪装身份与易容</td></tr>
+          <tr><td>草药工具</td><td>制药、解毒</td></tr>
+          <tr><td>工匠工具</td><td>锻造、酿造等手艺</td></tr>
+          <tr><td>乐器</td><td>演奏与表演</td></tr>
+          <tr><td>游戏套组</td><td>赌局与识破作弊</td></tr>
+          <tr><td>载具</td><td>驾车、操船</td></tr>
+          <tr><td>语言</td><td>交涉、辨字、解读</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="col">
+<div class="block">
+        <h3>状态条件 1–8 · 战斗接排</h3>
+        <table class="dense">
+          <tr><th>状态</th><th>效果（PHB 2014）</th></tr>
+          <tr><td>目盲<br>Blinded</td><td>无法视物，需视觉的检定自动失败；攻击劣势，被攻击优势</td></tr>
+          <tr><td>魅惑<br>Charmed</td><td>不能攻击魅惑源或以其为伤害性能力/法术目标；魅惑源对其社交检定优势</td></tr>
+          <tr><td>耳聋<br>Deafened</td><td>无法听声，依赖听觉的检定自动失败</td></tr>
+          <tr><td>力竭<br>Exhaustion</td><td>可叠加，见右侧分级表；6 级死亡</td></tr>
+          <tr><td>恐慌<br>Frightened</td><td>恐惧源在视线内时，属性检定与攻击劣势；不能自愿向恐惧源方向移动</td></tr>
+          <tr><td>受擒<br>Grappled</td><td>速度 0；对擒抱者以外目标的攻击劣势</td></tr>
+          <tr><td>失能<br>Incapacitated</td><td>不能执行动作、附赠动作与反应</td></tr>
+          <tr><td>隐形<br>Invisible</td><td>未被看见时：攻击优势、被攻击劣势；穿戴携带物一并隐蔽</td></tr>
+        </table>
+        <p class="note">同种状态重复施加不叠加强度，各自计算持续时间（力竭除外）。持续时间与解除条件以施加效应为准。</p>
+      </div>
+<div class="block">
+        <h3>状态条件 9–15 · 战斗接排</h3>
+        <table class="dense">
+          <tr><th>状态</th><th>效果（PHB 2014）</th></tr>
+          <tr><td>麻痹<br>Paralyzed</td><td>失能、速度 0；力量与敏捷豁免自动失败；被攻击优势；5 尺内命中即重击</td></tr>
+          <tr><td>石化<br>Petrified</td><td>失能、速度 0；力量与敏捷豁免自动失败；被攻击优势；所有伤害抗性、中毒免疫；重量 10 倍、停止老化</td></tr>
+          <tr><td>中毒<br>Poisoned</td><td>攻击检定与属性检定劣势</td></tr>
+          <tr><td>倒地<br>Prone</td><td>只能匍匐或花半速起身；自身攻击劣势；5 尺内攻击者优势，5 尺外攻击者劣势</td></tr>
+          <tr><td>束缚<br>Restrained</td><td>速度 0；自身攻击劣势、被攻击优势；敏捷豁免劣势</td></tr>
+          <tr><td>震慑<br>Stunned</td><td>失能；力量与敏捷豁免自动失败；被攻击优势</td></tr>
+          <tr><td>昏迷<br>Unconscious</td><td>失能且倒地、手持物掉落、速度 0；无法感知；力量与敏捷豁免自动失败；被攻击优势；5 尺内命中即重击</td></tr>
+        </table>
+      </div>
+<div class="block">
+        <h3>力竭 1–6 级 · 战斗接排</h3>
+        <table class="dense">
+          <tr><th class="c">等级</th><th>累积效果</th></tr>
+          <tr><td class="c">1</td><td>属性检定具有劣势</td></tr>
+          <tr><td class="c">2</td><td>速度减半</td></tr>
+          <tr><td class="c">3</td><td>攻击检定和豁免检定具有劣势</td></tr>
+          <tr><td class="c">4</td><td>生命值上限减半</td></tr>
+          <tr><td class="c">5</td><td>速度降为 0</td></tr>
+          <tr><td class="c">6</td><td>死亡</td></tr>
+        </table>
+        <p class="note">再次获得力竭则累加等级，并承受当前及以下各级全部效果。获得足够饮食并完成长休后降低 1 级；复活时亦可降低 1 级。</p>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <span>依据：PHB / DMG / SRD 5.1（2014 版 5e）· 力竭规则与 2024 版不同 · 状态条件为第 4 面战斗接排</span>
+    <span>双面打印：长边翻转 · 本张正面 = 第 5 面</span>
+  </div>
+</section>
+
+</body>
+</html>
